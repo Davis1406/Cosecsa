@@ -436,7 +436,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn font-weight-bold" style="background:#a02626;border-color:#a02626;color:#fff;">
+                    <button type="submit" class="btn btn-primary font-weight-bold">
                         <i class="fas fa-download mr-1"></i>Download <span id="exportCount"></span>
                     </button>
                 </div>
@@ -499,7 +499,7 @@ COSECSA Secretariat</textarea>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn font-weight-bold" style="background:#a02626;border-color:#a02626;color:#fff;"
+                    <button type="submit" class="btn btn-primary font-weight-bold" 
                             onclick="return confirm('Send reminder emails to all ' + document.getElementById('remindCount').textContent + ' outstanding fellows for ' + document.getElementById('remindYearText').textContent + '?');">
                         <i class="fas fa-paper-plane mr-1"></i>Send Reminder Emails
                     </button>

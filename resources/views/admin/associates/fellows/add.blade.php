@@ -363,7 +363,7 @@
                 {{-- Submit --}}
                 <div class="d-flex justify-content-end mb-4">
                     <a href="{{ url('admin/associates/fellows/list') }}" class="btn btn-secondary mr-2">Cancel</a>
-                    <button type="submit" class="btn btn-danger" style="background:#a02626; border-color:#a02626;">
+                    <button type="submit" class="btn btn-primary">
                         <i class="fas fa-save mr-1"></i> Save Fellow
                     </button>
                 </div>

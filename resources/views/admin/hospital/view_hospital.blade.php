@@ -75,11 +75,6 @@
     .modal-modern .form-control[multiple] option { padding:6px 8px; border-radius:5px; }
     .modal-modern small.text-muted { font-size:.72rem; }
     .modal-modern .btn { border-radius:8px; font-size:.85rem; font-weight:600; padding:.45rem 1rem; }
-    .modal-modern .btn-danger { background:#a02626; border-color:#a02626; }
-    .modal-modern .btn-danger:hover { background:#7a1f1f; border-color:#7a1f1f; }
-    .modal-modern .btn-danger:disabled { background:#d5a3a3; border-color:#d5a3a3; }
-    .modal-modern .btn-secondary { background:#f5f5f5; border-color:#f5f5f5; color:#555; }
-    .modal-modern .btn-secondary:hover { background:#e9e9e9; border-color:#e9e9e9; color:#333; }
     .modal-modern .section-divider { font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:#c98d8d; margin:18px 0 8px; padding-top:14px; border-top:1px dashed #eee; }
     .modal-modern .fp-results { border:1px solid #e5e0e0; border-radius:8px; overflow:hidden; }
     .modal-modern .fp-results .list-group-item { border:none; border-bottom:1px solid #f1e5e5; }
@@ -95,8 +90,6 @@
     body.dark-mode .modal-modern label { color:#9ca3af; }
     body.dark-mode .modal-modern .form-control { background:#111827; border-color:#374151; color:#e5e7eb; }
     body.dark-mode .modal-modern .form-control:focus { border-color:#f87171; box-shadow:0 0 0 3px rgba(248,113,113,.12); }
-    body.dark-mode .modal-modern .btn-secondary { background:#374151; border-color:#374151; color:#e5e7eb; }
-    body.dark-mode .modal-modern .btn-secondary:hover { background:#4b5563; border-color:#4b5563; }
     body.dark-mode .modal-modern .section-divider { border-color:#374151; color:#f87171; }
     body.dark-mode .modal-modern .fp-results { border-color:#374151; }
     body.dark-mode .modal-modern .fp-results .list-group-item { background:#1f2937; border-color:#374151; color:#e5e7eb; }

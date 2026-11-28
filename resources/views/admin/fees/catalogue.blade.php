@@ -106,7 +106,7 @@
                                         </div>
                                     </div>
                                     <div class="d-flex" style="gap:.4rem;">
-                                        <button type="submit" class="btn btn-sm font-weight-bold" style="background:#a02626;border-color:#a02626;color:#fff;">Create</button>
+                                        <button type="submit" class="btn btn-primary btn-sm font-weight-bold">Create</button>
                                         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAddFeeForm()">Cancel</button>
                                     </div>
                                 </form>
@@ -188,7 +188,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn font-weight-bold" style="background:#a02626;border-color:#a02626;color:#fff;">Save</button>
+                    <button type="submit" class="btn btn-primary font-weight-bold">Save</button>
                 </div>
             </form>
         </div>

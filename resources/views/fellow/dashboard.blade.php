@@ -998,8 +998,7 @@ body.dark-mode .stat-chip     { background:#2d3748 !important; }
                                     </div>
                                     <div class="form-group row">
                                         <div class="col-md-8 offset-md-4">
-                                            <button type="submit" class="btn btn-sm btn-primary"
-                                                    style="background:#a02626;border-color:#a02626;">
+                                            <button type="submit" class="btn btn-primary btn-sm">
                                                 <i class="fas fa-lock mr-1"></i> Update Password
                                             </button>
                                         </div>

@@ -14,8 +14,8 @@
                     <div class="col-sm-6">
                     </div>
                     <div class="col-sm-6" style="text-align: right">
-                        <a href="{{url('admin/associates/members/import_members')}}" class="btn btn-secondary" style="color:black; background-color: #FEC503; border-color: #FEC503;">Upload Members <span class="fas fa-upload"></span></a>
-                        <a href="{{url('admin/associates/members/add')}}" class="btn btn-primary" style="background-color: #a02626; border-color: #a02626;">Add New Member</a>
+                        <a href="{{url('admin/associates/members/import_members')}}" class="btn btn-outline-secondary">Upload Members <span class="fas fa-upload"></span></a>
+                        <a href="{{url('admin/associates/members/add')}}" class="btn btn-primary">Add New Member</a>
                     </div>
                 </div>
             </div><!-- /.container-fluid -->

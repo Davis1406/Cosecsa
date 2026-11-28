@@ -60,7 +60,7 @@
                         <i class="fas fa-stethoscope mr-2"></i>Programmes
                         <span class="badge badge-secondary ml-1" style="font-size:.75rem;">{{ $getRecord->count() }}</span>
                     </h5>
-                    <a href="{{ url('admin/programmes/add_programmes') }}" class="btn btn-sm" style="background:#a02626;border-color:#a02626;color:#fff;">
+                    <a href="{{ url('admin/programmes/add_programmes') }}" class="btn btn-primary btn-sm">
                         <i class="fas fa-plus mr-1"></i> Add New Programme
                     </a>
                 </div>

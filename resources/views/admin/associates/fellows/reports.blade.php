@@ -76,7 +76,7 @@
               </div>
             </div>
             <div class="text-right mt-1">
-              <button id="btnApplyFilters" class="btn btn-sm btn-primary mr-1" style="background:#a02626;border-color:#a02626;">
+              <button id="btnApplyFilters" class="btn btn-primary btn-sm mr-1">
                 <i class="fas fa-filter mr-1"></i>Apply
               </button>
               <button id="btnClearRFilters" class="btn btn-sm btn-outline-secondary">
@@ -422,9 +422,9 @@ $(document).ready(function () {
           paging:false, searching:false, info:false, order:[[2,'desc']],
           dom:'Brt',
           buttons:[
-            { extend:'excelHtml5', text:'<i class="fas fa-file-excel mr-1"></i>Excel', className:'btn btn-success btn-sm', title:'Fellows by Country' },
-            { extend:'pdfHtml5',   text:'<i class="fas fa-file-pdf mr-1"></i>PDF',   className:'btn btn-danger btn-sm',  title:'Fellows by Country', orientation:'landscape' },
-            { extend:'csvHtml5',   text:'<i class="fas fa-file-csv mr-1"></i>CSV',   className:'btn btn-info btn-sm',    title:'Fellows by Country' }
+            { extend:'excelHtml5', text:'<i class="fas fa-file-excel mr-1"></i>Excel', className:'btn btn-outline-secondary btn-sm', title:'Fellows by Country' },
+            { extend:'pdfHtml5',   text:'<i class="fas fa-file-pdf mr-1"></i>PDF',   className:'btn btn-outline-secondary btn-sm',  title:'Fellows by Country', orientation:'landscape' },
+            { extend:'csvHtml5',   text:'<i class="fas fa-file-csv mr-1"></i>CSV',   className:'btn btn-outline-secondary btn-sm',    title:'Fellows by Country' }
           ]
         });
         dtCountry.buttons().container().appendTo('#tableButtons');

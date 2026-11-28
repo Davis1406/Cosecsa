@@ -82,10 +82,10 @@
                         <span class="badge badge-secondary ml-1" style="font-size:.75rem;">{{ $totalHospitals }}</span>
                     </h5>
                     <div class="d-flex flex-wrap" style="gap:.5rem;">
-                        <button id="btnToggleReport" class="btn btn-sm" style="background:#a02626;color:#fff;border:none;">
+                        <button id="btnToggleReport" class="btn btn-outline-secondary btn-sm">
                             <i class="fas fa-chart-bar mr-1"></i> Visual Report
                         </button>
-                        <a href="{{ url('admin/hospital/add') }}" class="btn btn-sm btn-primary" style="background:#a02626;border-color:#a02626;">
+                        <a href="{{ url('admin/hospital/add') }}" class="btn btn-primary btn-sm">
                             <i class="fas fa-plus mr-1"></i> Add Hospital
                         </a>
                     </div>

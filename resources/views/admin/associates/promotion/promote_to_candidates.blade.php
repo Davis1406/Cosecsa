@@ -91,8 +91,8 @@
                     <span id="summaryText"></span>
                   </div>
 
-                  <button type="submit" id="btnPromote" class="btn btn-block mt-2"
-                          style="background:#a02626;border-color:#a02626;color:#fff;" disabled>
+                  <button type="submit" id="btnPromote" class="btn btn-primary btn-block mt-2"
+                           disabled>
                     <i class="fas fa-graduation-cap mr-2"></i>Promote Selected to {{ $examYear }}
                   </button>
                 </div>

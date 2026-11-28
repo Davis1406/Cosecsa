@@ -70,8 +70,8 @@
                   <option value="deleted" {{ request('action')==='deleted'?'selected':'' }}>Deleted</option>
                 </select>
               @endif
-              <button type="submit" class="btn btn-sm btn-cosecsa-yellow mr-2"><i class="fas fa-filter mr-1"></i> Filter</button>
-              <a href="{{ url('admin/logs?tab='.$tab) }}" class="btn btn-sm btn-cosecsa"><i class="fas fa-times mr-1"></i> Clear</a>
+              <button type="submit" class="btn btn-sm btn-cosecsa mr-2"><i class="fas fa-filter mr-1"></i> Filter</button>
+              <a href="{{ url('admin/logs?tab='.$tab) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-times mr-1"></i> Clear</a>
             </form>
 
             @if($tab === 'logins')

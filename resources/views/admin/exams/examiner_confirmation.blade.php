@@ -19,40 +19,6 @@
             min-width: 100px;
         }
 
-        .report-buttons {
-            margin-bottom: 20px;
-        }
-
-        .report-btn {
-            background-color: #a02626;
-            color: white;
-            border: none;
-            padding: 8px 15px;
-            border-radius: 4px;
-            text-decoration: none;
-            display: inline-block;
-            margin-right: 10px;
-            font-size: 14px;
-        }
-
-        .report-btn:hover {
-            background-color: #8b1f1f;
-            color: white;
-            text-decoration: none;
-        }
-
-        .report-btn i {
-            margin-right: 5px;
-        }
-
-        .export-btn {
-            background-color: #28a745;
-        }
-
-        .export-btn:hover {
-            background-color: #218838;
-        }
-
         .filter-bar {
             background: #f8f9fa;
             border: 1px solid #dee2e6;
@@ -157,14 +123,14 @@
                                 <!-- /.card-header -->
                                 <div class="card-body">
                                     <!-- Report Buttons -->
-                                    <div class="report-buttons">
-                                        <a href="{{ url('admin/exams/visual_report') }}" class="report-btn">
+                                    <div class="mb-3 d-flex flex-wrap" style="gap:.5rem;">
+                                        <a href="{{ url('admin/exams/visual_report') }}" class="btn btn-sm btn-outline-secondary">
                                             <i class="fa fa-chart-bar"></i> Visual Report
                                         </a>
                                         @if(Auth::user()->hasPermission('examiners.manage'))
-                                        <a href="{{ url('admin/exams/invite-examiners') }}" class="report-btn export-btn">
-                                            <i class="fas fa-key"></i> Confirm &amp; Send Logins
-                                        </a>
+                                        <button type="button" class="btn btn-sm btn-primary" data-examiner-login>
+                                            <i class="fas fa-key mr-1"></i> Add / Send Login
+                                        </button>
                                         @endif
                                     </div>
 
@@ -332,6 +298,9 @@
     </div>
 </div>
 
+    @if(Auth::user()->hasPermission('examiners.manage'))
+        @include('admin.exams._login_modal')
+    @endif
 @endsection
 
 @push('styles')

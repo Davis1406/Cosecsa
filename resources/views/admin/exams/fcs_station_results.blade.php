@@ -6,7 +6,7 @@
             <div class="container-fluid">
                 <div class="row mb-2">
                     <div class="col-sm-6" style="text-align: left">
-                        <a href="javascript:history.back()" class="btn btn-primary" style="background-color: #a02626; border-color:#a02626">
+                        <a href="javascript:history.back()" class="btn btn-outline-secondary">
                             <span class="fas fa-arrow-left"></span> Back to Results
                         </a>
                     </div>

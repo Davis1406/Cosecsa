@@ -13,7 +13,7 @@
                                 <option value="{{ $c->id }}" {{ request('country_id') == $c->id ? 'selected' : '' }}>{{ $c->country_name }}</option>
                             @endforeach
                         </select>
-                        <button class="btn btn-sm btn-dark mr-2 mb-2" type="submit">Filter</button>
+                        <button class="btn btn-sm btn-primary mr-2 mb-2" type="submit">Filter</button>
                         <a href="{{ route('admin.findasurgeon.fellows') }}" class="btn btn-sm btn-outline-secondary mb-2">Reset</a>
                         <span class="ml-auto fas-muted mb-2">{{ number_format($fellows->total()) }} Fellow{{ $fellows->total() == 1 ? '' : 's' }}</span>
                     </form>

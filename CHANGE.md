@@ -4,10 +4,14 @@
 
 ## [Unreleased]
 
-### Added (2026-11-28) — Examiners: Confirm & Send Logins
-- **Associates > Examiners** and **Examiner Confirmation** have a **Confirm & Send Logins** button; ticking examiners on the list enables **Send Logins** for just those.
-- Paste examiners (e-mail, Examiner ID, name, or "Full Name, e-mail" for someone new), choose MCS / FCS / Tentative, check the list and send: each person is added if needed, confirmed for the year, given a new password and e-mailed their login. Doubtful lines start unticked with the reason. Needs Examiners "manage".
-- `admin/exams/invite_examiners.blade.php`, `ExaminerInviteController`, routes `admin.exams.invite*`. **Deploy cosecsa-api first.**
+### Changed (2026-11-28) — Examiners: add, faculty, exams, password and login e-mail in one window
+- **Associates > Examiners**: **Add / Send Login** (also **Send login** in a row's menu, and **Send Logins** for ticked rows; also on Examiner Confirmation). Search an examiner or a Fellow, or add someone by name and e-mail; set their **faculty**, **exams** (MCS / FCS / Tentative) and **password** (generated, editable), then **Save & send login**: no need to visit Users or Draft Emails.
+- Replaces the **Add Examiner from Associate** window and the separate Confirm & Send Logins page of earlier today. The full add form is now **Full Examiner Form**.
+- `admin/exams/_login_modal.blade.php`, `ExaminerInviteController`, routes `admin.exams.invite.*`, `custom.js` (examiners table). **Deploy cosecsa-api first.**
+
+### Changed (2026-11-28) — Button colours, light and dark
+- A button's colour now says what it does: **maroon** the main action (Add, Save, Send, Search); **maroon outline** a second action; **grey** everything else (Back, Cancel, View, Edit, Upload, Export, Clear); **green** approve / confirm; **red** permanent delete. Gold, teal and dark buttons are drawn grey.
+- Set in one file, `public/dist/css/buttons.css`; the older rules in `custom.css` and `layout/header.blade.php` are removed, as are hard-coded colours on about 90 buttons. Fixes pink text on maroon / green buttons on Examiner Confirmation in dark mode. The shared colours apply on every admin-layout page, the examiner portal included; the gold buttons coloured by hand on the marking forms keep their gold.
 
 ### Added (2026-11-28) — College letters: edit one sent letter, with a live preview
 - The sent-letter page now has two panels: **Edit & format** (date, "To" section, letter body with the text editor and merge fields, signatory name and role, stamp position) and the **letter preview** beside it, which updates as you type.

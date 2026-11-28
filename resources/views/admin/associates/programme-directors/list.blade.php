@@ -14,8 +14,8 @@
                     <div class="col-sm-6">
                     </div>
                     <div class="col-sm-6" style="text-align: right">
-                        <a href="{{url('admin/associates/programme-directors/import')}}" class="btn btn-secondary" style="color:black; background-color: #FEC503; border-color: #FEC503;">Upload PD's <span class="fas fa-upload"></span></a>
-                        <a href="{{url('admin/associates/programme-directors/add')}}" class="btn btn-primary" style="background-color: #a02626; border-color: #a02626;">Add New PD</a>
+                        <a href="{{url('admin/associates/programme-directors/import')}}" class="btn btn-outline-secondary">Upload PD's <span class="fas fa-upload"></span></a>
+                        <a href="{{url('admin/associates/programme-directors/add')}}" class="btn btn-primary">Add New PD</a>
                     </div>
                 </div>
             </div><!-- /.container-fluid -->

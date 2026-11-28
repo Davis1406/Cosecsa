@@ -290,7 +290,7 @@ $(function () {
             columnDefs: [{ targets: 0, type: 'html-num' }],
             dom: '<"row"<"col-md-6"l><"col-md-6 text-right"fB>>rt<"row"<"col-md-5"i><"col-md-7"p>>',
             buttons: [
-                $.extend({ extend: 'excelHtml5', text: '<i class="fas fa-file-excel mr-1"></i> Excel', className: 'btn btn-success btn-sm', title: fileTitle || 'Intake report', filename: fname }, exp),
+                $.extend({ extend: 'excelHtml5', text: '<i class="fas fa-file-excel mr-1"></i> Excel', className: 'btn btn-outline-secondary btn-sm', title: fileTitle || 'Intake report', filename: fname }, exp),
                 $.extend({ extend: 'csvHtml5', text: '<i class="fas fa-file-csv mr-1"></i> CSV', className: 'btn btn-secondary btn-sm', filename: fname }, exp)
             ]
         };

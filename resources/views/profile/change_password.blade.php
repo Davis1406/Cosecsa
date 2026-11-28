@@ -84,7 +84,7 @@
                                             </div>
                                         </div>
                                         <div class="card-footer" style="background-color: white">
-                                            <button type="submit" class="btn btn-primary" style="background-color: #FEC503;border-color:#FEC503">Save Profile</button>
+                                            <button type="submit" class="btn btn-primary">Save Profile</button>
                                         </div>
                                     </form>
                                 </div>
@@ -122,7 +122,7 @@
                                         <!-- /.card-body -->
 
                                         <div class="card-footer" style="background-color: white">
-                                            <button type="submit" class="btn btn-primary" style="background-color: #FEC503;border-color:#FEC503">Submit</button>
+                                            <button type="submit" class="btn btn-primary">Submit</button>
                                         </div>
                                     </form>
                                 </div>
@@ -190,7 +190,7 @@
                                             </div>
                                         </div>
                                         <div class="card-footer" style="background-color: white">
-                                            <button type="submit" class="btn btn-primary" style="background-color: #FEC503;border-color:#FEC503">Save Signature</button>
+                                            <button type="submit" class="btn btn-primary">Save Signature</button>
                                         </div>
                                     </form>
                                 </div>

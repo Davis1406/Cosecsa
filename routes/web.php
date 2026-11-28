@@ -512,16 +512,13 @@ Route::get('admin/associates/members/delete/{id}', [MembersController::class,'de
 
 //Examiners's Route
 Route::get('admin/exams/examiners', [ExamsController::class,'list']);
-// Confirm a pasted or ticked list of examiners and e-mail their logins.
+// "Add / send login" on the Examiners pages: add on a faculty, confirm, set the password and e-mail it.
 Route::prefix('admin/exams/invite-examiners')->name('admin.exams.invite')->controller(\App\Http\Controllers\ExaminerInviteController::class)->group(function () {
-    Route::get('/', 'page');
-    Route::post('check', 'check')->name('.check');
+    Route::get('options', 'options')->name('.options');
+    Route::get('search', 'search')->name('.search');
+    Route::post('people', 'people')->name('.people');
     Route::post('send', 'send')->name('.send');
 });
-// Add an examiner from an existing associate (Fellow/Country Rep/Member/...), reusing their login.
-Route::get('admin/exams/examiners/associate-options', [ExamsController::class,'associateOptions'])->name('examiners.associate-options');
-Route::get('admin/exams/examiners/search-associates', [ExamsController::class,'searchAssociates'])->name('examiners.search-associates');
-Route::post('admin/exams/examiners/from-associate', [ExamsController::class,'addFromAssociate'])->name('examiners.from-associate');
 Route::get('admin/exams/examiners/preview/{id}', [AssociatePreviewController::class,'show'])->whereNumber('id')->name('examiners.preview')->defaults('type', 'examiner');
 // Examiner Training (learning) — content and progress live in cosecsa-api (internal/learning/*)
 Route::prefix('admin/exams/learning')->name('admin.exams.learning')->controller(\App\Http\Controllers\Learning\AdminLearningController::class)->group(function () {

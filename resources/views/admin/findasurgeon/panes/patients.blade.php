@@ -16,7 +16,7 @@
                             <input type="checkbox" class="custom-control-input" id="wf" name="with_favourites" value="1" {{ request('with_favourites') ? 'checked' : '' }}>
                             <label class="custom-control-label" for="wf">Has saved surgeons</label>
                         </div>
-                        <button class="btn btn-sm btn-dark mr-2 mb-2" type="submit">Filter</button>
+                        <button class="btn btn-sm btn-primary mr-2 mb-2" type="submit">Filter</button>
                         <a href="{{ route('admin.findasurgeon.patients') }}" class="btn btn-sm btn-outline-secondary mb-2">Reset</a>
                         <span class="ml-auto fas-muted mb-2">{{ number_format($patients->total()) }} patient{{ $patients->total() == 1 ? '' : 's' }}</span>
                     </form>

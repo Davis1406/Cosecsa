@@ -54,7 +54,7 @@
                                     <i class="fas fa-download mr-1"></i> Download Template
                                 </a>
                                 <button type="submit" class="btn btn-primary"
-                                        style="background-color:#FEC503; border-color:#FEC503; color:#333; font-weight:700;">
+                                        style="font-weight:700;">
                                     Upload &amp; Import <i class="fas fa-upload ml-1"></i>
                                 </button>
                             </div>

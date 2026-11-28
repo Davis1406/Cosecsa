@@ -7,12 +7,12 @@
         <div class="container-fluid">
             <div class="row mb-2">
                 <div class="col-sm-6" style="text-align: left">
-                    <a href="{{ url('admin/exams/exam_results') }}{{ !empty($candidateResult->exam_year) ? '?year_id=' . $candidateResult->exam_year : '' }}" class="btn btn-primary" style="background-color: #a02626; border-color:#a02626">
+                    <a href="{{ url('admin/exams/exam_results') }}{{ !empty($candidateResult->exam_year) ? '?year_id=' . $candidateResult->exam_year : '' }}" class="btn btn-outline-secondary">
                         <span class="fas fa-arrow-left"></span> Back to Results List
                     </a>
                 </div>
                 <div class="col-sm-6" style="text-align: right">
-                    <button onclick="window.print()" class="btn" style="background-color: #FEC503; border-color:#FEC503">
+                    <button onclick="window.print()" class="btn btn-outline-secondary">
                         <span class="fas fa-print"></span> Print
                     </button>
                 </div>
@@ -62,7 +62,7 @@
                                                 @endif
                                             @endforeach
                                         </select>
-                                        <button type="button" class="btn btn-sm btn-primary move-station-go mr-2" style="background-color:#a02626;border-color:#a02626;">
+                                        <button type="button" class="btn btn-primary btn-sm move-station-go mr-2">
                                             <i class="fas fa-exchange-alt"></i> Move
                                         </button>
                                     @endif

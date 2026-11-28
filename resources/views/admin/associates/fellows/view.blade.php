@@ -468,7 +468,7 @@ body.dark-mode .admin-action-bar span[style*="a02626"] { color:#f48a8a !importan
                                     @endforelse
                                 </div>
                                 <div class="d-flex" style="gap:6px;">
-                                    <button type="submit" class="btn btn-xs btn-success py-1 px-2" style="font-size:.72rem;">
+                                    <button type="submit" class="btn btn-xs btn-primary py-1 px-2" style="font-size:.72rem;">
                                         <i class="fas fa-save mr-1"></i>Save
                                     </button>
                                     <button type="button" class="btn btn-xs btn-secondary py-1 px-2" style="font-size:.72rem;"

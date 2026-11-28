@@ -157,7 +157,7 @@
                                 </div>
                             </div>
 
-                            <button id="syncBtn" class="btn btn-success btn-lg" {{ $running ? 'disabled' : '' }}>
+                            <button id="syncBtn" class="btn btn-primary btn-lg" {{ $running ? 'disabled' : '' }}>
                                 <i class="fas fa-sync-alt mr-2"></i>
                                 {{ $running ? 'Sync Running…' : 'Start Full Sync' }}
                             </button>

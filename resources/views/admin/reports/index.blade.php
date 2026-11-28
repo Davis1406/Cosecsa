@@ -48,7 +48,7 @@
             <a id="vd-fulllink" href="#" class="btn btn-sm btn-outline-secondary mr-2" style="font-size:.8rem;">
               <i class="fas fa-external-link-alt mr-1"></i>Open Full Dashboard
             </a>
-            <button id="btnScrollCustom" class="btn btn-sm btn-secondary" style="font-size:.8rem;background:#a02626;border-color:#a02626;color:#fff;">
+            <button id="btnScrollCustom" class="btn btn-outline-secondary btn-sm" style="font-size:.8rem;">
               <i class="fas fa-sliders-h mr-1"></i>Build Custom Report
             </button>
           </div>
@@ -150,7 +150,7 @@
               </div>
 
               <div class="d-flex align-items-center">
-                <button type="submit" class="btn btn-sm mr-2" style="background:#a02626;border-color:#a02626;color:#fff;">
+                <button type="submit" class="btn btn-primary btn-sm mr-2">
                   <i class="fas fa-table mr-1"></i>Generate Tabular Report
                 </button>
                 <button type="button" id="btnSelectAll" class="btn btn-sm btn-outline-secondary mr-1">All</button>
@@ -330,9 +330,9 @@ $(document).ready(function () {
       destroy: true, paging: false, searching: false, info: false, order: [[2,'desc']],
       dom: 'Brt',
       buttons: [
-        { extend:'excelHtml5', text:'<i class="fas fa-file-excel mr-1"></i>Excel', className:'btn btn-success btn-sm' },
-        { extend:'pdfHtml5',   text:'<i class="fas fa-file-pdf mr-1"></i>PDF',   className:'btn btn-danger btn-sm', orientation:'landscape' },
-        { extend:'csvHtml5',   text:'<i class="fas fa-file-csv mr-1"></i>CSV',   className:'btn btn-info btn-sm' }
+        { extend:'excelHtml5', text:'<i class="fas fa-file-excel mr-1"></i>Excel', className:'btn btn-outline-secondary btn-sm' },
+        { extend:'pdfHtml5',   text:'<i class="fas fa-file-pdf mr-1"></i>PDF',   className:'btn btn-outline-secondary btn-sm', orientation:'landscape' },
+        { extend:'csvHtml5',   text:'<i class="fas fa-file-csv mr-1"></i>CSV',   className:'btn btn-outline-secondary btn-sm' }
       ]
     });
     dtCountry.buttons().container().appendTo('#vd-table-buttons');

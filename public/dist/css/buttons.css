@@ -1,0 +1,131 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   BUTTON COLOURS — the only place they are set (light and dark mode).
+   A button's colour says what it does:
+
+     Maroon, solid     the main action: Add, Save, Send, Search
+                       .btn-primary  .btn-cosecsa  .btn-danger
+     Maroon, outline   a second action worth noticing
+                       .btn-outline-primary  .btn-outline-danger  .btn-cosecsa-outline
+     Grey (neutral)    everything else: Back, Cancel, View, Edit, Upload, Export, Filter reset
+                       .btn-secondary  .btn-outline-secondary  .btn-light  .btn-default
+     Green             approving or confirming a decision
+                       .btn-success  .btn-outline-success
+     Red, solid        permanently deleting
+                       .btn-cosecsa-danger
+
+   The older gold, teal and dark classes (.btn-warning, .btn-info, .btn-dark and the
+   .btn-cosecsa-yellow / -gold / -dark family) are drawn neutral.
+   Do not give a button its own colour with style="..." or a page <style> block.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Neutral ── */
+body .btn:is(.btn-secondary, .btn-outline-secondary, .btn-light, .btn-default, .btn-dark, .btn-outline-dark, .btn-info,
+             .btn-outline-info, .btn-warning, .btn-outline-warning, .btn-cosecsa-dark, .btn-cosecsa-yellow, .btn-cosecsa-gold) {
+    --bg: #fff; --fg: #334155; --bd: #cbd5e1;
+    --hover-bg: #f1f5f9; --hover-fg: #0f172a; --hover-bd: #94a3b8;
+    --on-bg: #475569; --on-fg: #fff; --on-bd: #475569;
+}
+body.dark-mode .btn:is(.btn-secondary, .btn-outline-secondary, .btn-light, .btn-default, .btn-dark, .btn-outline-dark, .btn-info,
+             .btn-outline-info, .btn-warning, .btn-outline-warning, .btn-cosecsa-dark, .btn-cosecsa-yellow, .btn-cosecsa-gold) {
+    --bg: #2d3748; --fg: #e2e8f0; --bd: #4a5568;
+    --hover-bg: #3b475c; --hover-fg: #fff; --hover-bd: #718096;
+    --on-bg: #cbd5e0; --on-fg: #141921; --on-bd: #cbd5e0;
+}
+
+/* ── Maroon, solid ── */
+body .btn:is(.btn-primary, .btn-danger, .btn-cosecsa) {
+    --bg: #a02626; --fg: #fff; --bd: #a02626;
+    --hover-bg: #870f0f; --hover-fg: #fff; --hover-bd: #870f0f;
+    --on-bg: #870f0f; --on-fg: #fff; --on-bd: #870f0f;
+}
+body.dark-mode .btn:is(.btn-primary, .btn-danger, .btn-cosecsa) {
+    --bg: #b02e2e; --bd: #b02e2e; --hover-bg: #c23a3a; --hover-bd: #c23a3a;
+}
+
+/* ── Maroon, outline ── */
+body .btn:is(.btn-outline-primary, .btn-outline-danger, .btn-cosecsa-outline) {
+    --bg: transparent; --fg: #a02626; --bd: #a02626;
+    --hover-bg: #f8e9e9; --hover-fg: #870f0f; --hover-bd: #870f0f;
+    --on-bg: #a02626; --on-fg: #fff; --on-bd: #a02626;
+}
+body.dark-mode .btn:is(.btn-outline-primary, .btn-outline-danger, .btn-cosecsa-outline) {
+    --fg: #f6a0a0; --bd: #b96a6a;
+    --hover-bg: rgba(244, 138, 138, .16); --hover-fg: #ffc4c4; --hover-bd: #f48a8a;
+    --on-bg: #b02e2e; --on-fg: #fff; --on-bd: #b02e2e;
+}
+
+/* ── Green ── */
+body .btn.btn-success {
+    --bg: #1e7e34; --fg: #fff; --bd: #1e7e34;
+    --hover-bg: #17692a; --hover-fg: #fff; --hover-bd: #17692a;
+    --on-bg: #17692a; --on-fg: #fff; --on-bd: #17692a;
+}
+body .btn.btn-outline-success {
+    --bg: transparent; --fg: #1e7e34; --bd: #1e7e34;
+    --hover-bg: #e7f4ea; --hover-fg: #155724; --hover-bd: #155724;
+    --on-bg: #1e7e34; --on-fg: #fff; --on-bd: #1e7e34;
+}
+body.dark-mode .btn.btn-outline-success {
+    --fg: #7ddf9a; --bd: #4a9d62;
+    --hover-bg: rgba(125, 223, 154, .14); --hover-fg: #b6f2c6; --hover-bd: #7ddf9a;
+}
+
+/* ── Red, solid (delete) ── */
+body .btn.btn-cosecsa-danger {
+    --bg: #c0262e; --fg: #fff; --bd: #c0262e;
+    --hover-bg: #9b1c22; --hover-fg: #fff; --hover-bd: #9b1c22;
+    --on-bg: #9b1c22; --on-fg: #fff; --on-bd: #9b1c22;
+}
+
+/* ── Asking "sure?" on the button itself, whatever its colour was ── */
+body.dark-mode .btn.btn-armed, body .btn.btn.btn-armed {
+    --bg: #c0262e; --fg: #fff; --bd: #c0262e; --hover-bg: #9b1c22; --hover-fg: #fff; --hover-bd: #9b1c22;
+}
+
+/* ── How the colours above are applied. The long selectors outrank AdminLTE's own .dark-mode, :active and :disabled rules. ── */
+body .btn:is([class*="btn-outline-"], .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info, .btn-light,
+             .btn-dark, .btn-default, .btn-cosecsa, .btn-cosecsa-outline, .btn-cosecsa-yellow, .btn-cosecsa-gold, .btn-cosecsa-dark, .btn-cosecsa-danger) {
+    color: var(--fg); background-color: var(--bg); border-color: var(--bd);
+    box-shadow: none;
+}
+body .btn:is([class*="btn-outline-"], .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info, .btn-light,
+             .btn-dark, .btn-default, .btn-cosecsa, .btn-cosecsa-outline, .btn-cosecsa-yellow, .btn-cosecsa-gold, .btn-cosecsa-dark, .btn-cosecsa-danger):is(:hover, :focus) {
+    color: var(--hover-fg); background-color: var(--hover-bg); border-color: var(--hover-bd);
+}
+/* pressed, selected in a toggle group, or its menu open */
+body .btn:is([class*="btn-outline-"], .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info, .btn-light,
+             .btn-dark, .btn-default, .btn-cosecsa, .btn-cosecsa-outline, .btn-cosecsa-yellow, .btn-cosecsa-gold, .btn-cosecsa-dark, .btn-cosecsa-danger):not(:disabled):not(.disabled).active,
+body .show > .btn.dropdown-toggle:is([class*="btn-outline-"], .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info, .btn-light,
+             .btn-dark, .btn-default, .btn-cosecsa, .btn-cosecsa-outline, .btn-cosecsa-yellow, .btn-cosecsa-gold, .btn-cosecsa-dark, .btn-cosecsa-danger) {
+    color: var(--on-fg); background-color: var(--on-bg); border-color: var(--on-bd);
+}
+body .btn:is([class*="btn-outline-"], .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info, .btn-light,
+             .btn-dark, .btn-default, .btn-cosecsa, .btn-cosecsa-outline, .btn-cosecsa-yellow, .btn-cosecsa-gold, .btn-cosecsa-dark, .btn-cosecsa-danger):not(:disabled):not(.disabled):active {
+    color: var(--hover-fg); background-color: var(--hover-bg); border-color: var(--hover-bd);
+}
+/* a disabled button keeps its colour, faded */
+body .btn:is([class*="btn-outline-"], .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info, .btn-light,
+             .btn-dark, .btn-default, .btn-cosecsa, .btn-cosecsa-outline, .btn-cosecsa-yellow, .btn-cosecsa-gold, .btn-cosecsa-dark, .btn-cosecsa-danger):is(.disabled, :disabled),
+body .btn:is([class*="btn-outline-"], .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-warning, .btn-info, .btn-light,
+             .btn-dark, .btn-default, .btn-cosecsa, .btn-cosecsa-outline, .btn-cosecsa-yellow, .btn-cosecsa-gold, .btn-cosecsa-dark, .btn-cosecsa-danger):is(.disabled, :disabled):is(:hover, :focus) {
+    color: var(--fg); background-color: var(--bg); border-color: var(--bd);
+}
+body .btn:is(.disabled, :disabled) { opacity: .5; box-shadow: none; }
+body .btn:not(.btn-link):focus-visible { outline: 0; box-shadow: 0 0 0 .2rem rgba(160, 38, 38, .4); }
+body.dark-mode .btn:not(.btn-link):focus-visible { box-shadow: 0 0 0 .2rem rgba(244, 138, 138, .5); }
+/* text buttons: readable on the dark cards */
+body.dark-mode .btn.btn-link { color: #f48a8a; }
+body.dark-mode .btn.btn-link:is(:hover, :focus) { color: #FEC503; }
+
+/* ── Size: compact, as the admin toolbars use them ── */
+.btn-cosecsa, .btn-cosecsa-outline, .btn-cosecsa-yellow, .btn-cosecsa-dark, .btn-cosecsa-danger {
+    font-size: .82rem; font-weight: 500; padding: .38rem .85rem; border-radius: 5px; line-height: 1.4; letter-spacing: .01em;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.btn-cosecsa.btn-sm, .btn-cosecsa-outline.btn-sm, .btn-cosecsa-yellow.btn-sm, .btn-cosecsa-dark.btn-sm, .btn-cosecsa-danger.btn-sm {
+    font-size: .75rem; padding: .22rem .55rem; border-radius: 4px;
+}
+.btn-cosecsa i, .btn-cosecsa-outline i, .btn-cosecsa-yellow i { font-size: .9em; }
+
+/* a ticked box that is disabled stays maroon (faded), not Bootstrap blue */
+body .custom-control-input:disabled:checked ~ .custom-control-label::before { background-color: rgba(160, 38, 38, .5); border-color: transparent; }

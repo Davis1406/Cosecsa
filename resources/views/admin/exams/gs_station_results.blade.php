@@ -7,12 +7,12 @@
         <div class="container-fluid">
             <div class="row mb-2">
                 <div class="col-sm-6" style="text-align: left">
-                    <a href="{{ url('admin/exams/gs_results') }}" class="btn btn-primary" style="background-color: #a02626; border-color:#a02626">
+                    <a href="{{ url('admin/exams/gs_results') }}" class="btn btn-outline-secondary">
                         <span class="fas fa-arrow-left"></span> Back to Results List
                     </a>
                 </div>
                 <div class="col-sm-6" style="text-align: right">
-                    <button onclick="window.print()" class="btn" style="background-color: #FEC503; border-color:#FEC503">
+                    <button onclick="window.print()" class="btn btn-outline-secondary">
                         <span class="fas fa-print"></span> Print
                     </button>
                 </div>

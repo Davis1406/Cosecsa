@@ -18,7 +18,7 @@
                         <button type="button" id="btnPrint" class="btn btn-sm btn-secondary">
                             <i class="fas fa-print mr-1"></i>Print
                         </button>
-                        <button type="button" id="btnExport" class="btn btn-sm" style="background-color:#FEC503;border-color:#FEC503;color:#000;">
+                        <button type="button" id="btnExport" class="btn btn-outline-secondary btn-sm">
                             <i class="fas fa-file-excel mr-1"></i>Export CSV
                         </button>
                         <a href="{{ url('admin/reports?type=trainers') }}" class="btn btn-sm btn-outline-secondary" title="Build a custom field/grouping report and chart">

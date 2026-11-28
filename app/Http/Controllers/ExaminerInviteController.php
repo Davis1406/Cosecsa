@@ -7,53 +7,50 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** Examiners > Confirm & Send Logins. The work is done by cosecsa-api (internal/examiners/invite/*). */
+/**
+ * The "Add / send login" window of the Examiners pages. The work is done by cosecsa-api (internal/examiners/invite/*).
+ * Everything here shows or sets passwords, so it all needs examiners.manage, the reading calls too.
+ */
 class ExaminerInviteController extends Controller
 {
     public function __construct(private ApiClient $api) {}
 
-    public function page(Request $request)
+    public function options()
     {
-        // opening it needs the same permission as using it
-        if (! Auth::user()->hasPermission('examiners.manage')) {
-            return redirect('admin/dashboard')->with('error', 'You do not have permission to access that page.');
-        }
-        $response = $this->api->get('examiners/invite/options');
-        if ($response->failed()) {
-            return redirect('admin/exams/examiners')->with('error', $response->json('message') ?? 'This page cannot be opened.');
-        }
-
-        return view('admin.exams.invite_examiners', [
-            'header_title' => 'Confirm & Send Logins',
-            'year' => $response->json('year'),
-            'drafts' => $response->json('drafts') ?? [],
-            // examiners ticked on the Examiners list
-            'ids' => array_values(array_filter(array_map('intval', explode(',', (string) $request->query('ids', ''))))),
-        ]);
+        return $this->relay(fn () => $this->api->get('examiners/invite/options'));
     }
 
-    // What would happen to each pasted line. Nothing is changed.
-    public function check(Request $request)
+    public function search(Request $request)
     {
-        $response = $this->api->post('examiners/invite/check', array_filter(
-            $request->only(['draft_email_id', 'lines', 'examiner_ids']), fn ($v) => $v !== null && $v !== ''));
-
-        return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
+        return $this->relay(fn () => $this->api->get('examiners/invite/search', ['q' => (string) $request->query('q', '')]));
     }
 
-    // One person: add if needed, confirm, set the password and e-mail the login.
+    // How the chosen people stand now. Nothing is changed.
+    public function people(Request $request)
+    {
+        return $this->relay(fn () => $this->api->post('examiners/invite/people', array_filter(
+            $request->only(['draft_email_id', 'examiner_ids', 'user_id', 'name', 'email']), fn ($v) => $v !== null && $v !== '')));
+    }
+
+    // One person: add if needed, faculty, exams, password, and the e-mail.
     public function send(Request $request)
     {
+        $data = array_filter(
+            $request->only(['draft_email_id', 'examiner_id', 'user_id', 'name', 'email', 'faculty', 'availability', 'password']),
+            fn ($v) => $v !== null && $v !== '' && $v !== []
+        ) + ['approved' => $request->boolean('approved')];
+
+        return $this->relay(fn () => $this->api->post('examiners/invite/send', $data));
+    }
+
+    private function relay(callable $call)
+    {
+        abort_unless(Auth::user()->hasPermission('examiners.manage'), 403, 'You do not have permission to manage examiners.');
+
         try {
-            $response = $this->api->post('examiners/invite/send', [
-                'draft_email_id' => (int) $request->input('draft_email_id'),
-                'line' => (string) $request->input('line'),
-                'availability' => (array) $request->input('availability', []),
-                'approved' => $request->boolean('approved'),
-                'new_password' => $request->boolean('new_password'),
-            ]);
+            $response = $call();
         } catch (ConnectionException $e) {
-            return response()->json(['message' => 'The server took too long to answer, so it is not known whether this one went out. Check the list again: anyone sent shows as "sent in the last 24 hours".'], 504);
+            return response()->json(['message' => 'The server took too long to answer, so it is not known whether this was done. Search for the person again to see: a login that went out shows as "sent today".'], 504);
         }
 
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());

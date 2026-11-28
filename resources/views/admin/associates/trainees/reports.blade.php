@@ -263,7 +263,7 @@ $(document).ready(function () {
                     columnDefs: [{ orderable: false, targets: 0 }],
                     dom: '<"row"<"col-md-6"l><"col-md-6 text-right"B>>frtip',
                     buttons: [
-                        { extend:'excelHtml5', text:'<i class="fas fa-file-excel mr-1"></i>Excel', className:'btn btn-success btn-sm', title: filterLabels[filter] },
+                        { extend:'excelHtml5', text:'<i class="fas fa-file-excel mr-1"></i>Excel', className:'btn btn-outline-secondary btn-sm', title: filterLabels[filter] },
                         { extend:'csvHtml5',   text:'<i class="fas fa-file-csv mr-1"></i>CSV',   className:'btn btn-secondary btn-sm' }
                     ]
                 });
@@ -322,8 +322,8 @@ $(document).ready(function () {
                 order: [[2,'desc']],
                 dom: '<"row"<"col-md-12 text-right"B>>t',
                 buttons: [
-                    { extend:'excelHtml5', text:'<i class="fas fa-file-excel mr-1"></i> Excel', className:'btn btn-success btn-sm', title:'Trainees by Country' },
-                    { extend:'pdfHtml5',   text:'<i class="fas fa-file-pdf mr-1"></i> PDF',   className:'btn btn-danger btn-sm',  title:'Trainees by Country', orientation:'landscape' },
+                    { extend:'excelHtml5', text:'<i class="fas fa-file-excel mr-1"></i> Excel', className:'btn btn-outline-secondary btn-sm', title:'Trainees by Country' },
+                    { extend:'pdfHtml5',   text:'<i class="fas fa-file-pdf mr-1"></i> PDF',   className:'btn btn-outline-secondary btn-sm',  title:'Trainees by Country', orientation:'landscape' },
                     { extend:'csvHtml5',   text:'<i class="fas fa-file-csv mr-1"></i> CSV',   className:'btn btn-secondary btn-sm' }
                 ]
             });

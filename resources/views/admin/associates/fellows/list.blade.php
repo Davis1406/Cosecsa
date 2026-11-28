@@ -14,8 +14,7 @@
                             <span class="fas fa-chart-bar mr-1"></span> Analytics
                         </a>
                         <a href="{{ url('admin/associates/fellows/import_fellows') }}"
-                           class="btn btn-secondary mr-2"
-                           style="color:#333; background-color:#FEC503; border-color:#FEC503;">
+                           class="btn btn-outline-secondary mr-2">
                             <span class="fas fa-upload mr-1"></span> Upload Fellows
                         </a>
                         <button type="button" class="btn btn-outline-danger mr-2"
@@ -27,8 +26,7 @@
                             <span class="fas fa-code-branch mr-1"></span> Merge Profiles
                         </button>
                         <a href="{{ url('admin/associates/fellows/add') }}"
-                           class="btn btn-primary"
-                           style="background-color:#a02626; border-color:#a02626;">
+                           class="btn btn-primary">
                             <span class="fas fa-user-plus mr-1"></span> Add New Fellow
                         </a>
                     </div>
@@ -113,7 +111,7 @@
                             <select id="qrYear" class="form-control form-control-sm" style="width:auto;">
                                 @foreach(range(now()->year, now()->year - 4) as $y)<option value="{{ $y }}">{{ $y }}</option>@endforeach
                             </select>
-                            <button type="button" class="btn btn-sm btn-success" id="qrShow"><i class="fas fa-eye mr-1"></i>Show list</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="qrShow"><i class="fas fa-eye mr-1"></i>Show list</button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="qrSettingsBtn" data-toggle="modal" data-target="#qrSettingsModal"><i class="fas fa-sliders-h mr-1"></i>QR settings</button>
                         </div>
                     </div>
@@ -148,7 +146,7 @@
                                     </div>
                                     <div class="d-flex align-items-center mt-2" style="gap:.6rem;">
                                         <span class="qs-status small"></span>
-                                        <button type="button" class="btn btn-success btn-sm qs-save ml-auto"><i class="fas fa-save mr-1"></i>Save this section</button>
+                                        <button type="button" class="btn btn-primary btn-sm qs-save ml-auto"><i class="fas fa-save mr-1"></i>Save this section</button>
                                     </div>
                                 </div>
                                 <div class="qs-section border rounded p-3 mb-3" data-section="election">
@@ -166,7 +164,7 @@
                                         </div>
                                     <div class="d-flex align-items-center mt-2" style="gap:.6rem;">
                                         <button type="button" class="btn btn-link btn-sm qs-restore p-0 mr-3">Use the standard wording</button><span class="qs-status small"></span>
-                                        <button type="button" class="btn btn-success btn-sm qs-save ml-auto"><i class="fas fa-save mr-1"></i>Save this section</button>
+                                        <button type="button" class="btn btn-primary btn-sm qs-save ml-auto"><i class="fas fa-save mr-1"></i>Save this section</button>
                                     </div>
                                 </div>
                                 <div class="qs-section border rounded p-3 mb-3" data-section="exam">
@@ -186,7 +184,7 @@
                                         </div>
                                     <div class="d-flex align-items-center mt-2" style="gap:.6rem;">
                                         <button type="button" class="btn btn-link btn-sm qs-restore p-0 mr-3">Use the standard wording</button><span class="qs-status small"></span>
-                                        <button type="button" class="btn btn-success btn-sm qs-save ml-auto"><i class="fas fa-save mr-1"></i>Save this section</button>
+                                        <button type="button" class="btn btn-primary btn-sm qs-save ml-auto"><i class="fas fa-save mr-1"></i>Save this section</button>
                                     </div>
                                 </div>
                                 <div class="qs-section border rounded p-3" data-section="scans">
@@ -837,7 +835,7 @@ $(function () {
     function twice($b, label, go) {
         if ($b.data('armed')) { clearTimeout($b.data('armed')); $b.data('armed', null); go(); return; }
         var html = $b.html();
-        $b.html(label).addClass('btn-warning').data('armed', setTimeout(function () { $b.html(html).removeClass('btn-warning').data('armed', null); }, 4000));
+        $b.html(label).addClass('btn-armed').data('armed', setTimeout(function () { $b.html(html).removeClass('btn-armed').data('armed', null); }, 4000));
     }
     $body.on('click', '.qr-approve', function (e) {
         e.stopPropagation();

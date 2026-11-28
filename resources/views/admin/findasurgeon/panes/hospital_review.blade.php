@@ -28,7 +28,7 @@
                             <option value="typed" {{ request('source') === 'typed' ? 'selected' : '' }}>Typed in the app</option>
                             <option value="legacy" {{ request('source') === 'legacy' ? 'selected' : '' }}>Older entries (never matched)</option>
                         </select>
-                        <button class="btn btn-sm btn-dark mr-2 mb-2" type="submit">Filter</button>
+                        <button class="btn btn-sm btn-primary mr-2 mb-2" type="submit">Filter</button>
                         <a href="{{ route('admin.findasurgeon.hospitals', $pending ? [] : ['show' => 'dismissed']) }}" class="btn btn-sm btn-outline-secondary mb-2">Reset</a>
                         <span class="ml-auto mb-2">
                             @if ($pending)
@@ -122,7 +122,7 @@
                 <select name="hospital_id" id="lmHospital" class="form-control" required></select>
                 <p class="fas-muted mt-2 mb-0" style="font-size:.82rem;">Each Fellow's Current Hospital becomes the listed hospital's name, and the change is recorded.</p>
             </div>
-            <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button><button type="submit" class="btn btn-dark">Link</button></div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Link</button></div>
         </form>
     </div>
 </div>
@@ -150,7 +150,7 @@
                     Check the spelling first; correct its type later under Hospitals. If a similar hospital is already listed, use <em>Link</em> instead.
                 </div>
             </div>
-            <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button><button type="submit" class="btn btn-dark">Add and link</button></div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Add and link</button></div>
         </form>
     </div>
 </div>

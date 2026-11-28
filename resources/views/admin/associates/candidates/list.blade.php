@@ -31,13 +31,11 @@
                             <i class="fas fa-file-import mr-1"></i> Upload Part I Results
                         </a>
                         <a href="{{ url('admin/associates/candidates/import') }}"
-                           class="btn btn-sm mr-1"
-                           style="color:#333; background-color:#FEC503; border-color:#FEC503;">
+                           class="btn btn-outline-secondary btn-sm mr-1">
                             <i class="fas fa-upload mr-1"></i> Upload Candidates
                         </a>
                         <a href="{{ url('admin/associates/candidates/add') }}"
-                           class="btn btn-sm"
-                           style="background-color:#a02626; border-color:#a02626; color:#fff;">
+                           class="btn btn-primary btn-sm">
                             <i class="fas fa-user-plus mr-1"></i> Add New Candidate
                         </a>
                     </div>

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
-/** Confirm & Send Logins sets passwords, so checking and sending need examiners.manage. */
+/** The Examiners pages' "Add / send login" sets passwords, so looking people up to act and sending need examiners.manage. */
 class ExaminerInvitePermissionTest extends TestCase
 {
     private function run_as(array $permissions, string $method, string $uri)
@@ -24,12 +24,25 @@ class ExaminerInvitePermissionTest extends TestCase
         return (new PermissionMiddleware())->handle(Request::create($uri, $method), fn () => response('ok'));
     }
 
-    public function test_checking_and_sending_need_manage(): void
+    public function test_acting_needs_manage(): void
     {
-        foreach (['check', 'send'] as $action) {
+        foreach (['people', 'send'] as $action) {
             $this->assertTrue($this->run_as(['examiners.view'], 'POST', "/admin/exams/invite-examiners/$action")->isRedirection());
             $this->assertTrue($this->run_as(['lookups.manage'], 'POST', "/admin/exams/invite-examiners/$action")->isRedirection());
             $this->assertSame('ok', $this->run_as(['examiners.manage'], 'POST', "/admin/exams/invite-examiners/$action")->getContent());
         }
+    }
+
+    public function test_the_reading_calls_refuse_someone_who_can_only_view(): void
+    {
+        $user = new class extends User {
+            public function hasPermission(string $key): bool { return $key === 'examiners.view'; }
+            public function isSuperAdmin(): bool { return false; }
+        };
+        Auth::setUser($user);
+
+        $controller = new \App\Http\Controllers\ExaminerInviteController($this->createMock(\App\Services\ApiClient::class));
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $controller->search(Request::create('/admin/exams/invite-examiners/search?q=ab'));
     }
 }

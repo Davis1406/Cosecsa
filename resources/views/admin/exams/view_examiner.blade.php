@@ -501,8 +501,7 @@
                                           action="{{ route('examiner.send.confirmation', $examiner->examin_id) }}"
                                           onsubmit="return confirm('Send confirmation email to {{ addslashes($examiner->email) }}?')">
                                         @csrf
-                                        <button type="submit" class="btn btn-sm btn-block text-white"
-                                                style="background:#a02626;border-color:#a02626;">
+                                        <button type="submit" class="btn btn-primary btn-sm btn-block text-white">
                                             <i class="fas fa-paper-plane mr-1"></i> Send Confirmation
                                         </button>
                                     </form>
@@ -533,8 +532,8 @@
                             </small>
                             <div class="mt-1">
                                 <button type="button"
-                                        class="btn btn-sm btn-block text-white"
-                                        style="background:#a02626;border-color:#a02626;"
+                                        class="btn btn-outline-secondary btn-sm btn-block text-white"
+                                        
                                         data-toggle="modal" data-target="#idBadgeModal">
                                     <i class="fas fa-id-card mr-1"></i> Generate ID Badge
                                 </button>
@@ -609,12 +608,10 @@
             <div class="card mb-4">
                 <div class="card-header section-header">
                     <button type="button"
-                            class="btn btn-sm float-right"
+                            class="btn btn-outline-secondary btn-sm float-right"
                             data-toggle="modal"
                             data-target="#manageParticipationModal"
-                            style="background:#a02626;color:#fff;font-size:.75rem;
-                                   padding:3px 10px;border:none;border-radius:4px;
-                                   font-weight:600;letter-spacing:.02em;margin-top:-1px;">
+                            style="font-size:.75rem; padding:3px 10px; border-radius:4px; font-weight:600; letter-spacing:.02em; margin-top:-1px;">
                         <i class="fas fa-pen mr-1"></i> Manage Participation
                     </button>
                     <i class="fas fa-history mr-2"></i> Participation Summary
@@ -735,12 +732,10 @@
             <div class="card mb-4">
                 <div class="card-header section-header">
                     <button type="button"
-                            class="btn btn-sm float-right"
+                            class="btn btn-outline-secondary btn-sm float-right"
                             data-toggle="modal"
                             data-target="#manageParticipationModal"
-                            style="background:#a02626;color:#fff;font-size:.75rem;
-                                   padding:3px 10px;border:none;border-radius:4px;
-                                   font-weight:600;letter-spacing:.02em;margin-top:-1px;">
+                            style="font-size:.75rem; padding:3px 10px; border-radius:4px; font-weight:600; letter-spacing:.02em; margin-top:-1px;">
                         <i class="fas fa-pen mr-1"></i> Manage Participation
                     </button>
                     <i class="fas fa-history mr-2"></i> Participation Summary

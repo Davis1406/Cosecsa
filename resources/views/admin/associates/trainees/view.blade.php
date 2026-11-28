@@ -177,7 +177,7 @@
                 </a>
                 @if($linkedCandidate)
                 <a href="{{ url('admin/associates/candidates/view/' . ($linkedCandidate->candidates_id ?? $linkedCandidate->id)) }}"
-                   class="btn btn-sm" style="background:#fff3cd; color:#856404; border:1px solid #fec503;">
+                   class="btn btn-outline-secondary btn-sm">
                     <i class="fas fa-user-graduate mr-1"></i> View Candidate Profile
                 </a>
                 @endif
@@ -896,7 +896,7 @@
                             </a>
                             @if($linkedCandidate)
                             <a href="{{ url('admin/associates/candidates/view/' . ($linkedCandidate->candidates_id ?? $linkedCandidate->id)) }}"
-                               class="btn btn-sm" style="background:#fff3cd; color:#856404; border:1px solid #fec503;">
+                               class="btn btn-outline-secondary btn-sm">
                                 <i class="fas fa-user-graduate mr-1"></i>View Candidate Profile
                             </a>
                             @endif

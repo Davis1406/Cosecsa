@@ -19,7 +19,7 @@
               @foreach($filters as $k => $v)
                 <input type="hidden" name="filters[{{ $k }}]" value="{{ $v }}">
               @endforeach
-              <button type="submit" class="btn btn-success">
+              <button type="submit" class="btn btn-outline-secondary">
                 <i class="fas fa-file-excel mr-1"></i> Export to Excel
               </button>
             </form>
@@ -167,10 +167,10 @@ document.addEventListener('DOMContentLoaded', function () {
     pageLength: 25,
     dom: 'Bfrtip',
     buttons: [
-      { extend: 'excelHtml5', text: '<i class="fas fa-file-excel mr-1"></i>Excel', className: 'btn btn-success btn-sm',
+      { extend: 'excelHtml5', text: '<i class="fas fa-file-excel mr-1"></i>Excel', className: 'btn btn-outline-secondary btn-sm',
         title: '{{ addslashes($typeLabel) }} Report' },
-      { extend: 'csvHtml5',   text: '<i class="fas fa-file-csv mr-1"></i>CSV',   className: 'btn btn-info btn-sm' },
-      { extend: 'pdfHtml5',   text: '<i class="fas fa-file-pdf mr-1"></i>PDF',   className: 'btn btn-danger btn-sm',
+      { extend: 'csvHtml5',   text: '<i class="fas fa-file-csv mr-1"></i>CSV',   className: 'btn btn-outline-secondary btn-sm' },
+      { extend: 'pdfHtml5',   text: '<i class="fas fa-file-pdf mr-1"></i>PDF',   className: 'btn btn-outline-secondary btn-sm',
         orientation: 'landscape', title: '{{ addslashes($typeLabel) }} Report' }
     ]
   });

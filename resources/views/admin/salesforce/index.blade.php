@@ -77,15 +77,15 @@
                         </div>
                     </div>
                     <div class="d-flex" style="gap:.5rem;">
-                        <a href="{{ url('admin/salesforce/populate-trainees') }}" class="btn btn-light btn-sm font-weight-bold" style="color:#a02626;">
+                        <a href="{{ url('admin/salesforce/populate-trainees') }}" class="btn btn-light btn-sm font-weight-bold">
                             <i class="fas fa-user-graduate mr-1"></i>Populate Trainees
                         </a>
-                        <button type="button" onclick="sfPrintReport()" class="btn btn-light btn-sm font-weight-bold" style="color:#a02626;">
+                        <button type="button" onclick="sfPrintReport()" class="btn btn-light btn-sm font-weight-bold">
                             <i class="fas fa-print mr-1"></i>Print / Export Report
                         </button>
                         <form method="POST" action="{{ route('admin.salesforce.sync') }}">
                             @csrf
-                            <button type="submit" class="btn btn-light btn-sm font-weight-bold" style="color:#a02626;">
+                            <button type="submit" class="btn btn-light btn-sm font-weight-bold">
                                 <i class="fas fa-sync-alt mr-1"></i>Sync Now
                             </button>
                         </form>

@@ -31,8 +31,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-danger" id="addHospitalSubmit"
-                        style="background:#a02626; border-color:#a02626;">
+                <button type="submit" class="btn btn-primary" id="addHospitalSubmit">
                     <i class="fas fa-check mr-1"></i>Use this workplace
                 </button>
             </div>

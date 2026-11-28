@@ -36,7 +36,7 @@
                         <h4 class="mb-0"><i class="fas fa-file-alt mr-2"></i>{{ $application->applicant_name ?: $application->name }}</h4>
                         <div style="font-size:.85rem;opacity:.85;">{{ $application->name }}</div>
                     </div>
-                    <a href="{{ url('admin/salesforce') }}" class="btn btn-light btn-sm font-weight-bold" style="color:#a02626;">
+                    <a href="{{ url('admin/salesforce') }}" class="btn btn-light btn-sm font-weight-bold">
                         <i class="fas fa-arrow-left mr-1"></i>Back to list
                     </a>
                 </div>

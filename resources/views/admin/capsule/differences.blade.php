@@ -56,7 +56,7 @@
                     <a href="{{ url('admin/capsule') }}" class="btn btn-outline-secondary mr-2">
                         <i class="fas fa-arrow-left mr-1"></i> Back
                     </a>
-                    <a href="{{ url('admin/capsule') }}" class="btn btn-success">
+                    <a href="{{ url('admin/capsule') }}" class="btn btn-primary">
                         <i class="fas fa-sync-alt mr-1"></i> Run Sync
                     </a>
                 </div>

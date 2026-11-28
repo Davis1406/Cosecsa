@@ -100,8 +100,7 @@
                   </div>
 
                   <div class="mt-3">
-                    <button type="submit" class="btn btn-block" id="btnUpload"
-                            style="background:#a02626;border-color:#a02626;color:#fff;">
+                    <button type="submit" class="btn btn-primary btn-block" id="btnUpload">
                       <i class="fas fa-upload mr-2"></i>Upload &amp; Import
                     </button>
                   </div>

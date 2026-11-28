@@ -107,8 +107,8 @@ body.dark-mode .fee-hint a { color:#f48a8a; }
                         <i class="fas fa-edit mr-1"></i> Edit Fellow
                     </a>
                 </div>
-                <button type="button" class="btn btn-sm btn-danger"
-                        style="background:#a02626; border-color:#a02626;"
+                <button type="button" class="btn btn-primary btn-sm"
+                        
                         data-toggle="modal" data-target="#addSubModal">
                     <i class="fas fa-plus mr-1"></i> Add Subscription Year
                 </button>
@@ -273,8 +273,8 @@ body.dark-mode .fee-hint a { color:#f48a8a; }
                     <div class="text-center py-5">
                         <i class="fas fa-receipt fa-3x mb-3" style="color:#e0c5c5;"></i>
                         <p class="text-muted mb-3">No subscription records yet for this fellow.</p>
-                        <button type="button" class="btn btn-sm btn-danger"
-                                style="background:#a02626; border-color:#a02626;"
+                        <button type="button" class="btn btn-primary btn-sm"
+                                
                                 data-toggle="modal" data-target="#addSubModal">
                             <i class="fas fa-plus mr-1"></i> Add First Subscription Year
                         </button>
@@ -350,8 +350,7 @@ body.dark-mode .fee-hint a { color:#f48a8a; }
                 </div>
                 <div class="modal-footer py-2">
                     <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm btn-danger"
-                            style="background:#a02626; border-color:#a02626;">
+                    <button type="submit" class="btn btn-primary btn-sm">
                         <i class="fas fa-save mr-1"></i> Save Record
                     </button>
                 </div>
@@ -425,8 +424,7 @@ body.dark-mode .fee-hint a { color:#f48a8a; }
                 </div>
                 <div class="modal-footer py-2">
                     <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm"
-                            style="background:#856404; border-color:#856404; color:#fff;">
+                    <button type="submit" class="btn btn-primary btn-sm">
                         <i class="fas fa-save mr-1"></i> Update Record
                     </button>
                 </div>

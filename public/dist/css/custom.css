@@ -384,17 +384,9 @@ body:not(.dark-mode) .info-box-number { color: #141d23 !important; }
 }
 
   /* Style for active column visibility buttons */
-  .dt-button-collection .dt-button.active, .buttons-colvis {
+  .dt-button-collection .dt-button.active {
     background-color: #a02626 !important;
     color: white !important;
-  }
-  /* Style for Column Visibility button icon */
-  .buttons-colvis::before {
-    background-color: #a02626 !important;
-    color: white !important;
-    border-radius: 4px;
-    padding: 4px;
-    margin-right: 5px;
   }
 
   /* Custom styles for the popover */
@@ -1046,28 +1038,13 @@ a:where(:not(.btn):not(.dropdown-item):not(.page-link)) { color: #a02626; }
    Nothing restyled solid .btn-primary, so it was Bootstrap blue in light mode
    and AdminLTE's #3f6791 in dark mode. Each rule is repeated with
    body.dark-mode so it outranks AdminLTE's `.dark-mode .x` versions. */
-.btn-primary, body.dark-mode .btn-primary { color: #fff; background-color: #a02626; border-color: #a02626; }
-.btn-primary:hover, .btn-primary:focus, .btn-primary.active, .btn-primary:not(:disabled):not(.disabled):active,
-body.dark-mode .btn-primary:hover, body.dark-mode .btn-primary:focus, body.dark-mode .btn-primary.active,
-body.dark-mode .btn-primary:not(:disabled):not(.disabled):active { color: #fff; background-color: #870f0f; border-color: #870f0f; }
-.btn-primary:focus, body.dark-mode .btn-primary:focus { box-shadow: 0 0 0 .2rem rgba(160,38,38,.3); }
-.btn-info, body.dark-mode .btn-info { color: #fff; background-color: #004356; border-color: #004356; }
-.btn-info:hover, .btn-info:focus, .btn-info.active, .btn-info:not(:disabled):not(.disabled):active,
-body.dark-mode .btn-info:hover, body.dark-mode .btn-info:focus, body.dark-mode .btn-info.active,
-body.dark-mode .btn-info:not(:disabled):not(.disabled):active { color: #fff; background-color: #0b6a83; border-color: #0b6a83; }
+
 .badge-primary, body.dark-mode .badge-primary, .bg-primary, body.dark-mode .bg-primary { background-color: #a02626 !important; color: #fff; }
 .badge-info, body.dark-mode .badge-info, .bg-info, body.dark-mode .bg-info { background-color: #0b6a83 !important; color: #fff; }
 .text-primary { color: #a02626 !important; }
 body.dark-mode .text-primary { color: #f48a8a !important; }
 .text-info { color: #0b6a83 !important; }
 body.dark-mode .text-info { color: #5fb3c9 !important; }
-
-/* Outline "primary" buttons: maroon, not Bootstrap blue. */
-.btn-outline-primary { color: #a02626; border-color: #a02626; }
-.btn-outline-primary:hover, .btn-outline-primary:focus,
-.btn-outline-primary:not(:disabled):not(.disabled).active,
-.btn-outline-primary:not(:disabled):not(.disabled):active { color: #fff; background-color: #a02626; border-color: #a02626; }
-.btn-outline-primary:focus { box-shadow: 0 0 0 .2rem rgba(160,38,38,.3); }
 
 /* Link hover/focus: readable maroon text (no underline accent). */
 a:hover, a:focus,
@@ -1542,51 +1519,16 @@ body.dark-mode .table-warning > td,
 body.dark-mode .table-warning > th {
     background-color: rgba(254, 197, 3, .16) !important;
 }
-/* AdminLTE's dark-mode green (#00bc8c) is too light for white text. */
-body.dark-mode .btn-success,
-body.dark-mode .btn-success:disabled,
-body.dark-mode .btn-success.disabled { background-color: #00866a; border-color: #00866a; }
-body.dark-mode .btn-success:hover { background-color: #006e57; border-color: #006e57; }
+
 body.dark-mode .mini-stat-lbl { color: #a0aec0 !important; }
 body.dark-mode .page-item.disabled .page-link { color: #94a3b8 !important; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BUTTON CONTRAST — keep label and hover background in opposing tones.
    Bootstrap buttons used as `<a>` were inheriting the maroon link hover
-   (fixed above); the rules here harden the wireframe for the remaining
-   "dark on dark" cases, especially in dark mode.
+   (fixed above). Button colours are set in buttons.css.
    ═══════════════════════════════════════════════════════════════════════════ */
 a.btn:hover, a.btn:focus { text-decoration: none; }
-
-/* Outline "dark" (e.g. the Login-as-User/impersonate button): invisible text in
-   dark mode at rest, and a maroon-on-dark clash on hover before the fix. */
-.btn-outline-dark { color: #2d3748; border-color: #2d3748; }
-.btn-outline-dark:hover, .btn-outline-dark:focus,
-.btn-outline-dark:not(:disabled):not(.disabled).active,
-.btn-outline-dark:not(:disabled):not(.disabled):active {
-    color: #fff; background-color: #2d3748; border-color: #2d3748;
-}
-body.dark-mode .btn-outline-dark { color: #e2e8f0; border-color: #64748b; }
-body.dark-mode .btn-outline-dark:hover, body.dark-mode .btn-outline-dark:focus,
-body.dark-mode .btn-outline-dark:not(:disabled):not(.disabled).active,
-body.dark-mode .btn-outline-dark:not(:disabled):not(.disabled):active {
-    color: #141921; background-color: #e2e8f0; border-color: #e2e8f0;
-}
-
-/* Other outline buttons in dark mode: light enough to read at rest, dark
-   enough to read when filled on hover. */
-body.dark-mode .btn-outline-secondary { color: #cbd5e0; border-color: #64748b; }
-body.dark-mode .btn-outline-secondary:hover, body.dark-mode .btn-outline-secondary:focus,
-body.dark-mode .btn-outline-secondary:not(:disabled):not(.disabled).active,
-body.dark-mode .btn-outline-secondary:not(:disabled):not(.disabled):active {
-    color: #141921; background-color: #cbd5e0; border-color: #cbd5e0;
-}
-
-/* Solid "light" buttons (DataTables row menus, admin hospital toggles): keep
-   their dark label when hovered so it never lands light-on-light. */
-.btn-light:hover, .btn-light:focus,
-.btn-light:not(:disabled):not(.disabled).active,
-.btn-light:not(:disabled):not(.disabled):active { color: #212529; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    COSECSA ALERTS — styled replacement for native confirm()/alert() and the
@@ -1761,32 +1703,6 @@ a, button { -webkit-tap-highlight-color: rgba(160, 38, 38, .18); }
    Clicking a pagination link (DataTables Previous / Next / page numbers) left a blue ring in both
    modes, and the info (teal) button's ring was light blue in dark mode. */
 body .page-link:focus, body.dark-mode .page-link:focus { outline: 0; box-shadow: 0 0 0 .2rem rgba(160, 38, 38, .25); }
-body .btn-info:focus, body .btn-info.focus, body.dark-mode .btn-info:focus,
-body .btn-info:not(:disabled):not(.disabled):active:focus, body.dark-mode .btn-info:not(:disabled):not(.disabled):active:focus { box-shadow: 0 0 0 .2rem rgba(11, 106, 131, .45); }
-body .btn-outline-info:focus, body.dark-mode .btn-outline-info:focus { box-shadow: 0 0 0 .2rem rgba(11, 106, 131, .45); }
-body .btn-secondary:focus, body .btn-outline-secondary:focus, body .btn-light:focus { box-shadow: 0 0 0 .2rem rgba(160, 38, 38, .2); }
-
-/* Disabled primary / outline-primary / info buttons stayed Bootstrap blue (#007bff): e.g. the Remind
-   button on an examiner with no login email yet. Same colour, dimmed, in both modes. */
-body .btn-primary.disabled, body .btn-primary:disabled,
-body.dark-mode .btn-primary.disabled, body.dark-mode .btn-primary:disabled { color: #fff; background-color: #a02626; border-color: #a02626; }
-body .btn-outline-primary.disabled, body .btn-outline-primary:disabled { color: #a02626; background-color: transparent; border-color: #a02626; }
-body.dark-mode .btn-outline-primary.disabled, body.dark-mode .btn-outline-primary:disabled { color: #f48a8a; background-color: transparent; border-color: #f48a8a; }
-body .btn-info.disabled, body .btn-info:disabled, body.dark-mode .btn-info.disabled, body.dark-mode .btn-info:disabled { color: #fff; background-color: #004356; border-color: #004356; }
-body .btn-outline-info.disabled, body .btn-outline-info:disabled { color: #0b6a83; background-color: transparent; border-color: #0b6a83; }
-body.dark-mode .btn-outline-info.disabled, body.dark-mode .btn-outline-info:disabled { color: #5fb3c9; background-color: transparent; border-color: #5fb3c9; }
-
-/* Dark mode: AdminLTE rings a clicked primary / outline-primary button in blue-grey (#5c7ea2 / #3f6791),
-   through selectors with :active:focus that outrank the plain :focus rule above. Maroon, like light mode. */
-body.dark-mode .btn-primary:focus, body.dark-mode .btn-primary.focus,
-body.dark-mode .btn-primary:not(:disabled):not(.disabled):active:focus,
-body.dark-mode .btn-primary:not(:disabled):not(.disabled).active:focus,
-body.dark-mode .show > .btn-primary.dropdown-toggle:focus,
-body.dark-mode .btn-outline-primary:focus, body.dark-mode .btn-outline-primary.focus,
-body.dark-mode .btn-outline-primary:not(:disabled):not(.disabled):active:focus,
-body.dark-mode .btn-outline-primary:not(:disabled):not(.disabled).active:focus { box-shadow: 0 0 0 .2rem rgba(160, 38, 38, .45); }
-body .btn-outline-primary:not(:disabled):not(.disabled):active:focus,
-body .btn-primary:not(:disabled):not(.disabled):active:focus { box-shadow: 0 0 0 .2rem rgba(160, 38, 38, .3); }
 
 /* Clicked page-size dropdown ("Show 25 entries") and other selects: maroon focus, not Bootstrap's blue #80bdff */
 body:not(.dark-mode) .custom-select:focus, body:not(.dark-mode) select.form-control:focus { border-color: #a02626; box-shadow: 0 0 0 .2rem rgba(160, 38, 38, .2); outline: 0; }

@@ -11,8 +11,7 @@
                         <a href="{{ url('admin/associates/alumni/reports') }}" class="btn btn-info mr-2">
                             <i class="fas fa-chart-bar mr-1"></i> Analytics
                         </a>
-                        <a href="{{ url('admin/associates/alumni/import') }}" class="btn btn-secondary mr-2"
-                           style="color:#333; background-color:#FEC503; border-color:#FEC503;">
+                        <a href="{{ url('admin/associates/alumni/import') }}" class="btn btn-outline-secondary mr-2">
                             <i class="fas fa-upload mr-1"></i> Import Alumni
                         </a>
                     </div>

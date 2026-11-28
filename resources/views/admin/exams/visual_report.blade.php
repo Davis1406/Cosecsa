@@ -81,7 +81,7 @@
                     <a href="{{ url('admin/exams/examiner-confirmation') }}" class="btn btn-sm btn-secondary mr-2">
                         <i class="fas fa-arrow-left mr-1"></i> Back
                     </a>
-                    <button onclick="window.print()" class="btn btn-sm btn-success">
+                    <button onclick="window.print()" class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-print mr-1"></i> Print
                     </button>
                 </div>

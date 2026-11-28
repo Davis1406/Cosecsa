@@ -178,10 +178,10 @@
                         <p class="page-subtitle">Manage regions, associated hospitals, and track fellows across the COSECSA network.</p>
                     </div>
                     <div class="d-flex flex-wrap" style="gap:.5rem;">
-                        <button id="ctryBtnToggleReport" class="btn btn-sm" style="background:#a02626;color:#fff;border:none;">
+                        <button id="ctryBtnToggleReport" class="btn btn-outline-secondary btn-sm">
                             <i class="fas fa-chart-bar mr-1"></i> Visual Report
                         </button>
-                        <a href="{{ route('countries.report') }}" class="btn btn-sm" style="background:#a02626;color:#fff;border:none;">
+                        <a href="{{ route('countries.report') }}" class="btn btn-outline-secondary btn-sm">
                             <i class="fas fa-file-image mr-1"></i> Country Report
                         </a>
                         <button id="ctryBtnExportCsv" class="btn btn-sm btn-warning">
@@ -386,7 +386,7 @@
         </a>
     </div>
     <div class="ctry-panel-foot">
-        <a href="#" id="ctryPanelViewFull" class="btn" style="background:#a02626;color:#fff;">
+        <a href="#" id="ctryPanelViewFull" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-right mr-1"></i> View Full Profile
         </a>
     </div>

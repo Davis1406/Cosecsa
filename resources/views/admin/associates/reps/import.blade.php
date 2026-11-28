@@ -46,8 +46,7 @@
                                             </div>
                                             <!-- /.card-body -->
                                             <div class="card-footer">
-                                                <button type="submit" class="btn btn-primary"
-                                                    style="background-color: #FEC503;border-color:#FEC503">Upload <span class="fas fa-upload"></span></button>
+                                                <button type="submit" class="btn btn-primary">Upload <span class="fas fa-upload"></span></button>
                                             </div>
                                         </form>
                                     </div>

@@ -43,31 +43,6 @@
     gap: 8px;
 }
 
-/* Action buttons — replace bootstrap blue with COSECSA red */
-.trainer-view .btn-cosecsa {
-    background: #a02626;
-    border: 1px solid #870f0f;
-    color: #fff;
-    font-weight: 500;
-    transition: background .15s, transform .1s;
-}
-.trainer-view .btn-cosecsa:hover {
-    background: #870f0f;
-    color: #fff;
-    transform: translateY(-1px);
-}
-.trainer-view .btn-cosecsa-gold {
-    background: #FEC503;
-    border: 1px solid #e6b000;
-    color: #2b2b2b;
-    font-weight: 600;
-    transition: background .15s, transform .1s;
-}
-.trainer-view .btn-cosecsa-gold:hover {
-    background: #ffe566;
-    color: #2b2b2b;
-    transform: translateY(-1px);
-}
 
 /* ── Profile card (left panel) ── */
 .trainer-view .profile-card {

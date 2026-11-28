@@ -146,7 +146,7 @@
                             </div>
 
                             <div class="d-flex" style="gap:.4rem;">
-                                <button type="submit" class="btn font-weight-bold" style="background:#a02626;border-color:#a02626;color:#fff;">
+                                <button type="submit" class="btn btn-primary font-weight-bold">
                                     <i class="fas fa-check mr-1"></i>Save Payment
                                 </button>
                                 <button type="button" class="btn btn-outline-secondary" onclick="toggleRecordPaymentForm()">Cancel</button>
@@ -293,7 +293,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn font-weight-bold" style="background:#a02626;border-color:#a02626;color:#fff;">Save</button>
+                    <button type="submit" class="btn btn-primary font-weight-bold">Save</button>
                 </div>
             </form>
         </div>

@@ -153,7 +153,7 @@
                 </a>
                 @if(isset($linkedTrainee) && $linkedTrainee)
                 <a href="{{ url('admin/associates/trainees/view/' . ($linkedTrainee->trainee_id ?? $linkedTrainee->id)) }}"
-                   class="btn btn-sm" style="background:#f0d4d4; color:#721c24; border:1px solid #c0392b;">
+                   class="btn btn-outline-secondary btn-sm">
                     <i class="fas fa-user-md mr-1"></i> View Trainee Profile
                 </a>
                 @endif
@@ -760,7 +760,7 @@
                             </a>
                             @if(isset($linkedTrainee) && $linkedTrainee)
                             <a href="{{ url('admin/associates/trainees/view/' . ($linkedTrainee->trainee_id ?? $linkedTrainee->id)) }}"
-                               class="btn btn-sm" style="background:#f0d4d4; color:#721c24; border:1px solid #c0392b;">
+                               class="btn btn-outline-secondary btn-sm">
                                 <i class="fas fa-user-md mr-1"></i>View Trainee Profile
                             </a>
                             @endif

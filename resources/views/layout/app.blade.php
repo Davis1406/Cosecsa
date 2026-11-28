@@ -52,6 +52,8 @@
 
     <link rel="stylesheet" href="{{ asset('dist/css/wizard.css') }}">
     <link rel="stylesheet" href="{{ asset('dist/css/custom.css') }}?v={{ filemtime(public_path('dist/css/custom.css')) }}">
+    <!-- Button colours, light and dark: the one place they are set -->
+    <link rel="stylesheet" href="{{ asset('dist/css/buttons.css') }}?v={{ filemtime(public_path('dist/css/buttons.css')) }}">
     <link rel="stylesheet" href="{{ asset('dist/css/inline-edit.css') }}?v={{ filemtime(public_path('dist/css/inline-edit.css')) }}">
     <!-- overlayScrollbars -->
     <link rel="stylesheet" href="{{ asset('plugins/overlayScrollbars/css/OverlayScrollbars.min.css') }}">

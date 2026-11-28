@@ -172,8 +172,8 @@ $(document).ready(function () {
                 paging: false, searching: false, info: false, order: [[2,'desc']],
                 dom: '<"row"<"col-md-12 text-right"B>>t',
                 buttons: [
-                    { extend:'excelHtml5', text:'<i class="fas fa-file-excel mr-1"></i> Excel', className:'btn btn-success btn-sm', title:'Alumni by Country' },
-                    { extend:'pdfHtml5',   text:'<i class="fas fa-file-pdf mr-1"></i> PDF',   className:'btn btn-danger btn-sm',  title:'Alumni by Country', orientation:'landscape' },
+                    { extend:'excelHtml5', text:'<i class="fas fa-file-excel mr-1"></i> Excel', className:'btn btn-outline-secondary btn-sm', title:'Alumni by Country' },
+                    { extend:'pdfHtml5',   text:'<i class="fas fa-file-pdf mr-1"></i> PDF',   className:'btn btn-outline-secondary btn-sm',  title:'Alumni by Country', orientation:'landscape' },
                     { extend:'csvHtml5',   text:'<i class="fas fa-file-csv mr-1"></i> CSV',   className:'btn btn-secondary btn-sm' }
                 ]
             });

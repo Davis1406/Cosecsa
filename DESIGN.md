@@ -154,14 +154,20 @@ Tile anatomy: `stitch-tile-label` → `stitch-tile-value` → `stitch-tile-trend
 
 ### Buttons
 
-| State | Style |
-|---|---|
-| Primary default | bg `#a02626`, white text |
-| Primary hover | bg `#870f0f`, gold text `#FEC503` |
-| Secondary default | bg `#6c757d`, white text |
-| Disabled | bg `#adb5bd` |
+A button's colour says what it does. The colours (light and dark) are set only in `public/dist/css/buttons.css`;
+do not colour a button with `style="..."` or a page `<style>` block.
 
-Primary button class: `.btn-custom` (defined in auth pages).  
+| Meaning | Look | Class |
+|---|---|---|
+| The main action: Add, Save, Send, Search | Maroon, solid | `btn-primary` |
+| A second action worth noticing | Maroon, outline | `btn-outline-primary` |
+| Everything else: Back, Cancel, View, Edit, Upload, Export, Clear | Grey outline | `btn-outline-secondary` |
+| Approve or confirm a decision | Green | `btn-success` |
+| Permanently delete | Red, solid | `btn-cosecsa-danger` |
+
+Disabled buttons keep their colour, faded.
+
+Sign-in pages (not on the admin layout) use `.btn-custom`.
 Standard pages use AdminLTE `.btn-primary` overridden with maroon via `!important`.
 
 ### Nav Links

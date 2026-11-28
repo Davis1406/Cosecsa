@@ -29,7 +29,7 @@
           </div>
           <div class="col-sm-6 text-right">
             <a href="{{url('admin/roles/list')}}" class="btn btn-outline-secondary">Roles & Permissions</a>
-            <a href="{{url('admin/add')}}" class="btn btn-primary" style="background-color:#FEC503;border-color:#FEC503;">Add New Admin</a>
+            <a href="{{url('admin/add')}}" class="btn btn-primary">Add New Admin</a>
           </div>
         </div>
       </div><!-- /.container-fluid -->
@@ -76,8 +76,8 @@
                 <input type="date" class="form-control" value="{{ Request::get('date') }}" name="date">
               </div>
               <div class="form-group col-md-3 d-flex align-items-end">
-                <button class="btn btn-primary mr-2" style="background-color:#FEC503;border-color:#FEC503;" type="submit">Search</button>
-                <a href="{{ url('admin/list') }}" class="btn" style="background-color:#a02626;border-color:#a02626;color:#fff;">Clear</a>
+                <button class="btn btn-primary mr-2" type="submit">Search</button>
+                <a href="{{ url('admin/list') }}" class="btn btn-outline-secondary">Clear</a>
               </div>
             </div>
           </div>
@@ -170,7 +170,7 @@
               <h3 class="card-title mb-0" id="udTitle">Users</h3>
               <form id="udSearch" class="form-inline ml-auto" onsubmit="return false;">
                 <input type="search" id="udQ" class="form-control form-control-sm mr-2" placeholder="Search name or email" style="min-width:240px;">
-                <button class="btn btn-sm btn-primary" style="background-color:#FEC503;border-color:#FEC503;" type="submit">Search</button>
+                <button class="btn btn-primary btn-sm" type="submit">Search</button>
               </form>
             </div>
             <div class="card-body p-0">
@@ -240,7 +240,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-primary" id="udSave" style="background:#a02626;border-color:#a02626;">Save changes</button>
+        <button type="button" class="btn btn-primary" id="udSave">Save changes</button>
       </div>
     </div>
   </div>
@@ -346,7 +346,7 @@
       prep.style.display = list.length ? '' : 'none';
       prep.innerHTML = list.map(function (p) {
         return '<div class="d-flex align-items-center flex-wrap" style="gap:8px;"><span><i class="fas fa-envelope mr-1"></i> Prepared in the Draft Email <strong>' + esc(p.subject || ('#' + p.draft_id)) + '</strong> (not sent yet): login <code style="color:#0b2a4a;background:#fff;padding:1px 6px;border-radius:4px;border:1px solid #c7dcf5;">' + esc(p.username) + '</code>, password <code style="font-size:1rem;color:#0b2a4a;background:#fff;padding:1px 7px;border-radius:4px;border:1px solid #c7dcf5;">' + esc(p.password) + '</code></span>' +
-          '<button type="button" class="btn btn-sm btn-light border ud-use" style="color:#a02626;font-weight:600;" data-pw="' + esc(p.password) + '">Use this password</button></div>';
+          '<button type="button" class="btn btn-sm btn-light border ud-use" style="font-weight:600;" data-pw="' + esc(p.password) + '">Use this password</button></div>';
       }).join('') + (list.length ? '<small class="d-block mt-1" style="color:#4a6a8f;">When that email is sent it sets this password. A password set here is written into it too, so both stay the same.</small>' : '');
       document.getElementById('udPwExaminerNote').style.display = d.logins.some(function (l) { return l.roles.indexOf('Examiner') !== -1; }) ? '' : 'none';
       var sel = document.getElementById('udPwFromSel');

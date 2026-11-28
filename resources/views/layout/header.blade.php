@@ -1146,81 +1146,9 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
 </aside>
 
 <style>
-    /* ── COSECSA-branded buttons (use in place of btn-primary/btn-success/etc.
-       where the default Bootstrap blue/green would clash with the maroon
-       theme used throughout the admin panel). Sized down from Bootstrap's
-       default .btn — the default padding/font-size reads oversized once
-       several of these sit next to each other in a page toolbar. ── */
-    .btn-cosecsa, .btn-cosecsa-outline, .btn-cosecsa-yellow {
-        font-size: .82rem;
-        font-weight: 500;
-        padding: .38rem .85rem;
-        border-radius: 5px;
-        line-height: 1.4;
-        letter-spacing: .01em;
-        transition: background-color .15s ease, color .15s ease, border-color .15s ease;
-    }
-    .btn-cosecsa.btn-sm, .btn-cosecsa-outline.btn-sm, .btn-cosecsa-yellow.btn-sm {
-        font-size: .75rem;
-        padding: .22rem .55rem;
-        border-radius: 4px;
-    }
-    .btn-cosecsa, .btn-cosecsa-outline, .btn-cosecsa-yellow { box-shadow: none; }
-    .btn-cosecsa i, .btn-cosecsa-outline i, .btn-cosecsa-yellow i { font-size: .9em; }
-
-    .btn-cosecsa { background:#a02626; border-color:#a02626; color:#fff; }
-    .btn-cosecsa:hover, .btn-cosecsa:focus { background:#841f1f; border-color:#841f1f; color:#fff; }
-    .btn-cosecsa-outline { background:#fff; border:1px solid #a02626; color:#a02626; }
-    .btn-cosecsa-outline:hover, .btn-cosecsa-outline:focus { background:#f5e6e6; color:#a02626; }
-    /* Dark mode: the light-theme maroon (#a02626) reads as near-invisible
-       against a dark card background with only a 1px border to carry it —
-       swap to the brighter red already used for dark-mode accents elsewhere
-       in the app (hospital/draft-emails pages) and add a faint tinted fill
-       so the button still reads as a button, not just a thin outline. */
-    body.dark-mode .btn-cosecsa-outline, html.dark-mode .btn-cosecsa-outline {
-        background: rgba(248, 113, 113, .1);
-        border-color: #f87171;
-        color: #f87171;
-    }
-    body.dark-mode .btn-cosecsa-outline:hover, html.dark-mode .btn-cosecsa-outline:hover,
-    body.dark-mode .btn-cosecsa-outline:focus, html.dark-mode .btn-cosecsa-outline:focus {
-        background: rgba(248, 113, 113, .2);
-        border-color: #f87171;
-        color: #f87171;
-    }
-    .btn-cosecsa-yellow { background:#FEC503; border-color:#FEC503; color:#3a2a00; }
-    .btn-cosecsa-yellow:hover, .btn-cosecsa-yellow:focus { background:#e6b200; border-color:#e6b200; color:#3a2a00; }
-    /* Solid slate for neutral actions (Back, Add Row) — DESIGN.md "Slate". */
-    .btn-cosecsa-dark { font-size:.82rem; font-weight:500; padding:.38rem .85rem; border-radius:5px; line-height:1.4;
-        background:#2d3748; border:1px solid #2d3748; color:#fff; }
-    .btn-cosecsa-dark.btn-sm { font-size:.75rem; padding:.22rem .55rem; border-radius:4px; }
-    .btn-cosecsa-dark:hover, .btn-cosecsa-dark:focus { background:#1a202c; border-color:#1a202c; color:#fff; }
-    body.dark-mode .btn-cosecsa-dark, html.dark-mode .btn-cosecsa-dark { background:#4a5568; border-color:#4a5568; color:#fff; }
-    body.dark-mode .btn-cosecsa-dark:hover, html.dark-mode .btn-cosecsa-dark:hover,
-    body.dark-mode .btn-cosecsa-dark:focus, html.dark-mode .btn-cosecsa-dark:focus { background:#718096; border-color:#718096; color:#fff; }
-    /* Solid red for delete actions, sized like the other COSECSA buttons. */
-    .btn-cosecsa-danger { font-size:.82rem; font-weight:500; padding:.38rem .85rem; border-radius:5px; line-height:1.4;
-        background:#dc3545; border:1px solid #dc3545; color:#fff; }
-    .btn-cosecsa-danger.btn-sm { font-size:.75rem; padding:.22rem .55rem; border-radius:4px; }
-    .btn-cosecsa-danger:hover, .btn-cosecsa-danger:focus { background:#b02a37; border-color:#b02a37; color:#fff; }
-    /* Solid buttons: lift + shadow on hover, press back down, visible keyboard focus. */
-    .btn-cosecsa, .btn-cosecsa-yellow, .btn-cosecsa-dark, .btn-cosecsa-danger {
-        transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .15s ease;
-    }
-    .btn-cosecsa:hover, .btn-cosecsa-yellow:hover, .btn-cosecsa-dark:hover, .btn-cosecsa-danger:hover {
-        transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,.22);
-    }
-    .btn-cosecsa:active, .btn-cosecsa-yellow:active, .btn-cosecsa-dark:active, .btn-cosecsa-danger:active { transform: none; box-shadow: none; }
-    .btn-cosecsa:focus-visible, .btn-cosecsa-yellow:focus-visible, .btn-cosecsa-dark:focus-visible, .btn-cosecsa-danger:focus-visible {
-        outline: none; box-shadow: 0 0 0 .2rem rgba(254,197,3,.55);
-    }
-    body.dark-mode .btn-cosecsa:hover, body.dark-mode .btn-cosecsa-yellow:hover, body.dark-mode .btn-cosecsa-dark:hover, body.dark-mode .btn-cosecsa-danger:hover {
-        box-shadow: 0 3px 10px rgba(0,0,0,.55);
-    }
-
     /* Safety net for plain Bootstrap-colored buttons (btn-danger, etc.)
-       sitting in a page toolbar — same compact sizing as the cosecsa
-       buttons above, so a page mixing both doesn't look mismatched. */
+       sitting in a page toolbar — the same compact sizing as .btn-cosecsa
+       (buttons.css), so a page mixing both doesn't look mismatched. */
     .content-header .btn:not(.btn-sm):not(.btn-xs),
     .card-header .btn:not(.btn-sm):not(.btn-xs) {
         font-size: .82rem;
@@ -1464,18 +1392,6 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
 
     body.dark-mode .table-hover tbody tr:hover {
         background-color: #4a5568;
-    }
-
-    /* Dark mode buttons */
-    body.dark-mode .btn-secondary {
-        background-color: #4a5568;
-        border-color: #4a5568;
-        color: #e0e0e0;
-    }
-
-    body.dark-mode .btn-secondary:hover {
-        background-color: #5a6578;
-        border-color: #5a6578;
     }
 
     /* Dark mode forms */
@@ -1795,23 +1711,6 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
         color: #e0e0e0 !important;
     }
 
-    body.dark-mode .dt-buttons .btn,
-    body.dark-mode .dt-button,
-    body.dark-mode .buttons-copy,
-    body.dark-mode .buttons-csv,
-    body.dark-mode .buttons-excel,
-    body.dark-mode .buttons-pdf,
-    body.dark-mode .buttons-colvis {
-        background-color: #4a5568 !important;
-        border-color: #4a5568 !important;
-        color: #e0e0e0 !important;
-    }
-    body.dark-mode .dt-buttons .btn:hover,
-    body.dark-mode .dt-button:hover {
-        background-color: #5a6578 !important;
-        color: #ffffff !important;
-    }
-
     body.dark-mode div.dt-button-collection {
         background-color: #374151 !important;
         border-color: #4a5568 !important;
@@ -1826,65 +1725,6 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
     }
     body.dark-mode div.dt-button-collection .dt-button.active {
         background-color: #a02626 !important;
-        color: #ffffff !important;
-    }
-
-    /* ── Dark mode: outline & light buttons ── */
-    body.dark-mode .btn-outline-secondary {
-        color: #d1d5db !important;
-        border-color: #6b7280 !important;
-        background-color: transparent !important;
-    }
-    body.dark-mode .btn-outline-secondary:hover {
-        background-color: #4a5568 !important;
-        border-color: #6b7280 !important;
-        color: #ffffff !important;
-    }
-    body.dark-mode .btn-outline-primary {
-        color: #f87171 !important;
-        border-color: #f87171 !important;
-        background-color: transparent !important;
-    }
-    body.dark-mode .btn-outline-primary:hover,
-    body.dark-mode .btn-outline-primary.active {
-        background-color: #a02626 !important;
-        border-color: #a02626 !important;
-        color: #ffffff !important;
-    }
-    body.dark-mode .btn-outline-danger {
-        color: #f87171 !important;
-        border-color: #ef4444 !important;
-        background-color: transparent !important;
-    }
-    body.dark-mode .btn-outline-danger:hover {
-        background-color: #991b1b !important;
-        color: #ffffff !important;
-    }
-    body.dark-mode .btn-outline-info {
-        color: #67e8f9 !important;
-        border-color: #06b6d4 !important;
-        background-color: transparent !important;
-    }
-    body.dark-mode .btn-outline-info:hover {
-        background-color: #0e7490 !important;
-        color: #ffffff !important;
-    }
-    body.dark-mode .btn-outline-warning {
-        color: #fbbf24 !important;
-        border-color: #f59e0b !important;
-        background-color: transparent !important;
-    }
-    body.dark-mode .btn-outline-warning:hover {
-        background-color: #f59e0b !important;
-        color: #1f2d3d !important;
-    }
-    body.dark-mode .btn-light {
-        background-color: #374151 !important;
-        border-color: #4a5568 !important;
-        color: #e0e0e0 !important;
-    }
-    body.dark-mode .btn-light:hover {
-        background-color: #4a5568 !important;
         color: #ffffff !important;
     }
 

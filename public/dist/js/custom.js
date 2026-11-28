@@ -809,6 +809,7 @@ $(function () {
     if ($("#examinerstable").length) {
         var $et = $("#examinerstable");
         var eApp = $et.data("app-url"), eCsrf = $et.data("csrf"), eFrom = $et.data("from"), eCanDelete = $et.data("can-delete") === 1;
+        var eCanLogin = $et.data("can-login") === 1;
         var shiftNames = { 1: "Morning", 2: "Morning & Afternoon", 3: "Afternoon" };
         var dash = '<span class="text-muted">—</span>';
         // Export the data columns (2–9) that are currently shown; not the checkbox, #, or Action.
@@ -862,6 +863,9 @@ $(function () {
                         '<input type="hidden" name="_token" value="' + dtEsc(eCsrf) + '"><input type="hidden" name="from" value="' + dtEsc(eFrom) + '">' +
                         '<button type="submit" class="dropdown-item"><i class="fa fa-eye"></i> View</button></form>' +
                         '<a href="' + eApp + '/admin/exams/edit_examiner/' + r.examin_id + '" class="dropdown-item"><i class="fa fa-edit"></i> Edit</a>';
+                    if (eCanLogin) {
+                        items = '<button type="button" class="dropdown-item" data-examiner-login="' + parseInt(r.examin_id, 10) + '"><i class="fas fa-key"></i> Send login</button>' + items;
+                    }
                     if (eCanDelete) {
                         items += '<a href="' + eApp + '/admin/exams/delete/' + r.ex_id + '" class="dropdown-item text-danger" onclick="return confirm(\'Are you sure?\')"><i class="fa fa-trash"></i> Delete</a>';
                     }

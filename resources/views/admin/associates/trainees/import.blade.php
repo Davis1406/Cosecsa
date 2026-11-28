@@ -81,8 +81,7 @@
                                     </div>
 
                                     <button type="submit" id="btnUpload"
-                                            class="btn btn-block btn-lg"
-                                            style="background:#a02626;color:#fff;border-color:#a02626;">
+                                            class="btn btn-primary btn-block btn-lg">
                                         <i class="fas fa-upload mr-2"></i> Upload &amp; Import
                                     </button>
 
@@ -450,7 +449,7 @@
 
             <div class="modal-footer" style="background:#f8f9fa;">
                 <a href="{{ url('admin/associates/trainees/trainees') }}"
-                   class="btn btn-success">
+                   class="btn btn-primary">
                     <i class="fas fa-users mr-1"></i> View Trainees List
                 </a>
                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>

@@ -127,7 +127,7 @@
             @if($conversation->type === 'direct' || Auth::user()->user_type == 1)
               <form method="POST" action="{{ url('messages/'.$conversation->id.'/delete-conversation') }}" style="display:inline;" onsubmit="return confirm('Delete this entire chat? All messages and attachments will be permanently removed for everyone.')">
                 @csrf
-                <button type="submit" class="btn btn-cosecsa-yellow">
+                <button type="submit" class="btn btn-cosecsa-danger">
                   <i class="fas fa-trash mr-1"></i> Delete Chat
                 </button>
               </form>

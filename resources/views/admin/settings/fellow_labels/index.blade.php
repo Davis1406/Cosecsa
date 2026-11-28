@@ -108,8 +108,8 @@
                                     </span>
                                 </div>
 
-                                <button type="submit" class="btn btn-block mt-3"
-                                        style="background:#a02626; color:#fff; font-weight:700;">
+                                <button type="submit" class="btn btn-primary btn-block mt-3"
+                                        style="font-weight:700;">
                                     <i class="fas fa-plus mr-1"></i> Create Label
                                 </button>
                             </form>

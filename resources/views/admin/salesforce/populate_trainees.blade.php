@@ -32,7 +32,7 @@
                             Preview only — nothing has been written yet. Review below, then confirm.
                         </div>
                     </div>
-                    <a href="{{ url('admin/salesforce') }}" class="btn btn-light btn-sm font-weight-bold" style="color:#a02626;">
+                    <a href="{{ url('admin/salesforce') }}" class="btn btn-light btn-sm font-weight-bold">
                         <i class="fas fa-arrow-left mr-1"></i>Back
                     </a>
                 </div>
@@ -60,7 +60,7 @@
                       onsubmit="return confirm('Create {{ count($ready) }} new trainee record(s)? This writes to the database.');">
                     @csrf
                     <input type="hidden" name="all_years" value="{{ $allYears ? 1 : 0 }}">
-                    <button type="submit" class="btn btn-danger mb-3" style="background:#a02626;border-color:#a02626;">
+                    <button type="submit" class="btn btn-primary mb-3">
                         <i class="fas fa-check mr-1"></i>Create {{ count($ready) }} Trainee(s)
                     </button>
                 </form>

@@ -18,7 +18,7 @@
                         </select>
                         <input type="date" name="from" value="{{ request('from') }}" class="form-control mr-1 mb-2" title="From">
                         <input type="date" name="to" value="{{ request('to') }}" class="form-control mr-2 mb-2" title="To">
-                        <button class="btn btn-sm btn-dark mr-2 mb-2" type="submit">Filter</button>
+                        <button class="btn btn-sm btn-primary mr-2 mb-2" type="submit">Filter</button>
                         <a href="{{ route('admin.findasurgeon.changes') }}" class="btn btn-sm btn-outline-secondary mb-2">Reset</a>
                         <span class="ml-auto fas-muted mb-2">{{ number_format($changes->total()) }} change{{ $changes->total() == 1 ? '' : 's' }}</span>
                     </form>
