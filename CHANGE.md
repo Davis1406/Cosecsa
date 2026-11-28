@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added (2026-11-29) — Examinations > Exam Simulation
+- Admins with examiners "manage" can **mark on the real examiner forms** as a chosen examiner, or **fill a whole mock exam** with sample marks, and read both on the normal results screens in a read-only **Simulation** view. Marks go to separate `sim_` tables; real results, exam start/lock and the examiners' own pages are not affected. The mobile examiner app is not part of the simulation.
+- `ExamSimulationController` (extends the marking controller; `resultsTable()` there only names `sim_` tables), routes `admin.exams.simulation.*`. **Deploy cosecsa-api first (it has a migration).**
+
+### Fixed (2026-11-29) — General Surgery form could not select groups L and M
+- The group list stopped at group number 11, hiding groups L and M. All groups are listed now.
+
 ### Changed (2026-11-29) — General Surgery marking form lists only those who sit
 - The candidate list of the General Surgery form shows only candidates who are **fee paid** and **promoted to Part II**. TEST groups (practice) still list their own candidates. MCS and the other forms are unchanged.
 

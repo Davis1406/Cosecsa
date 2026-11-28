@@ -156,7 +156,7 @@
 
     var CFG = {
         kind: @json($kind), format: @json($format ?? null), assigned: @json(array_map('strval', $assignedGroups ?? [])), stationFor: @json((object) ($stationForGroup ?? [])),
-        examinedUrl: @json(url('examiner/examined')), reviewUrl: @json(url($kind === 'mcs' || $kind === 'gs' ? 'examiner/resubmit' : 'examiner/fcs-resubmit')),
+        examinedUrl: @json($sim['examined'] ?? url('examiner/examined')), reviewUrl: @json(!empty($sim) ? null : url($kind === 'mcs' || $kind === 'gs' ? 'examiner/resubmit' : 'examiner/fcs-resubmit')),
         reviewNeedsStation: @json($kind === 'mcs' || $kind === 'gs'), userId: @json((int) Auth::id())
     };
     // What the flow remembers (the group in use, the station, tiles or list) belongs to the person signed in:
@@ -285,7 +285,7 @@
             var st = candState(c);
             return '<div class="mf-tile' + (st.k === 'marked' ? ' marked' : '') + (S.cand && String(S.cand.candidates_id) === String(c.candidates_id) ? ' is-picked' : '') + '" role="option" tabindex="0" data-cand="' + esc(c.candidates_id) + '">' +
                    '<span class="mf-t1">' + esc(number(c)) + '</span>' + (st.text ? '<span class="mf-t2"><span class="mf-dot ' + st.k + '"></span>' + st.text + '</span>' : '') +
-                   (st.review ? '<a class="mf-review" href="' + esc(reviewHref(c, st.review)) + '">Review</a>' : '') + '</div>';
+                   (st.review && CFG.reviewUrl ? '<a class="mf-review" href="' + esc(reviewHref(c, st.review)) + '">Review</a>' : '') + '</div>';
         }).join('') || '<div class="mf-empty">' + (S.list.length ? 'No candidate matches.' : 'There are no candidates in this group.') + '</div>';
         $('mfFilter').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-filter') === S.filter); });
         $('mfView').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === S.view); });

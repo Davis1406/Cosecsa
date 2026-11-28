@@ -3,11 +3,12 @@
 @section('content')
 
 <div class="content-wrapper">
+    @includeWhen(!empty($simulation), 'admin.exams._sim_banner', ['note' => $simulation['note'] ?? ''])
     <section class="content-header">
         <div class="container-fluid">
             <div class="row mb-2">
                 <div class="col-sm-6" style="text-align: left">
-                    <a href="{{ url('admin/exams/exam_results') }}{{ !empty($candidateResult->exam_year) ? '?year_id=' . $candidateResult->exam_year : '' }}" class="btn btn-outline-secondary">
+                    <a href="{{ $simulation['results'] ?? url('admin/exams/exam_results') . (!empty($candidateResult->exam_year) ? '?year_id=' . $candidateResult->exam_year : '') }}" class="btn btn-outline-secondary">
                         <span class="fas fa-arrow-left"></span> Back to Results List
                     </a>
                 </div>
@@ -50,7 +51,7 @@
                                 Examiner {{ $i + 1 }}: {{ $result->examin_id }} — {{ $result->examiner_name }}
                                 <small class="text-muted font-weight-normal ml-2"><i class="far fa-clock mr-1"></i>Submitted @include('_submitted_at', ['created' => $result->created_at ?? null, 'updated' => $result->updated_at ?? null])</small>
                             </h6>
-                            @if (!empty($result->result_id))
+                            @if (!empty($result->result_id) && empty($simulation))
                                 <div class="form-inline d-print-none move-station" data-id="{{ $result->result_id }}" data-from="{{ $result->station_id }}" data-examiner="{{ $result->examin_id }}">
                                     @if ($stations->count() > 1)
                                         <label class="small text-muted mr-2 mb-0">Examined at a different station?</label>

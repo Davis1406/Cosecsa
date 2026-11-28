@@ -272,6 +272,17 @@ class CandidatesController extends Controller
 
     // ── Examiner-facing exam-marking methods (direct DB — excluded from proxy) ─
 
+    // Whose marks these are: the signed-in examiner. The admin's Exam Simulation marks as a chosen examiner instead.
+    protected function actingExaminer(): ?object
+    {
+        return DB::table('examiners')->where('user_id', Auth::id())->first();
+    }
+
+    protected function examMarksAllowed(string $exam, $groupId): bool
+    {
+        return \App\Services\ExamControl::marksAllowed($exam, $groupId);
+    }
+
     public function examinerList()
     {
         $data['getRecord'] = User::getexaminerCandidates();
@@ -358,13 +369,13 @@ class CandidatesController extends Controller
 
     public function getMcsCandidatesByGroup($groupId)
     {
-        if (! \App\Services\ExamControl::marksAllowed('mcs', $groupId)) {
+        if (! $this->examMarksAllowed('mcs', $groupId)) {
             return response()->json(['message' => 'The exam has not been started by the exams officer yet.', 'status' => 'locked'], 423);
         }
 
         $currentYearId = User::getCurrentYearId();
         $currentYear = DB::table('years')->where('id', $currentYearId)->value('year_name');
-        $examinerId = DB::table('examiners')->where('user_id', Auth::id())->value('id');
+        $examinerId = $this->actingExaminer()?->id;
 
         if (!$examinerId) {
             return response()->json(['error' => 'Examiner not found']);
@@ -385,13 +396,13 @@ class CandidatesController extends Controller
 
     public function getGsCandidatesByGroup($groupId)
     {
-        if (! \App\Services\ExamControl::marksAllowed('gs', $groupId)) {
+        if (! $this->examMarksAllowed('gs', $groupId)) {
             return response()->json(['message' => 'The exam has not been started by the exams officer yet.', 'status' => 'locked'], 423);
         }
 
         $currentYearId = User::getCurrentYearId();
         $currentYear = DB::table('years')->where('id', $currentYearId)->value('year_name');
-        $examinerId = DB::table('examiners')->where('user_id', Auth::id())->value('id');
+        $examinerId = $this->actingExaminer()?->id;
 
         if (!$examinerId) {
             return response()->json(['error' => 'Examiner not found']);
@@ -418,7 +429,7 @@ class CandidatesController extends Controller
 
     public function storeEvaluation(Request $request)
     {
-        $examiner = DB::table('examiners')->where('user_id', Auth::id())->first();
+        $examiner = $this->actingExaminer();
         if (!$examiner) return $this->submissionResponse($request, 'error', 'Examiner data not found.', 403);
 
         if ($error = $this->submissionError($request, flat: true)) {
@@ -465,7 +476,7 @@ class CandidatesController extends Controller
 
     public function storegsEvaluation(Request $request)
     {
-        $examiner = DB::table('examiners')->where('user_id', Auth::id())->first();
+        $examiner = $this->actingExaminer();
         if (!$examiner) {
             return $this->submissionResponse($request, 'error', 'Examiner data not found.', 403);
         }
@@ -518,7 +529,7 @@ class CandidatesController extends Controller
      * The stations the examiner forms offer for an exam type (Exams Settings, in the admin).
      * Falls back to Station 1-8 when none are configured, which is what the forms always offered.
      */
-    private function stationsFor(string $examType, string $format = '')
+    protected function stationsFor(string $examType, string $format = '')
     {
         // The FCS specialties keep one station list for the Clinical form and one for the Viva form; MCS and General Surgery have one.
         $fcs = ! in_array($examType, ['mcs', 'gs'], true);
@@ -550,7 +561,7 @@ class CandidatesController extends Controller
             'paediatric' => 'paediatric_results', 'plastic_surgery' => 'plastic_surgery_results', 'urology' => 'urology_results'];
         abort_unless(isset($tables[$kind]), 404);
 
-        $examinerId = DB::table('examiners')->where('user_id', Auth::id())->value('id');
+        $examinerId = $this->actingExaminer()?->id;
         $ids = collect(explode(',', (string) $request->query('ids')))->map(fn ($v) => (int) $v)->filter()->unique()->take(400)->values();
         if (! $examinerId || $ids->isEmpty()) {
             return response()->json(['marks' => (object) []]);
@@ -581,7 +592,7 @@ class CandidatesController extends Controller
         return strncasecmp((string) DB::table('examiners_groups')->where('id', $groupId)->value('group_name'), 'TEST-', 5) === 0;
     }
 
-    private function candidateSandboxGroup($candidateId): ?int
+    protected function candidateSandboxGroup($candidateId): ?int
     {
         if (! $candidateId) return null;
         $group = DB::table('candidates')->join('examiners_groups', 'candidates.group_id', '=', 'examiners_groups.id')
@@ -597,7 +608,7 @@ class CandidatesController extends Controller
      * Test Results) and never touch the real results. Returns null when the
      * sandbox table is missing, so a mark is never silently saved for real.
      */
-    private function resultsTable(string $table, $groupId): ?string
+    protected function resultsTable(string $table, $groupId): ?string
     {
         $groupName = (string) DB::table('examiners_groups')->where('id', $groupId)->value('group_name');
         if (strncasecmp($groupName, 'TEST-', 5) !== 0) {
@@ -619,7 +630,7 @@ class CandidatesController extends Controller
      * fetch submit) ask for JSON instead so they can tell a saved mark from a
      * duplicate or a rejected one. $status is success | duplicate | invalid | error.
      */
-    private function submissionResponse(Request $request, string $status, string $message, int $httpCode, ?string $redirectTo = null)
+    protected function submissionResponse(Request $request, string $status, string $message, int $httpCode, ?string $redirectTo = null)
     {
         if ($request->expectsJson()) {
             return response()->json(['status' => $status, 'message' => $message], $httpCode);
@@ -1102,12 +1113,12 @@ class CandidatesController extends Controller
 
     public function getExamCandidatesByGroup($examType, $groupId)
     {
-        if (! \App\Services\ExamControl::marksAllowed($examType, $groupId)) {
+        if (! $this->examMarksAllowed($examType, $groupId)) {
             return response()->json(['message' => 'The exam has not been started by the exams officer yet.', 'status' => 'locked'], 423);
         }
         $currentYearId = User::getCurrentYearId();
         $currentYear = DB::table('years')->where('id', $currentYearId)->value('year_name');
-        $examinerId = DB::table('examiners')->where('user_id', Auth::id())->value('id');
+        $examinerId = $this->actingExaminer()?->id;
         if (!$examinerId) return response()->json(['error' => 'Examiner not found']);
 
         $programmeMap = ['cardiothoracic'=>1,'neurosurgery'=>3,'orthopaedic'=>4,'ent'=>5,'paediatric_orthopaedics'=>6,'paediatric'=>7,'plastic_surgery'=>8,'urology'=>9];
@@ -1125,7 +1136,7 @@ class CandidatesController extends Controller
 
     public function submitExamEvaluation(Request $request)
     {
-        $examiner = DB::table('examiners')->where('user_id', Auth::id())->first();
+        $examiner = $this->actingExaminer();
         if (!$examiner) return $this->submissionResponse($request, 'error', 'Examiner data not found.', 403);
 
         if ($error = $this->submissionError($request, flat: false)) {

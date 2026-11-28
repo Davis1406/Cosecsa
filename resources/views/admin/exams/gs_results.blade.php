@@ -9,6 +9,7 @@
 
         <div class="col-md-12">
             @include('_message')
+            @includeWhen(!empty($simulation), 'admin.exams._sim_banner', ['note' => $simulation['note'] ?? ''])
         </div>
 
         <section class="content">
@@ -18,6 +19,7 @@
                         <div class="card">
                             <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem;">
                                 <h3 class="card-title mb-0">GS Results — {{ $selectedYearName }}</h3>
+                                @if (empty($simulation))
                                 <form method="GET" action="{{ url('admin/exams/gs_results') }}" class="d-flex align-items-center flex-shrink-0" style="gap:.4rem;">
                                     <select name="year_id" class="form-control form-control-sm flex-shrink-0" style="width:110px;">
                                         @foreach($allYears as $yr)
@@ -30,6 +32,7 @@
                                         Filter
                                     </button>
                                 </form>
+                                @endif
                             </div>
 
                             <div class="card-body">
@@ -65,7 +68,7 @@
                                                         $station = collect($value->stations)->firstWhere('station_id', $i);
                                                     @endphp
                                                     @if ($station)
-                                                        <a href="{{ url('admin/exams/gs_station_results/' . $value->cnd_id . '/' . $station->station_id) }}"
+                                                        <a href="{{ (!empty($simulation) ? $simulation['station'] : url('admin/exams/gs_station_results')) . '/' . $value->cnd_id . '/' . $station->station_id }}"
                                                            style="color: inherit; text-decoration: none;">
                                                            {{ $station->total_sum }}
                                                         </a>

@@ -2,6 +2,7 @@
 
 @section('content')
     <div class="content-wrapper">
+    @includeWhen(!empty($simulation), 'admin.exams._sim_banner', ['note' => $simulation['note'] ?? ''])
         <section class="content-header">
             <div class="container-fluid">
                 <div class="row mb-2">

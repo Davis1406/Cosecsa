@@ -3,11 +3,12 @@
 @section('content')
 
 <div class="content-wrapper">
+    @includeWhen(!empty($simulation), 'admin.exams._sim_banner', ['note' => $simulation['note'] ?? ''])
     <section class="content-header">
         <div class="container-fluid">
             <div class="row mb-2">
                 <div class="col-sm-6" style="text-align: left">
-                    <a href="{{ url('admin/exams/gs_results') }}" class="btn btn-outline-secondary">
+                    <a href="{{ $simulation['results'] ?? url('admin/exams/gs_results') }}" class="btn btn-outline-secondary">
                         <span class="fas fa-arrow-left"></span> Back to Results List
                     </a>
                 </div>

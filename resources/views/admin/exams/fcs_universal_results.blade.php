@@ -8,6 +8,7 @@
 
             <div class="col-md-12">
                 @include('_message')
+                @includeWhen(!empty($simulation), 'admin.exams._sim_banner', ['note' => $simulation['note'] ?? ''])
             </div>
 
             <section class="content">
@@ -17,6 +18,7 @@
                             <div class="card">
                                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem;">
                                     <h3 class="card-title mb-0">{{ $programmeName }} Results — {{ $selectedYearName }}</h3>
+                                    @if (empty($simulation))
                                     <form method="GET" action="{{ request()->url() }}" class="d-flex align-items-center flex-shrink-0" style="gap:.4rem;">
                                         <select name="year_id" class="form-control form-control-sm flex-shrink-0" style="width:110px;">
                                             @foreach($allYears as $yr)
@@ -29,6 +31,7 @@
                                             Filter
                                         </button>
                                     </form>
+                                    @endif
                                 </div>
 
                                 <div class="card-body">
@@ -104,7 +107,7 @@
                                                 @for ($i = 1; $i <= 8; $i++)
                                                     <td style="background-color: #ffe6e6;">
                                                         @if(isset($clinicalStations[$i]))
-                                                            <a href="{{ url('admin/exams/fcs-station-results/' . $value->cnd_id . '/' . $i . '/clinical/' . $tableRoute) }}"
+                                                            <a href="{{ !empty($simulation) ? $simulation['station'] . '/' . $value->cnd_id . '/' . $i . '/clinical' : url('admin/exams/fcs-station-results/' . $value->cnd_id . '/' . $i . '/clinical/' . $tableRoute) }}"
                                                                style="color: inherit; text-decoration: none;">
                                                                 {{ $clinicalStations[$i] }}
                                                             </a>
@@ -118,7 +121,7 @@
                                                 @for ($i = 1; $i <= 8; $i++)
                                                     <td style="background-color: #fff9e6;">
                                                         @if(isset($vivaStations[$i]))
-                                                            <a href="{{ url('admin/exams/fcs-station-results/' . $value->cnd_id . '/' . $i . '/viva/' . $tableRoute) }}"
+                                                            <a href="{{ !empty($simulation) ? $simulation['station'] . '/' . $value->cnd_id . '/' . $i . '/viva' : url('admin/exams/fcs-station-results/' . $value->cnd_id . '/' . $i . '/viva/' . $tableRoute) }}"
                                                                style="color: inherit; text-decoration: none;">
                                                                 {{ $vivaStations[$i] }}
                                                             </a>

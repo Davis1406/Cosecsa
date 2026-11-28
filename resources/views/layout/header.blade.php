@@ -630,6 +630,15 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
                                 </li>
                                 @endif
 
+                                @if (Auth::user()->hasPermission('examiners.manage'))
+                                <li class="nav-item">
+                                    <a href="{{ url('admin/exams/simulation') }}" class="nav-link @if (Request::segment(3) == 'simulation') active @endif">
+                                        <i class="fas fa-flask nav-icon"></i>
+                                        <p>Exam Simulation</p>
+                                    </a>
+                                </li>
+                                @endif
+
                                 @if (Auth::user()->hasPermission('examiners.view'))
                                 <li class="nav-item">
                                     <a href="{{ url('admin/exams/learning') }}" class="nav-link">

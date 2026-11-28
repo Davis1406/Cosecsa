@@ -5,6 +5,7 @@
         <div class="content-wrapper">
             <section class="content">
                 @include('_message')
+                @includeWhen(!empty($sim), 'admin.exams._sim_banner', ['note' => $sim['note'] ?? '', 'results' => $sim['results'] ?? null])
                 @if (!empty($practiceOnly))
                     <div class="alert alert-warning" style="max-width:900px;margin:10px auto;">
                         <strong>Practice mode.</strong> Only the TEST groups are shown and nothing you save counts.
@@ -13,7 +14,7 @@
                     </div>
                 @endif
                 <section class="multi_step_form">
-                    <form id="msform" data-offline-submit data-candidates-url="{{ url('get-mcs-candidates') }}/" method="POST" action="{{ route('examiner.add') }}" enctype="multipart/form-data">
+                    <form id="msform" @if (empty($sim)) data-offline-submit @endif data-candidates-url="{{ $sim['candidates'] ?? url('get-mcs-candidates') }}/" method="POST" action="{{ $sim['mark'] ?? route('examiner.add') }}" enctype="multipart/form-data">
                         {{ csrf_field() }}
 
                         <div class="tittle">
@@ -182,7 +183,7 @@
 
             console.log('Fetching candidates for group:', groupId);
 
-            fetch(`{{ url('/get-mcs-candidates') }}/${groupId}`)
+            fetch(`{{ $sim['candidates'] ?? url('/get-mcs-candidates') }}/${groupId}`)
                 .then(response => {
                     if (!response.ok) {
                         throw new Error('Network response is not ok ' + response.statusText);
@@ -205,5 +206,5 @@
     </script>
     @include('examiner._marking_flow', ['kind' => 'mcs', 'format' => null, 'assignedGroups' => $examinerGroupIds ?? [], 'stationForGroup' => $stationForGroup ?? []])
     @include('examiner._confirm_submit')
-    @include('examiner._offline')
+    @includeWhen(empty($sim), 'examiner._offline')
 @endsection

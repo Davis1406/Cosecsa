@@ -5,9 +5,10 @@
         <div class="content-wrapper">
             <section class="content">
                 @include('_message')
+                @includeWhen(!empty($sim), 'admin.exams._sim_banner', ['note' => $sim['note'] ?? '', 'results' => $sim['results'] ?? null])
                 <section class="multi_step_form">
 
-                    <form id="msform" data-offline-submit data-candidates-url="{{ url('get-exam-candidates/' . $exam_type) }}/" method="POST" action="{{ route('examiner.submit.exam') }}" enctype="multipart/form-data">
+                    <form id="msform" @if (empty($sim)) data-offline-submit @endif data-candidates-url="{{ $sim['candidates'] ?? url('get-exam-candidates/' . $exam_type) }}/" method="POST" action="{{ $sim['mark'] ?? route('examiner.submit.exam') }}" enctype="multipart/form-data">
                         {{ csrf_field() }}
                         <input type="hidden" name="exam_type" value="{{ $exam_type }}">
                         <input type="hidden" name="form_type" value="{{ $form_type }}">
@@ -23,7 +24,7 @@
                                 <select name="group_id" id="group_id" class="form-control" required onchange="fetchExamCandidates(this.value)">
                                     <option value="">Select Group...</option>
                                     @foreach ($groups as $group)
-                                        @if ($group->id <= 10 || str_starts_with(strtoupper($group->group_name), 'TEST-'))   {{-- real groups A-J, plus TEST- sandbox groups --}}
+                                        @if (!empty($sim) || $group->id <= 10 || str_starts_with(strtoupper($group->group_name), 'TEST-'))   {{-- real groups A-J, plus TEST- sandbox groups --}}
                                             <option value="{{ $group->id }}">Group {{ $group->group_name }}</option>
                                         @endif
                                     @endforeach
@@ -229,7 +230,7 @@
 
             const examType = '{{ $exam_type }}';
 
-            fetch(`{{ url('/get-exam-candidates') }}/${examType}/${groupId}`)
+            fetch(`{{ $sim['candidates'] ?? url('/get-exam-candidates/' . $exam_type) }}/${groupId}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.error) {
@@ -252,7 +253,7 @@
             updateTotalMarks();
         });
     </script>
-    @include('examiner._marking_flow', ['kind' => $exam_type, 'format' => $form_type, 'assignedGroups' => []])
+    @include('examiner._marking_flow', ['kind' => $exam_type, 'format' => $form_type, 'assignedGroups' => $assignedGroups ?? []])
     @include('examiner._confirm_submit')
-    @include('examiner._offline')
+    @includeWhen(empty($sim), 'examiner._offline')
 @endsection

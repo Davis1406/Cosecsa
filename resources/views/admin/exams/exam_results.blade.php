@@ -14,6 +14,7 @@
 
         <div class="col-md-12">
             @include('_message')
+            @includeWhen(!empty($simulation), 'admin.exams._sim_banner', ['note' => $simulation['note'] ?? ''])
             <div id="rsAlert"></div>
         </div>
 
@@ -25,6 +26,7 @@
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem;">
                         <h3 class="card-title mb-0">MCS Results — {{ $selectedYearName }}</h3>
                         <div class="d-flex align-items-center flex-wrap" style="gap:.4rem;">
+                            @if (empty($simulation))
                             <form method="GET" action="{{ url('admin/exams/exam_results') }}" class="d-flex align-items-center" style="gap:.4rem;">
                                 <select name="year_id" class="form-control form-control-sm" style="width:110px;">
                                     @foreach($allYears as $yr)
@@ -33,13 +35,14 @@
                                 </select>
                                 <button type="submit" class="btn btn-danger btn-sm" style="padding:4px 12px;">Filter</button>
                             </form>
-                            <button class="btn btn-sm btn-outline-secondary" id="btnPassMarks"><i class="fas fa-bullseye mr-1"></i> Pass marks</button>
-                            <button class="btn btn-sm btn-outline-secondary" id="btnGroupStations" title="Choose the stations each group's results are based on"><i class="fas fa-layer-group mr-1"></i> Group stations</button>
+                            @endif
+                            @if (empty($simulation)) <button class="btn btn-sm btn-outline-secondary" id="btnPassMarks"><i class="fas fa-bullseye mr-1"></i> Pass marks</button> @endif
+                            @if (empty($simulation)) <button class="btn btn-sm btn-outline-secondary" id="btnGroupStations" title="Choose the stations each group's results are based on"><i class="fas fa-layer-group mr-1"></i> Group stations</button> @endif
                             <button class="btn btn-sm btn-outline-secondary" id="btnCsv"><i class="fas fa-file-csv mr-1"></i> Download CSV</button>
                             <button class="btn btn-sm btn-outline-secondary" id="btnPrint"><i class="fas fa-print mr-1"></i> Print report</button>
-                            <button class="btn btn-sm btn-outline-secondary" id="btnCandStations" title="Judge the ticked candidates on the stations they sat"><i class="fas fa-sliders-h mr-1"></i> Candidate stations</button>
-                            <button class="btn btn-sm btn-outline-secondary" id="btnAbsent" title="Mark the ticked candidates absent"><i class="fas fa-user-slash mr-1"></i> Mark absent</button>
-                            <button class="btn btn-sm btn-outline-danger" id="btnClear"><i class="fas fa-eraser mr-1"></i> Clear marks</button>
+                            @if (empty($simulation)) <button class="btn btn-sm btn-outline-secondary" id="btnCandStations" title="Judge the ticked candidates on the stations they sat"><i class="fas fa-sliders-h mr-1"></i> Candidate stations</button> @endif
+                            @if (empty($simulation)) <button class="btn btn-sm btn-outline-secondary" id="btnAbsent" title="Mark the ticked candidates absent"><i class="fas fa-user-slash mr-1"></i> Mark absent</button> @endif
+                            @if (empty($simulation)) <button class="btn btn-sm btn-outline-danger" id="btnClear"><i class="fas fa-eraser mr-1"></i> Clear marks</button> @endif
                         </div>
                     </div>
                 </div>
@@ -327,14 +330,16 @@
 $(function () {
     var ROWS = @json($rows), STATIONS = @json($stations), GROUPS = @json($groups), A = @json($analysis), PASS = @json($passMarks);
     var YEAR_ID = @json($selectedYearId), YEAR = @json($selectedYearName), MAX = PASS.max_total || 160;
-    var base = @json(url('admin/exams/exam_results')), stationUrl = @json(url('admin/exams/station_results')), candUrl = @json(url('admin/associates/candidates/view'));
+    var base = @json(url('admin/exams/exam_results')), stationUrl = @json($simulation['station'] ?? url('admin/exams/station_results')), candUrl = @json(url('admin/associates/candidates/view'));
     var csrf = $('meta[name="csrf-token"]').attr('content') || @json(csrf_token());
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
     function say(msg, ok) {
         var el = $('<div class="alert alert-' + (ok === false ? 'danger' : 'success') + ' alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button>' + esc(msg) + '</div>');
         $('#rsAlert').empty().append(el); window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+    var SIM = @json(!empty($simulation));
     function post(path, data) {
+        if (SIM) return $.Deferred().reject({ responseJSON: { message: 'Nothing can be changed in a simulation view.' } }).promise();
         return $.ajax({ url: base + path, method: 'POST', data: JSON.stringify(data), contentType: 'application/json', dataType: 'json', headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' } });
     }
     function fail(x) { say((x.responseJSON && x.responseJSON.message) || 'Something went wrong. Nothing was changed.', false); }
@@ -362,7 +367,7 @@ $(function () {
                 [{ data: 'total', className: 'text-right', render: function (d, t, r) { return t === 'display' ? '<strong>' + d + '</strong>' + (r.required_stations ? ' <small class="text-muted">/ ' + r.max + '</small>' : '') : d; } },
                  { data: 'percent', className: 'text-right', render: function (d, t) { return t === 'display' ? (d == null ? '' : d + '%') : d; } },
                  { data: 'result', defaultContent: '', render: function (d, t, r) { return t === 'display' ? (d ? '<span class="rs-res ' + d + '">' + d + '</span>' + ((d === 'Pass' || d === 'Fail') && !r.complete ? ' <small class="text-muted" title="Judged on the ' + r.stations_marked + ' station' + (r.stations_marked === 1 ? '' : 's') + ' marked so far; it is re-evaluated when another mark is added">so far</small>' : '') : '<span class="text-muted">—</span>') : (d || ''); } },
-                 { data: null, orderable: false, className: 'rs-noprint text-right', render: function (d, t, r) { return '<button class="btn btn-xs btn-light border rs-stations-one" data-id="' + r.cnd_id + '" title="Choose the stations this candidate is judged on"><i class="fas fa-sliders-h text-secondary"></i></button> <button class="btn btn-xs btn-light border rs-absent-one" data-id="' + r.cnd_id + '" data-absent="' + (r.absent ? 1 : 0) + '" title="' + (r.absent ? 'Absent: click to undo' : 'Mark absent') + '"><i class="fas fa-user-slash ' + (r.absent ? 'text-dark' : 'text-secondary') + '"></i></button> <button class="btn btn-xs btn-light border rs-clear-one" data-id="' + r.cnd_id + '" title="Clear this candidate\'s marks"><i class="fas fa-eraser text-danger"></i></button>'; } }]
+                 { data: null, orderable: false, visible: @json(empty($simulation)), className: 'rs-noprint text-right', render: function (d, t, r) { return '<button class="btn btn-xs btn-light border rs-stations-one" data-id="' + r.cnd_id + '" title="Choose the stations this candidate is judged on"><i class="fas fa-sliders-h text-secondary"></i></button> <button class="btn btn-xs btn-light border rs-absent-one" data-id="' + r.cnd_id + '" data-absent="' + (r.absent ? 1 : 0) + '" title="' + (r.absent ? 'Absent: click to undo' : 'Mark absent') + '"><i class="fas fa-user-slash ' + (r.absent ? 'text-dark' : 'text-secondary') + '"></i></button> <button class="btn btn-xs btn-light border rs-clear-one" data-id="' + r.cnd_id + '" title="Clear this candidate\'s marks"><i class="fas fa-eraser text-danger"></i></button>'; } }]
             )
         });
         $.fn.dataTable.ext.search.push(function (settings, data, i) {

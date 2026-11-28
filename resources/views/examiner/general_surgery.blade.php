@@ -5,8 +5,9 @@
         <div class="content-wrapper">
             <section class="content">
                 @include('_message')
+                @includeWhen(!empty($sim), 'admin.exams._sim_banner', ['note' => $sim['note'] ?? '', 'results' => $sim['results'] ?? null])
                 <section class="multi_step_form">
-                    <form id="msform" data-offline-submit data-candidates-url="{{ url('get-gs-candidates') }}/" method="POST" action="{{ route('gs.add') }}" enctype="multipart/form-data">
+                    <form id="msform" @if (empty($sim)) data-offline-submit @endif data-candidates-url="{{ $sim['candidates'] ?? url('get-gs-candidates') }}/" method="POST" action="{{ $sim['mark'] ?? route('gs.add') }}" enctype="multipart/form-data">
                         {{ csrf_field() }}
 
                         <div class="tittle">
@@ -20,9 +21,7 @@
                                 <select name="group_id" id="group_id" class="form-control" required onchange="fetchCandidates(this.value)">
                                     <option value="">Select Group...</option>
                                     @foreach ($groups as $group)
-                                        @if ($group->id <= 11 || str_starts_with(strtoupper($group->group_name), 'TEST-'))
-                                            <option value="{{ $group->id }}">Group {{ $group->group_name }}</option>
-                                        @endif
+                                        <option value="{{ $group->id }}">Group {{ $group->group_name }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -189,7 +188,7 @@
         function fetchCandidates(groupId) {
             if (!groupId) return;
 
-            fetch(`{{ url('/get-gs-candidates') }}/${groupId}`)
+            fetch(`{{ $sim['candidates'] ?? url('/get-gs-candidates') }}/${groupId}`)
                 .then(response => response.json())
                 .then(data => {
                     // The candidate picker (tiles / list, highlights who is already examined) fills the select.
@@ -204,5 +203,5 @@
     </script>
     @include('examiner._marking_flow', ['kind' => 'gs', 'format' => null, 'assignedGroups' => $examinerGroupIds ?? []])
     @include('examiner._confirm_submit')
-    @include('examiner._offline')
+    @includeWhen(empty($sim), 'examiner._offline')
 @endsection
