@@ -3,12 +3,15 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use App\Http\Middleware\Concerns\RefusesOtherRole;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Auth;
 
 class TraineeMiddleWare
 {
+    use RefusesOtherRole;
+
     /**
      * Handle an incoming request.
      *
@@ -22,8 +25,7 @@ class TraineeMiddleWare
                 return $next ($request);
             } 
             else{
-                Auth::logout();
-                return redirect('');
+                return $this->refuse($request, 2);
             }          
         }
         else{

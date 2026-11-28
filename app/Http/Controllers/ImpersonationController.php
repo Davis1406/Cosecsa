@@ -39,7 +39,10 @@ class ImpersonationController extends Controller
             return back()->with('error', 'Already impersonating a user — return to your admin account first.');
         }
 
-        $activeRole = $target->getRoles()[0] ?? null;
+        // ?role= opens that role when the person holds it (the examiner profile asks for the examiner view), else their first
+        $roles = $target->getRoles();
+        $asked = (int) request()->query('role');
+        $activeRole = in_array($asked, array_map('intval', $roles), true) ? $asked : ($roles[0] ?? null);
         if (! $activeRole || ! isset(self::DASHBOARDS[$activeRole])) {
             return back()->with('error', 'This user has no active role to view a dashboard as.');
         }

@@ -3,12 +3,15 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use App\Http\Middleware\Concerns\RefusesOtherRole;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Auth;
 
 class ExaminerMiddleware
 {
+    use RefusesOtherRole;
+
     /**
      * Handle an incoming request.
      *
@@ -35,8 +38,7 @@ if (Auth::check()) {
             if ($user->hasRole(9) && $user->getActiveRole() == 9) {
                 return $next($request);
             } else {
-                Auth::logout();
-                return redirect('')->with('error', 'You are not authorized to access this page.');
+                return $this->refuse($request, 9);
             }
         } else {
             Auth::logout();
