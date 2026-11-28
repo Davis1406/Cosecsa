@@ -402,11 +402,13 @@ class CandidatesController extends Controller
             ->where('candidates.programme_id', 2)
             ->where('candidates.exam_year', $currentYear)
             ->where('users.is_deleted', '0')
-            // A TEST- sandbox group lists only its own candidates; a real group never lists sandbox candidates
-            // (the list is otherwise not limited by group for General Surgery).
+            // A TEST- sandbox group lists only its own candidates; a real group never lists sandbox candidates, and
+            // only those who sit the exam: fee paid and promoted to Part II (the list is otherwise not limited by
+            // group for General Surgery).
             ->when($this->isSandboxGroup($groupId),
                 fn ($q) => $q->where('candidates.group_id', $groupId),
-                fn ($q) => $q->where(fn ($w) => $w->whereNotIn('candidates.group_id', DB::table('examiners_groups')->where('group_name', 'like', 'TEST-%')->select('id'))->orWhereNull('candidates.group_id')))
+                fn ($q) => $q->where(fn ($w) => $w->whereNotIn('candidates.group_id', DB::table('examiners_groups')->where('group_name', 'like', 'TEST-%')->select('id'))->orWhereNull('candidates.group_id'))
+                    ->where('candidates.fee_paid', 'Yes')->whereNotNull('candidates.part_two_promoted_at'))
             ->select('candidates.id as candidates_id', DB::raw("COALESCE(NULLIF(candidates.candidate_id, ''), candidates.entry_number) as candidate_id"), 'users.name', 'candidates.exam_year')
             ->orderBy('candidates.id', 'asc')
             ->get();

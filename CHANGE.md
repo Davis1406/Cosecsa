@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed (2026-11-29) — General Surgery marking form lists only those who sit
+- The candidate list of the General Surgery form shows only candidates who are **fee paid** and **promoted to Part II**. TEST groups (practice) still list their own candidates. MCS and the other forms are unchanged.
+
 ### Fixed (2026-11-28) — Examiner login window and Exams Settings tables
 - **Add / Send Login** shows what the person signs in with (**Fellowship No** for Fellows, else Examiner ID) in the search results, on their card and in the result message. **Deploy cosecsa-api first.**
 - **Exams Settings > Groups / Stations**: numbers centred under their headings, rows vertically aligned, smaller column headings, larger row buttons.

@@ -471,6 +471,28 @@ class ExaminerOfflineTest extends TestCase
         $this->assertSame('examiner.fcs_resubmit_selection', $edit->name());
     }
 
+    public function test_the_general_surgery_list_holds_only_candidates_who_are_fee_paid_and_promoted(): void
+    {
+        $add = function (int $id, ?int $group, ?string $paid, bool $promoted) {
+            DB::table('users')->insert(['id' => 100 + $id, 'name' => "Candidate $id"]);
+            DB::table('candidates')->insert(['id' => $id, 'user_id' => 100 + $id, 'programme_id' => 2, 'group_id' => $group, 'exam_year' => '2026',
+                'entry_number' => "PEN-$id", 'candidate_id' => $paid === 'Yes' && $promoted ? "GS-0$id" : null, 'fee_paid' => $paid, 'part_two_promoted_at' => $promoted ? now() : null]);
+        };
+        $add(21, 3, 'Yes', true);
+        $add(22, null, 'Yes', true);   // sits, not yet placed in a group
+        $add(23, null, 'Yes', false);  // paid, not promoted
+        $add(24, 3, 'No', true);       // promoted, not paid
+        $add(25, null, null, false);
+        $add(26, 17, 'No', false);     // a practice candidate
+
+        $listed = fn (int $group) => array_column($this->getJson("get-gs-candidates/{$group}")->assertOk()->json(), 'candidates_id');
+
+        $this->assertSame([21, 22], $listed(3));
+        DB::table('users')->insert(['id' => 200, 'name' => 'Practice']);
+        DB::table('candidates')->where('id', 15)->update(['user_id' => 200]);
+        $this->assertSame([15, 26], $listed(17), 'a TEST group still lists its own candidates, paid or not');
+    }
+
     // ── Offline support endpoints ───────────────────────────────────────
 
     public function test_token_endpoint_returns_a_fresh_token_and_the_user_and_is_not_cacheable(): void
@@ -574,6 +596,7 @@ class ExaminerOfflineTest extends TestCase
             $t->string('email')->nullable();
             $t->string('password')->nullable();
             $t->string('remember_token')->nullable();
+            $t->integer('is_deleted')->default(0);
             $t->timestamps();
         });
         Schema::create('examiners', function ($t) {
@@ -613,6 +636,8 @@ class ExaminerOfflineTest extends TestCase
             $t->string('candidate_id')->nullable();
             $t->string('entry_number')->nullable();
             $t->integer('user_id')->nullable();
+            $t->string('fee_paid')->nullable();
+            $t->timestamp('part_two_promoted_at')->nullable();
         });
 
         $resultTables = ['mcs_results', 'gs_results', 'cardiothoracic_results', 'urology_results'];
