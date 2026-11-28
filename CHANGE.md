@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added (2026-11-28) — Examiners: Confirm & Send Logins
+- **Associates > Examiners** and **Examiner Confirmation** have a **Confirm & Send Logins** button; ticking examiners on the list enables **Send Logins** for just those.
+- Paste examiners (e-mail, Examiner ID, name, or "Full Name, e-mail" for someone new), choose MCS / FCS / Tentative, check the list and send: each person is added if needed, confirmed for the year, given a new password and e-mailed their login. Doubtful lines start unticked with the reason. Needs Examiners "manage".
+- `admin/exams/invite_examiners.blade.php`, `ExaminerInviteController`, routes `admin.exams.invite*`. **Deploy cosecsa-api first.**
+
 ### Added (2026-11-28) — College letters: edit one sent letter, with a live preview
 - The sent-letter page now has two panels: **Edit & format** (date, "To" section, letter body with the text editor and merge fields, signatory name and role, stamp position) and the **letter preview** beside it, which updates as you type.
 - **Save changes** applies to that letter only; the template and other people's letters are not touched. **Download PDF (current details)**, **Write on PDF** and **Send again** use the edited letter; the PDF as it was e-mailed is still kept. **Use the template wording again** removes the changes.

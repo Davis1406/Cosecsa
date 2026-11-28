@@ -161,6 +161,11 @@
                                         <a href="{{ url('admin/exams/visual_report') }}" class="report-btn">
                                             <i class="fa fa-chart-bar"></i> Visual Report
                                         </a>
+                                        @if(Auth::user()->hasPermission('examiners.manage'))
+                                        <a href="{{ url('admin/exams/invite-examiners') }}" class="report-btn export-btn">
+                                            <i class="fas fa-key"></i> Confirm &amp; Send Logins
+                                        </a>
+                                        @endif
                                     </div>
 
                                     @php

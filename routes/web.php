@@ -512,6 +512,12 @@ Route::get('admin/associates/members/delete/{id}', [MembersController::class,'de
 
 //Examiners's Route
 Route::get('admin/exams/examiners', [ExamsController::class,'list']);
+// Confirm a pasted or ticked list of examiners and e-mail their logins.
+Route::prefix('admin/exams/invite-examiners')->name('admin.exams.invite')->controller(\App\Http\Controllers\ExaminerInviteController::class)->group(function () {
+    Route::get('/', 'page');
+    Route::post('check', 'check')->name('.check');
+    Route::post('send', 'send')->name('.send');
+});
 // Add an examiner from an existing associate (Fellow/Country Rep/Member/...), reusing their login.
 Route::get('admin/exams/examiners/associate-options', [ExamsController::class,'associateOptions'])->name('examiners.associate-options');
 Route::get('admin/exams/examiners/search-associates', [ExamsController::class,'searchAssociates'])->name('examiners.search-associates');

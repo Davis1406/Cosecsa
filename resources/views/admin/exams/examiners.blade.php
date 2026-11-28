@@ -39,6 +39,11 @@
                             data-toggle="modal" data-target="#addExaminerFromAssociateModal">
                         <i class="fas fa-user-friends mr-1"></i> Add Examiner from Associate
                     </button>
+                    @if(Auth::user()->hasPermission('examiners.manage'))
+                    <a href="{{ url('admin/exams/invite-examiners') }}" class="btn btn-sm btn-success">
+                        <i class="fas fa-key mr-1"></i> Confirm &amp; Send Logins
+                    </a>
+                    @endif
                     <a href="{{ url('admin/exams/add_examiner') }}" class="btn btn-sm btn-danger">
                         <i class="fas fa-plus mr-1"></i> Add Examiner
                     </a>
@@ -84,6 +89,13 @@
                                             </div>
                                         </div>
                                     </div>
+                                    @if(Auth::user()->hasPermission('examiners.manage'))
+                                    <button type="button" class="btn btn-sm btn-outline-success" id="btn-invite-selected" disabled
+                                            title="Confirm the ticked examiners for this year and e-mail their logins">
+                                        <i class="fas fa-key mr-1"></i>
+                                        Send Logins <span id="invite-count" class="badge badge-light ml-1">0</span>
+                                    </button>
+                                    @endif
                                     <button class="btn btn-sm btn-success" id="btn-email-selected" disabled
                                             data-toggle="modal" data-target="#emailModal">
                                         <i class="fas fa-envelope mr-1"></i>
@@ -535,7 +547,15 @@ $(function () {
         $('#sel-count').text(n);
         $('#send-count').text(n);
         $('#btn-email-selected').prop('disabled', n === 0);
+        $('#invite-count').text(n);
+        $('#btn-invite-selected').prop('disabled', n === 0);
     }
+
+    $('#btn-invite-selected').on('click', function () {
+        var ids = Object.keys(selectedIds);
+        if (ids.length > 100) { alert('Tick up to 100 examiners at a time.'); return; }
+        window.location.href = @json(url('admin/exams/invite-examiners')) + '?ids=' + ids.join(',');
+    });
 
     function syncSelectAll() {
         var $visible = $('#examinerstable tbody tr:visible .row-chk');
