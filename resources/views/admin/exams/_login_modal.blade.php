@@ -106,12 +106,16 @@ $(function () {
     var card = { key: key, p: p, done: false, examsTouched: false };
     var uid = 'el' + key.replace(/[^a-z0-9]/gi, '');
     var $c = card.$el = $('<div class="el-card">');
-    var badge = p.kind === 'existing' ? p.examiner_code : p.kind === 'add' ? 'Will be added as examiner' : p.kind === 'new' ? 'New examiner' : '';
+    var badge = p.kind === 'add' ? 'Will be added as examiner' : p.kind === 'new' ? 'New examiner' : '';
     var $head = $('<div class="d-flex align-items-start">').appendTo($c);
     var $who = $('<div class="mr-auto">').appendTo($head);
     $('<strong>').text(p.name || p.email || 'Unknown').appendTo($who);
     if (badge) $('<span class="badge badge-secondary ml-2">').text(badge).appendTo($who);
     if (p.email) text('small text-muted', p.email).appendTo($who);
+    if (!p.blocked) {
+      var $signIn = text('small', 'Signs in with ').appendTo($who);
+      $('<strong>').text(p.sign_in ? p.sign_in.label + ' ' + p.sign_in.value : 'an Examiner ID, given when saved').appendTo($signIn);
+    }
     $('<button type="button" class="close" aria-label="Remove">&times;</button>').appendTo($head).on('click', function () {
       if (sending) return;
       cards = cards.filter(function (c) { return c !== card; }); $c.remove(); refresh();

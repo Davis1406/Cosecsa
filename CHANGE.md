@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed (2026-11-28) — Examiner login window and Exams Settings tables
+- **Add / Send Login** shows what the person signs in with (**Fellowship No** for Fellows, else Examiner ID) in the search results, on their card and in the result message. **Deploy cosecsa-api first.**
+- **Exams Settings > Groups / Stations**: numbers centred under their headings, rows vertically aligned, smaller column headings, larger row buttons.
+- Buttons with a `border` class no longer get a white edge in dark mode (`buttons.css`).
+
 ### Changed (2026-11-28) — Examiners: add, faculty, exams, password and login e-mail in one window
 - **Associates > Examiners**: **Add / Send Login** (also **Send login** in a row's menu, and **Send Logins** for ticked rows; also on Examiner Confirmation). Search an examiner or a Fellow, or add someone by name and e-mail; set their **faculty**, **exams** (MCS / FCS / Tentative) and **password** (generated, editable), then **Save & send login**: no need to visit Users or Draft Emails.
 - Replaces the **Add Examiner from Associate** window and the separate Confirm & Send Logins page of earlier today. The full add form is now **Full Examiner Form**.

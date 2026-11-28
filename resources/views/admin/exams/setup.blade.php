@@ -113,12 +113,12 @@
                             <button class="btn btn-sm btn-cosecsa" id="btnAddGroup"><i class="fas fa-plus mr-1"></i> Add group</button>
                         </div>
                         <div class="card-body p-0">
-                            <table class="table table-hover mb-0" id="groupsTable" style="font-size:.9rem;">
+                            <div class="table-responsive"><table class="table table-hover es-table mb-0" id="groupsTable">
                                 <thead>
-                                    <tr><th>Group</th><th class="text-right" id="thExamCandidates">Candidates</th><th class="text-right">All exams</th><th class="text-right">Examiners</th><th class="text-right" style="width:230px;">Actions</th></tr>
+                                    <tr><th style="width:130px;">Group</th><th class="text-center" id="thExamCandidates" style="width:26%;">Candidates</th><th class="text-center" style="width:26%;">All exams</th><th class="text-center">Examiners</th><th class="text-right" style="width:220px;">Actions</th></tr>
                                 </thead>
                                 <tbody></tbody>
-                            </table>
+                            </table></div>
                         </div>
                     </div>
                 </div>
@@ -135,12 +135,12 @@
                             <button class="btn btn-sm btn-cosecsa ml-auto" id="btnAddStation"><i class="fas fa-plus mr-1"></i> Add station</button>
                         </div>
                         <div class="card-body p-0">
-                            <table class="table table-hover mb-0" id="stationsTable" style="font-size:.9rem;">
+                            <div class="table-responsive"><table class="table table-hover es-table mb-0" id="stationsTable">
                                 <thead>
-                                    <tr><th style="width:70px;">No.</th><th>Name</th><th class="text-right">Max marks</th><th>Questions</th><th class="text-right">Marks saved {{ $year }}</th><th>On forms</th><th class="text-right" style="width:140px;">Actions</th></tr>
+                                    <tr><th class="text-center" style="width:80px;">No.</th><th>Name</th><th class="text-center" style="width:130px;">Max marks</th><th class="text-center" style="width:150px;">Questions</th><th class="text-center" style="width:180px;">Marks saved {{ $year }}</th><th class="text-center" style="width:120px;">On forms</th><th class="text-right" style="width:130px;">Actions</th></tr>
                                 </thead>
                                 <tbody></tbody>
-                            </table>
+                            </table></div>
                         </div>
                         <div class="card-footer text-muted" style="font-size:.8rem;">
                             Rename a station with the pencil: the new name is what examiners see in "Select Station". For the MCS and General Surgery forms the maximum marks and the questions are also set here
@@ -250,6 +250,14 @@
 
 
 <style>
+    /* Groups and Stations: rows on one line, numbers centred under their headings */
+    .table.es-table th, .table.es-table td { vertical-align: middle; padding: .4rem 1rem; }
+    .table.es-table thead th { border-top: 0; border-bottom-width: 1px; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+    .table.es-table td { font-size: .92rem; font-variant-numeric: tabular-nums; }
+    .es-table .es-name { font-weight: 700; font-size: 1rem; }
+    .es-table .es-actions { text-align: right; white-space: nowrap; }
+    .es-table .es-actions .btn + .btn { margin-left: .15rem; }
+    #mgExTable td { vertical-align: middle; }
     .fm-handle { cursor: grab; color: #8a8a8a; }
     .fm-handle:active { cursor: grabbing; }
     .fm-handle:hover { color: #a02626; }
@@ -352,17 +360,19 @@ $(function () {
     });
 
     // ───── Groups ─────
+    // a zero stands out less than a number
+    function count(n) { return n ? '<strong>' + n + '</strong>' : '<span class="text-muted">0</span>'; }
     function renderGroups() {
         var tests = groups.filter(function (g) { return g.is_test; }).length, et = examType();
         $('#groupsExamLabel').text(examLabel()); $('#thExamCandidates').text('Candidates: ' + examLabel());
         $('#testGroupCount').text(tests ? '(' + tests + ')' : '');
         var rows = groups.filter(function (g) { return showTest || !g.is_test; }).map(function (g) {
             var test = g.is_test ? ' <span class="badge badge-secondary">test</span>' : '';
-            var actions = '<button class="btn btn-xs btn-light border btn-manage" data-id="' + g.id + '"><i class="fas fa-users-cog mr-1"></i>Manage</button> ' +
-                (g.is_test ? '' : '<button class="btn btn-xs btn-light border btn-rename" data-id="' + g.id + '" title="Rename"><i class="fas fa-pen"></i></button> ' +
-                '<button class="btn btn-xs btn-light border btn-delgroup" data-id="' + g.id + '" title="Delete"><i class="fas fa-trash text-danger"></i></button>');
-            return '<tr><td><strong>' + esc(g.name) + '</strong>' + test + '</td><td class="text-right"><strong>' + ((g.exam_counts || {})[et] || 0) + '</strong></td><td class="text-right text-muted">' + (g.candidates_mcs + g.candidates_fcs) +
-                   '</td><td class="text-right">' + g.examiners + '</td><td class="text-right">' + actions + '</td></tr>';
+            var actions = '<button class="btn btn-sm btn-light btn-manage" data-id="' + g.id + '"><i class="fas fa-users-cog mr-1"></i>Manage</button> ' +
+                (g.is_test ? '' : '<button class="btn btn-sm btn-light btn-rename" data-id="' + g.id + '" title="Rename"><i class="fas fa-pen"></i></button> ' +
+                '<button class="btn btn-sm btn-light btn-delgroup" data-id="' + g.id + '" title="Delete"><i class="fas fa-trash text-danger"></i></button>');
+            return '<tr><td><span class="es-name">' + esc(g.name) + '</span>' + test + '</td><td class="text-center">' + count((g.exam_counts || {})[et]) + '</td><td class="text-center text-muted">' + (g.candidates_mcs + g.candidates_fcs) +
+                   '</td><td class="text-center">' + count(g.examiners) + '</td><td class="es-actions">' + actions + '</td></tr>';
         });
         $('#groupsTable tbody').html(rows.join('') || '<tr><td colspan="5" class="text-muted p-3">No groups yet.</td></tr>');
     }
@@ -396,12 +406,12 @@ $(function () {
             $('#mgExTable tbody').html(r.examiners.map(function (e) {
                 if (examType() !== 'mcs') {   // placing an examiner at a station is an MCS feature
                     return '<tr><td>' + esc(e.name) + '<small class="text-muted d-block">' + esc(e.examiner_id || '') + (e.specialty ? ' · ' + esc(e.specialty) : '') + '</small></td><td></td>' +
-                           '<td class="text-right"><button class="btn btn-xs btn-light border btn-rmex" data-id="' + e.id + '" title="Remove"><i class="fas fa-times text-danger"></i></button></td></tr>';
+                           '<td class="text-right"><button class="btn btn-sm btn-light btn-rmex" data-id="' + e.id + '" title="Remove"><i class="fas fa-times text-danger"></i></button></td></tr>';
                 }
                 var stOpts = '<option value="">Any station</option>' + (r.stations || []).map(function (s) { return '<option value="' + s.number + '"' + (String(e.station) === String(s.number) ? ' selected' : '') + '>' + esc(s.name || 'Station ' + s.number) + '</option>'; }).join('');
                 return '<tr><td>' + esc(e.name) + '<small class="text-muted d-block">' + esc(e.examiner_id || '') + (e.specialty ? ' · ' + esc(e.specialty) : '') + '</small></td>' +
                        '<td style="width:150px;"><select class="form-control form-control-sm mg-station" data-id="' + e.id + '" title="MCS station for this examiner in this group">' + stOpts + '</select></td>' +
-                       '<td class="text-right"><button class="btn btn-xs btn-light border btn-rmex" data-id="' + e.id + '" title="Remove"><i class="fas fa-times text-danger"></i></button></td></tr>';
+                       '<td class="text-right"><button class="btn btn-sm btn-light btn-rmex" data-id="' + e.id + '" title="Remove"><i class="fas fa-times text-danger"></i></button></td></tr>';
             }).join('') || '<tr><td class="text-muted" colspan="3">No examiners yet.</td></tr>');
             renderAvail();
             $('#mgCandTable tbody').html(r.candidates.map(function (c) {
@@ -452,10 +462,10 @@ $(function () {
             window.__stations = r.stations;
             $('#stationsTable tbody').html(r.stations.map(function (s) {
                 var qs = s.questions.length ? s.questions.length + ' fixed' : '<span class="text-muted">free entry</span>';
-                return '<tr class="' + (s.is_active ? '' : 'text-muted') + '"><td><strong>' + s.number + '</strong></td><td>' + esc(s.name) + '</td><td class="text-right">' + (s.max_total == null ? '—' : s.max_total) +
-                       '</td><td>' + qs + '</td><td class="text-right">' + s.marks_this_year + '</td><td>' + (s.is_active ? '<span class="badge badge-success">On</span>' : '<span class="badge badge-secondary">Off</span>') +
-                       '</td><td class="text-right"><button class="btn btn-xs btn-light border btn-editst" data-id="' + s.id + '" title="Edit"><i class="fas fa-pen"></i></button> ' +
-                       '<button class="btn btn-xs btn-light border btn-delst" data-id="' + s.id + '" title="Delete"><i class="fas fa-trash text-danger"></i></button></td></tr>';
+                return '<tr class="' + (s.is_active ? '' : 'text-muted') + '"><td class="text-center"><strong>' + s.number + '</strong></td><td>' + esc(s.name) + '</td><td class="text-center">' + (s.max_total == null ? '—' : s.max_total) +
+                       '</td><td class="text-center">' + qs + '</td><td class="text-center">' + count(s.marks_this_year) + '</td><td class="text-center">' + (s.is_active ? '<span class="badge badge-success">On</span>' : '<span class="badge badge-secondary">Off</span>') +
+                       '</td><td class="es-actions"><button class="btn btn-sm btn-light btn-editst" data-id="' + s.id + '" title="Edit"><i class="fas fa-pen"></i></button> ' +
+                       '<button class="btn btn-sm btn-light btn-delst" data-id="' + s.id + '" title="Delete"><i class="fas fa-trash text-danger"></i></button></td></tr>';
             }).join('') || '<tr><td colspan="7" class="text-muted p-3">No stations for this exam type yet.</td></tr>');
         }).fail(fail);
     }
