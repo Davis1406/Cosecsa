@@ -122,6 +122,25 @@ class ExamSimulationTest extends TestCase
         $this->assertSame([3], $this->getJson(self::BASE . '/examined/gs?ids=11&group_id=12')->assertOk()->json('marks.11.mine'), 'the real mark is not shown');
     }
 
+    public function test_the_general_surgery_list_says_which_stations_each_candidate_is_at(): void
+    {
+        $year = date('Y');
+        // 21 sits group L in the morning, 22 in the afternoon, 23 neither; 11 has one sitting only (set up above)
+        foreach ([[21, 12, 13], [22, 13, 12], [23, 13, 14]] as [$id, $morning, $afternoon]) {
+            DB::table('candidates')->insert(['id' => $id, 'programme_id' => 2, 'group_id' => $morning, 'afternoon_group_id' => $afternoon, 'exam_year' => $year, 'candidate_id' => "N$id", 'user_id' => 3, 'fee_paid' => 'Yes', 'part_two_promoted_at' => now()]);
+        }
+        $list = collect($this->getJson(self::BASE . '/candidates/gs/12')->assertOk()->json())->keyBy('candidates_id');
+
+        $this->assertSame([11, 21, 22, 23], $list->keys()->all(), 'everyone stays in the list');
+        $this->assertSame([range(1, 8), null], [$list[11]['stations'], $list[11]['session']]);
+        $this->assertSame([[1, 2, 3, 4], 'Morning'], [$list[21]['stations'], $list[21]['session']]);
+        $this->assertSame([[5, 6, 7, 8], 'Afternoon'], [$list[22]['stations'], $list[22]['session']]);
+        $this->assertSame([], $list[23]['stations']);
+        $this->assertArrayNotHasKey('group_id', $list[21]);
+        // a group nobody is placed in lists everyone as before
+        $this->assertArrayNotHasKey('stations', $this->getJson(self::BASE . '/candidates/gs/99')->assertOk()->json(0));
+    }
+
     public function test_it_needs_examiners_manage_a_real_examiner_and_a_simulation_table(): void
     {
         $this->postJson('admin/exams/simulation/as/999/mark/gs', $this->flat(11))->assertStatus(404);

@@ -408,6 +408,8 @@ class CandidatesController extends Controller
             return response()->json(['error' => 'Examiner not found']);
         }
 
+        $twice = ! $this->isSandboxGroup($groupId) && \Illuminate\Support\Facades\Schema::hasColumn('candidates', 'afternoon_group_id');
+
         $candidates = DB::table('candidates')
             ->join('users', 'candidates.user_id', '=', 'users.id')
             ->where('candidates.programme_id', 2)
@@ -420,11 +422,39 @@ class CandidatesController extends Controller
                 fn ($q) => $q->where('candidates.group_id', $groupId),
                 fn ($q) => $q->where(fn ($w) => $w->whereNotIn('candidates.group_id', DB::table('examiners_groups')->where('group_name', 'like', 'TEST-%')->select('id'))->orWhereNull('candidates.group_id'))
                     ->where('candidates.fee_paid', 'Yes')->whereNotNull('candidates.part_two_promoted_at'))
-            ->select('candidates.id as candidates_id', DB::raw("COALESCE(NULLIF(candidates.candidate_id, ''), candidates.entry_number) as candidate_id"), 'users.name', 'candidates.exam_year')
+            ->select(array_merge(['candidates.id as candidates_id', DB::raw("COALESCE(NULLIF(candidates.candidate_id, ''), candidates.entry_number) as candidate_id"), 'users.name', 'candidates.exam_year'],
+                $twice ? ['candidates.group_id', 'candidates.afternoon_group_id'] : []))
             ->orderBy('candidates.id', 'asc')
             ->get();
 
+        if ($twice) {
+            $this->markStations($candidates, (int) $groupId);
+        }
+
         return response()->json($candidates);
+    }
+
+    /**
+     * General Surgery is examined twice a day: a candidate's morning group (group_id) sees them at stations 1-4, their
+     * afternoon group (afternoon_group_id) at stations 5 up. Says for each listed candidate which stations of this group
+     * they are at, so the form shows the candidates of the chosen station. Everyone stays in the list (the form can show
+     * all of them), and when nobody is placed in the group nothing is said, so all of them show as before.
+     */
+    private function markStations($candidates, int $groupId): void
+    {
+        $morning = fn ($c) => (int) $c->group_id === $groupId;
+        $afternoon = fn ($c) => (int) $c->afternoon_group_id === $groupId;
+        if ($candidates->contains(fn ($c) => $morning($c) || $afternoon($c))) {
+            $numbers = $this->stationsFor('gs')->pluck('number')->map(fn ($n) => (int) $n);
+            foreach ($candidates as $c) {
+                $twoSittings = (bool) $c->afternoon_group_id;
+                $c->stations = $numbers->filter(fn ($n) => ($morning($c) && (! $twoSittings || $n <= 4)) || ($afternoon($c) && $n > 4))->values()->all();
+                $c->session = $twoSittings ? ($morning($c) ? 'Morning' : ($afternoon($c) ? 'Afternoon' : null)) : null;
+            }
+        }
+        $candidates->each(function ($c) {
+            unset($c->group_id, $c->afternoon_group_id);
+        });
     }
 
     public function storeEvaluation(Request $request)

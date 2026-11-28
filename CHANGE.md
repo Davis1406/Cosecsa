@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Changed (2026-11-29) — Marking forms: Group, then Station, then the candidates at that station
+- All examiner marking forms (MCS, General Surgery, FCS Clinical / Viva) ask **group → station → candidate** (it was group → candidate → station). After a mark is saved the page returns to the candidates of the same group and station; a candidate is green when this examiner marked them at that station.
+- **General Surgery** lists only the candidates at the station: **stations 1–4** the group's **morning** candidates, **5–8** its **afternoon** candidates (`candidates.afternoon_group_id`), with **Show all candidates** for exceptions. A group with nobody placed lists everyone, and TEST groups are unchanged.
+- `examiner/_marking_flow`, `examiner/_confirm_submit`, `CandidatesController::getGsCandidatesByGroup` (adds `stations` / `session`). Web forms only, not the mobile app.
+
+### Fixed (2026-11-29) — Viewing as an examiner signed you out
+- A request for another role's page signed the person out. With one session per browser, an admin tab left open (Exams Settings checks the exam status every 30 seconds) ended a "view as examiner" session, and examiner pages downloading in the background could sign the admin out after returning. Such requests are now refused (to their own dashboard, or 403 for background calls) and the person stays signed in. Admin, examiner, fellow and trainee areas.
+- **Login as User** on an examiner's profile opens the examiner view, also for someone whose first role is another one.
+
 ### Added (2026-11-29) — Examinations > Exam Simulation
 - Admins with examiners "manage" can **mark on the real examiner forms** as a chosen examiner, or **fill a whole mock exam** with sample marks, and read both on the normal results screens in a read-only **Simulation** view. Marks go to separate `sim_` tables; real results, exam start/lock and the examiners' own pages are not affected. The mobile examiner app is not part of the simulation.
 - `ExamSimulationController` (extends the marking controller; `resultsTable()` there only names `sim_` tables), routes `admin.exams.simulation.*`. **Deploy cosecsa-api first (it has a migration).**

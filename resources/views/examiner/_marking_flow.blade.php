@@ -1,13 +1,17 @@
 {{--
-    Step-by-step start of the marking forms: 1 Group, 2 Candidate, 3 Station. The marking form itself
+    Step-by-step start of the marking forms: 1 Group, 2 Station, 3 Candidate. The marking form itself
     appears once all three are chosen. Big type and big buttons, one question on the screen at a time.
 
     The form keeps its own <select> boxes (group_id, candidate_id, station_id), hidden: this only fills
     them in, so the submit, the offline queue and the results pages work as before. A form calls
     CandidatePicker.load(candidates) after it has fetched the candidates of the chosen group.
 
-    An examiner usually works one station at a time: after they mark their first candidate the station
-    step offers only that station for the next candidate, with a "Show all stations" link.
+    The candidate step lists the candidates at the chosen station. A list may say which stations each
+    candidate is at (`stations`, General Surgery: morning group stations 1-4, afternoon group 5 up); without
+    it everyone in the group is at every station. "Show all candidates" is always there when some are left out.
+
+    An examiner works one station at a time: after a mark is saved the page comes back to the candidates of
+    the same group and station. A station the exams office placed them at is offered on its own first.
 
     @param string      $kind            mcs | gs | an FCS exam type (cardiothoracic, urology, ...)
     @param string|null $format          clinical | viva for the FCS forms
@@ -16,8 +20,8 @@
 <div id="mf" class="mf" style="display:none;">
     <ol class="mf-steps" id="mfSteps">
         <li data-step="group"><span class="mf-n">1</span><span class="mf-l">Group</span><span class="mf-v" id="mfVGroup"></span></li>
-        <li data-step="candidate"><span class="mf-n">2</span><span class="mf-l">Candidate</span><span class="mf-v" id="mfVCand"></span></li>
-        <li data-step="station"><span class="mf-n">3</span><span class="mf-l">Station</span><span class="mf-v" id="mfVStation"></span></li>
+        <li data-step="station"><span class="mf-n">2</span><span class="mf-l">Station</span><span class="mf-v" id="mfVStation"></span></li>
+        <li data-step="candidate"><span class="mf-n">3</span><span class="mf-l">Candidate</span><span class="mf-v" id="mfVCand"></span></li>
     </ol>
 
     <section class="mf-panel" id="mfPGroup">
@@ -43,6 +47,7 @@
         </div>
         <p class="mf-legend"><span class="mf-dot none"></span>Pending <span class="mf-dot full"></span>Marked (in green — tap <em>Review</em> to see your marks)</p>
         <div class="mf-cands mf-tiles" id="mfCandGrid" role="listbox" aria-label="Candidates"></div>
+        <button type="button" class="mf-link" id="mfAllCands" hidden></button>
     </section>
 
     <section class="mf-panel" id="mfPStation" hidden>
@@ -114,7 +119,7 @@
     .mf-list .mf-tile .mf-t1 { width: auto; min-width: 110px; } .mf-list .mf-tile .mf-t2 { width: auto; margin: 0; }
     .mf-empty { text-align: center; padding: 1.2rem; color: #6b7280; grid-column: 1 / -1; }
     .mf-link { background: none; border: 0; color: #a02626; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: .4rem; }
-    #mfPGroup .mf-link, #mfPStation .mf-link { display: block; margin: .6rem auto 0; font-size: .9rem; }
+    #mfPGroup .mf-link, #mfPStation .mf-link, #mfPCand .mf-link { display: block; margin: .6rem auto 0; font-size: .9rem; }
     /* summary once everything is chosen */
     .mf-ready { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: center; background: #f0fdf4; border: 2px solid #86efac; border-radius: 10px; padding: .5rem .9rem; }
     .mf-ready-label { color: #166534; font-weight: 600; }
@@ -165,7 +170,8 @@
     CFG.storeKey = 'cosecsa.candidatePicker.view.' + CFG.userId;
     var GROUP_KEY = 'cosecsa.flow.group.' + CFG.userId + '.' + CFG.kind + (CFG.format || '');
     var STATION_KEY = 'cosecsa.flow.station.' + CFG.userId + '.' + CFG.kind + (CFG.format || '');
-    var S = { step: 'group', list: [], marks: {}, flags: 'none', filter: 'all', q: '', view: 'tiles', cand: null, loading: false, allGroups: false, lastStation: null, showAllStations: false };
+    var NOW_KEY = 'cosecsa.flow.now.' + CFG.userId + '.' + CFG.kind + (CFG.format || '');   // the station of this visit
+    var S = { step: 'group', list: [], marks: {}, flags: 'none', filter: 'all', q: '', view: 'tiles', cand: null, loading: false, allGroups: false, lastStation: null, showAllStations: false, allCands: false };
     try { S.view = localStorage.getItem(CFG.storeKey) === 'list' ? 'list' : 'tiles'; } catch (e) {}
     try { S.lastStation = parseInt(localStorage.getItem(STATION_KEY), 10) || null; } catch (e) {}
 
@@ -192,6 +198,22 @@
     function groupName() { var o = groupSel.options[groupSel.selectedIndex]; return o && o.value ? o.text.trim() : ''; }
     function candById(id) { return S.list.filter(function (c) { return String(c.candidates_id) === String(id); })[0]; }
     function marksOf(c) { return (c && S.marks[c.candidates_id]) || { all: [], mine: [] }; }
+    function station() { return parseInt(stationSel.value, 10) || 0; }
+    function atStation(c, no) { return !Array.isArray(c.stations) || c.stations.indexOf(no) !== -1; }
+    function stationList(no) { return S.list.filter(function (c) { return atStation(c, no); }); }
+    // put a remembered station back on the form, telling the form as if it had been tapped
+    function restoreStation(no) {
+        if (!no || !stationOptions().some(function (o) { return String(o.no) === no; })) return false;
+        stationSel.value = no; stationSel.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+    }
+    // the form's own candidate box (and so the check before submitting) holds who is listed
+    function fillCandidates() {
+        var chosen = candSel.value, list = S.allCands ? S.list : stationList(station());
+        candSel.innerHTML = '<option value="">Choose a Candidate...</option>';
+        list.forEach(function (c) { var o = document.createElement('option'); o.value = c.candidates_id; o.textContent = number(c); candSel.appendChild(o); });
+        candSel.value = list.some(function (c) { return String(c.candidates_id) === chosen; }) ? chosen : '';
+    }
 
     function setStep(step, quiet) {
         S.step = step;
@@ -207,15 +229,15 @@
     }
 
     // The browser's Back (and the phone swipe) walks back through the steps instead of leaving the page:
-    // Candidate list > Group, Station > Candidate list... and only from the first step does it go to the
+    // Candidate list > Station > Group... and only from the first step does it go to the
     // exam selection. Each step the examiner moves forward to is one history entry.
-    var ORDER = ['group', 'candidate', 'station', 'mark'];
+    var ORDER = ['group', 'station', 'candidate', 'mark'];
     function idx(step) { return ORDER.indexOf(step); }
     function stamp(step, how) { try { history[how === 'push' ? 'pushState' : 'replaceState']({ mf: step, i: idx(step) }, ''); } catch (e) {} }
     function feasible(step) {
         if (step === 'mark') return !!(groupSel.value && candSel.value && stationSel.value);
-        if (step === 'station') return !!(groupSel.value && candSel.value && S.cand);
-        if (step === 'candidate') return !!groupSel.value && (S.list.length > 0 || S.loading);
+        if (step === 'station') return !!groupSel.value;
+        if (step === 'candidate') return !!(groupSel.value && stationSel.value) && (S.list.length > 0 || S.loading);
         return true;
     }
     function forward(step) {
@@ -251,69 +273,19 @@
         $('mfAllGroups').hidden = !(mine.length && mine.length < all.length && !S.allGroups);
     }
 
-    // ── 2. Candidate ──
-    // A candidate is shown in green ("Marked") only when this examiner has marked them. Anyone not marked by
-    // this examiner, including a candidate marked only by other examiners, is "Pending"; the examiner's own
-    // marks can be reviewed.
-    function candState(c) {
-        var m = marksOf(c);
-        if (S.flags !== 'ok') return { k: 'none', text: '', review: null };
-        if (!m.mine.length) return { k: 'none', text: 'Pending', review: null };
-        return { k: 'marked', text: 'Marked', review: m.mine[0] };
-    }
-    function reviewHref(c, station) {
-        // Review opens the editable form of the examiner's saved marks (Resubmit): MCS and General Surgery
-        // by station, the FCS forms by Clinical / Viva.
-        return CFG.reviewUrl + '/' + encodeURIComponent(c.candidates_id) + (CFG.reviewNeedsStation ? '/' + encodeURIComponent(station) : (CFG.format ? '/' + encodeURIComponent(CFG.format) : ''));
-    }
-    function visibleCands() {
-        var q = S.q.toLowerCase();
-        return S.list.filter(function (c) {
-            if (q && String(number(c)).toLowerCase().indexOf(q) === -1) return false;
-            var k = candState(c).k;
-            if (S.filter === 'todo' && k === 'marked') return false;
-            if (S.filter === 'done' && k !== 'marked') return false;
-            return true;
-        });
-    }
-    function renderCands() {
-        $('mfCandCount').textContent = S.loading ? 'Loading…' : (S.list.length + ' in ' + groupName());
-        var grid = $('mfCandGrid');
-        grid.className = 'mf-cands mf-' + S.view;
-        if (S.loading) { grid.innerHTML = '<div class="mf-empty">Loading candidates…</div>'; return; }
-        grid.innerHTML = visibleCands().map(function (c) {
-            var st = candState(c);
-            return '<div class="mf-tile' + (st.k === 'marked' ? ' marked' : '') + (S.cand && String(S.cand.candidates_id) === String(c.candidates_id) ? ' is-picked' : '') + '" role="option" tabindex="0" data-cand="' + esc(c.candidates_id) + '">' +
-                   '<span class="mf-t1">' + esc(number(c)) + '</span>' + (st.text ? '<span class="mf-t2"><span class="mf-dot ' + st.k + '"></span>' + st.text + '</span>' : '') +
-                   (st.review && CFG.reviewUrl ? '<a class="mf-review" href="' + esc(reviewHref(c, st.review)) + '">Review</a>' : '') + '</div>';
-        }).join('') || '<div class="mf-empty">' + (S.list.length ? 'No candidate matches.' : 'There are no candidates in this group.') + '</div>';
-        $('mfFilter').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-filter') === S.filter); });
-        $('mfView').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === S.view); });
-    }
-
-    // ── 3. Station ──
-    // An examiner normally works one station at a time. Once they have marked a candidate somewhere,
-    // the next candidate offers only that station by default; "Show all stations" reveals the rest.
+    // ── 2. Station ──
     function rememberStation(no) {
         var n = parseInt(no, 10);
         if (!n) return;
         S.lastStation = n;
-        try { localStorage.setItem(STATION_KEY, String(n)); } catch (e) {}
+        try { localStorage.setItem(STATION_KEY, String(n)); sessionStorage.setItem(NOW_KEY, String(n)); } catch (e) {}
     }
     function renderStations() {
-        if (!S.cand) return;
-        var m = marksOf(S.cand);
-        $('mfStationFor').textContent = 'for ' + number(S.cand);
+        $('mfStationFor').textContent = groupName();
         var options = stationOptions();
-        var only = null;
-        // The station the exams office placed this examiner at (for this group) comes first; otherwise the one used last.
+        // A station the exams office placed this examiner at (for this group) is offered on its own first.
         var placed = parseInt(CFG.stationFor && CFG.stationFor[groupSel.value], 10) || 0;
-        var pref = placed || S.lastStation;
-        if (!S.showAllStations && pref) {
-            var usual = options.filter(function (s) { return s.no === pref; })[0];
-            // The usual station is only offered on its own while this candidate has not been marked there yet.
-            if (usual && (placed || m.mine.indexOf(usual.no) === -1)) only = usual;
-        }
+        var only = (!S.showAllStations && placed) ? options.filter(function (s) { return s.no === placed; })[0] : null;
         // The Viva form always offers its first two stations (Viva A and Viva B); any further station is one tap away.
         var vivaMore = 0;
         if (CFG.format === 'viva') {
@@ -322,21 +294,71 @@
         }
         var show = only ? [only] : (vivaMore ? options.slice(0, 2) : options);
         $('mfStationTiles').innerHTML = show.map(function (s) {
-            var mine = m.mine.indexOf(s.no) !== -1, other = !mine && m.all.indexOf(s.no) !== -1;
-            var cls = mine ? ' s-mine' : other ? ' s-other' : '';
-            var sub = S.flags !== 'ok' ? '' : mine ? '<span class="mf-t2"><i class="fas fa-check"></i> You have marked this</span>' : other ? '<span class="mf-t2">Done by another examiner</span>' : (placed === s.no ? '<span class="mf-t2">Your station</span>' : '<span class="mf-t2">Not done yet</span>');
-            return '<button type="button" class="mf-tile' + cls + (String(stationSel.value) === String(s.no) ? ' is-picked' : '') + '" data-station="' + s.no + '"' + (mine ? ' disabled' : '') + '><span class="mf-t1">' + esc(s.name) + '</span>' + sub + '</button>';
+            var here = stationList(s.no), parts = [];
+            var sessions = here.map(function (c) { return c.session; }).filter(function (v, i, all) { return v && all.indexOf(v) === i; });
+            if (sessions.length === 1) parts.push(sessions[0]);
+            if (!S.loading && S.list.length) parts.push(here.length + (here.length === 1 ? ' candidate' : ' candidates'));
+            var mine = S.flags === 'ok' ? here.filter(function (c) { return marksOf(c).mine.indexOf(s.no) !== -1; }).length : 0;
+            if (mine) parts.push(mine + ' marked');
+            var tag = placed === s.no || (!placed && S.lastStation === s.no) ? '<span class="mf-tag">' + (placed === s.no ? 'Yours' : 'Last used') + '</span>' : '';
+            return '<button type="button" class="mf-tile' + (String(stationSel.value) === String(s.no) ? ' is-picked' : '') + '" data-station="' + s.no + '"><span class="mf-t1">' + esc(s.name) + '</span>' +
+                   (parts.length ? '<span class="mf-t2">' + esc(parts.join(' · ')) + '</span>' : '') + tag + '</button>';
         }).join('') || '<div class="mf-empty">No stations are available. Please tell the examinations office.</div>';
         var all = $('mfAllStations');
         all.hidden = !only && !vivaMore;
         all.textContent = vivaMore ? 'Show ' + vivaMore + ' more station' + (vivaMore === 1 ? '' : 's') : 'Show all ' + options.length + ' stations';
     }
 
+    // ── 3. Candidate ──
+    // A candidate is shown in green ("Marked") only when this examiner has marked them at the chosen station.
+    // Anyone else, including a candidate marked only by other examiners, is "Pending"; the examiner's own
+    // marks can be reviewed.
+    function candState(c) {
+        if (S.flags !== 'ok') return { k: 'none', text: '', review: null };
+        if (marksOf(c).mine.indexOf(station()) === -1) return { k: 'none', text: 'Pending', review: null };
+        return { k: 'marked', text: 'Marked', review: station() };
+    }
+    function reviewHref(c, no) {
+        // Review opens the editable form of the examiner's saved marks (Resubmit): MCS and General Surgery
+        // by station, the FCS forms by Clinical / Viva.
+        return CFG.reviewUrl + '/' + encodeURIComponent(c.candidates_id) + (CFG.reviewNeedsStation ? '/' + encodeURIComponent(no) : (CFG.format ? '/' + encodeURIComponent(CFG.format) : ''));
+    }
+    function listed() { return S.allCands ? S.list : stationList(station()); }
+    function visibleCands() {
+        var q = S.q.toLowerCase();
+        return listed().filter(function (c) {
+            if (q && String(number(c)).toLowerCase().indexOf(q) === -1) return false;
+            var k = candState(c).k;
+            if (S.filter === 'todo' && k === 'marked') return false;
+            if (S.filter === 'done' && k !== 'marked') return false;
+            return true;
+        });
+    }
+    function renderCands() {
+        var here = stationList(station()), shown = listed();
+        var name = stationSel.value ? stationSel.options[stationSel.selectedIndex].text.trim() : '';
+        $('mfCandCount').textContent = S.loading ? 'Loading…' : (S.allCands && here.length < S.list.length ? 'All ' + S.list.length + ' candidates' : shown.length + ' at ' + name + ' · ' + groupName());
+        var more = $('mfAllCands');
+        more.hidden = S.loading || here.length === S.list.length;
+        more.textContent = S.allCands ? 'Show only this station\'s candidates' : 'Show all ' + S.list.length + ' candidates';
+        var grid = $('mfCandGrid');
+        grid.className = 'mf-cands mf-' + S.view;
+        if (S.loading) { grid.innerHTML = '<div class="mf-empty">Loading candidates…</div>'; return; }
+        grid.innerHTML = visibleCands().map(function (c) {
+            var st = candState(c);
+            return '<div class="mf-tile' + (st.k === 'marked' ? ' marked' : '') + (S.cand && String(S.cand.candidates_id) === String(c.candidates_id) ? ' is-picked' : '') + '" role="option" tabindex="0" data-cand="' + esc(c.candidates_id) + '">' +
+                   '<span class="mf-t1">' + esc(number(c)) + '</span>' + (st.text ? '<span class="mf-t2"><span class="mf-dot ' + st.k + '"></span>' + st.text + '</span>' : '') +
+                   (st.review && CFG.reviewUrl ? '<a class="mf-review" href="' + esc(reviewHref(c, st.review)) + '">Review</a>' : '') + '</div>';
+        }).join('') || '<div class="mf-empty">' + (!S.list.length ? 'There are no candidates in this group.' : !shown.length ? 'No candidate is placed in this group for this station.' : 'No candidate matches.') + '</div>';
+        $('mfFilter').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-filter') === S.filter); });
+        $('mfView').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === S.view); });
+    }
+
     function render() {
         mount.style.display = '';
         var steps = { group: groupName(), candidate: S.cand ? number(S.cand) : '', station: (stationSel.value ? (stationSel.options[stationSel.selectedIndex].text.trim()) : '') };
         $('mfVGroup').textContent = steps.group.replace(/^Group\s+/i, ''); $('mfVCand').textContent = steps.candidate; $('mfVStation').textContent = steps.station;
-        var order = ['group', 'candidate', 'station'], cur = S.step === 'mark' ? 3 : order.indexOf(S.step);
+        var order = ['group', 'station', 'candidate'], cur = S.step === 'mark' ? 3 : order.indexOf(S.step);
         $('mfSteps').querySelectorAll('li').forEach(function (li, i) {
             li.classList.toggle('current', i === cur);
             li.classList.toggle('done', i < cur);
@@ -344,7 +366,7 @@
         if (S.step === 'group') renderGroups();
         if (S.step === 'candidate') renderCands();
         if (S.step === 'station') renderStations();
-        if (S.step === 'mark') $('mfReadyVal').textContent = [steps.group, steps.candidate, steps.station].join('  ›  ');
+        if (S.step === 'mark') $('mfReadyVal').textContent = [steps.group, steps.station, steps.candidate].join('  ›  ');
     }
 
     function fetchMarks() {
@@ -364,11 +386,10 @@
             S.list = Array.isArray(candidates) ? candidates.slice().sort(function (a, b) {
                 return String(number(a)).localeCompare(String(number(b)), undefined, { numeric: true, sensitivity: 'base' });
             }) : [];
-            S.marks = {}; S.flags = 'none'; S.cand = null; S.q = ''; S.filter = 'all'; S.showAllStations = false; $('mfSearch').value = '';
-            candSel.innerHTML = '<option value="">Choose a Candidate...</option>';
-            S.list.forEach(function (c) { var o = document.createElement('option'); o.value = c.candidates_id; o.textContent = number(c); candSel.appendChild(o); });
-            candSel.value = ''; stationSel.value = '';
-            if (S.step !== 'candidate') setStep('candidate'); else render();
+            S.marks = {}; S.flags = 'none'; S.cand = null; S.q = ''; S.filter = 'all'; S.allCands = false; $('mfSearch').value = '';
+            candSel.value = '';
+            fillCandidates();
+            if (S.step === 'group') setStep('station'); else if (S.step === 'mark') backTo('candidate'); else render();
             fetchMarks();
         },
         refresh: fetchMarks
@@ -380,24 +401,30 @@
         var t;
         if ((t = e.target.closest('[data-group]'))) {
             groupSel.value = t.getAttribute('data-group');
-            try { sessionStorage.setItem(GROUP_KEY, groupSel.value); } catch (x) {}
-            candSel.value = ''; stationSel.value = ''; S.cand = null; S.list = []; S.loading = true;
+            try { sessionStorage.setItem(GROUP_KEY, groupSel.value); sessionStorage.removeItem(NOW_KEY); } catch (x) {}
+            candSel.value = ''; stationSel.value = ''; S.cand = null; S.list = []; S.loading = true; S.showAllStations = false;
             groupSel.dispatchEvent(new Event('change', { bubbles: true }));   // the form's own handler fetches the candidates
-            return forward('candidate');
-        }
-        if (e.target.closest('#mfAllGroups')) { S.allGroups = true; return render(); }
-        if ((t = e.target.closest('[data-cand]'))) {
-            S.cand = candById(t.getAttribute('data-cand'));
-            candSel.value = String(S.cand.candidates_id); candSel.dispatchEvent(new Event('change', { bubbles: true }));
-            stationSel.value = '';
-            S.showAllStations = false;
             return forward('station');
         }
-        if ((t = e.target.closest('[data-station]')) && !t.disabled) {
+        if (e.target.closest('#mfAllGroups')) { S.allGroups = true; return render(); }
+        if ((t = e.target.closest('[data-station]'))) {
             rememberStation(t.getAttribute('data-station'));
             stationSel.value = t.getAttribute('data-station'); stationSel.dispatchEvent(new Event('change', { bubbles: true }));
+            S.cand = null; candSel.value = ''; S.allCands = false; S.q = ''; $('mfSearch').value = '';
+            fillCandidates();
+            return forward('candidate');
+        }
+        if ((t = e.target.closest('[data-cand]'))) {
+            var picked = candById(t.getAttribute('data-cand'));
+            if (candState(picked).k === 'marked') {
+                $('mfWarn').textContent = 'You have already marked ' + number(picked) + ' at this station.' + (CFG.reviewUrl ? ' Tap Review to see or change your marks.' : '');
+                return;
+            }
+            S.cand = picked;
+            candSel.value = String(S.cand.candidates_id); candSel.dispatchEvent(new Event('change', { bubbles: true }));
             return forward('mark');
         }
+        if (e.target.closest('#mfAllCands')) { S.allCands = !S.allCands; fillCandidates(); return render(); }
         if (e.target.closest('#mfAllStations')) { S.showAllStations = true; return render(); }
         if ((t = e.target.closest('#mfFilter button'))) { S.filter = t.getAttribute('data-filter'); return render(); }
         if ((t = e.target.closest('#mfView button'))) { S.view = t.getAttribute('data-view'); try { localStorage.setItem(CFG.storeKey, S.view); } catch (x) {} return render(); }
@@ -406,8 +433,8 @@
         if ((t = e.target.closest('#mfSteps li.done'))) {
             var go = t.getAttribute('data-step');
             if (go === 'group') return backTo('group');
-            if (go === 'candidate' && S.list.length) return backTo('candidate');
-            if (go === 'station' && S.cand) return backTo('station');
+            if (go === 'station') return backTo('station');
+            if (go === 'candidate' && S.list.length && stationSel.value) return backTo('candidate');
         }
     });
     mount.addEventListener('keydown', function (e) {
@@ -422,19 +449,24 @@
     if (form) form.addEventListener('submit', function (e) {
         if (!groupSel.value || !candSel.value || !stationSel.value) {
             e.preventDefault(); e.stopImmediatePropagation();
-            backTo(!groupSel.value ? 'group' : !candSel.value ? 'candidate' : 'station');
-            $('mfWarn').textContent = 'Please choose the group, the candidate and the station first.';
+            backTo(!groupSel.value ? 'group' : !stationSel.value ? 'station' : 'candidate');
+            $('mfWarn').textContent = 'Please choose the group, the station and the candidate first.';
+        } else {
+            // what is being submitted (it may have been corrected in the check) is where the examiner comes back to
+            rememberStation(stationSel.value);
+            try { sessionStorage.setItem(GROUP_KEY, groupSel.value); } catch (x) {}
         }
     }, true);
 
-    // After a mark is saved the form is cleared (or the page reloads): go back to this group's candidates,
-    // not to the group choice, so the next candidate is one tap away.
+    // After a mark is saved the form is cleared (or the page reloads): go back to the candidates of this group
+    // and station, not to the group choice, so the next candidate is one tap away.
     if (form) form.addEventListener('reset', function () {
         setTimeout(function () {
-            var g = null; try { g = sessionStorage.getItem(GROUP_KEY); } catch (x) {}
+            var g = null, n = null; try { g = sessionStorage.getItem(GROUP_KEY); n = sessionStorage.getItem(NOW_KEY); } catch (x) {}
             if (!g || !S.list.length) return backTo('group');
-            groupSel.value = g; candSel.value = ''; stationSel.value = ''; S.cand = null;
-            fetchMarks(); backTo('candidate');
+            groupSel.value = g; candSel.value = ''; stationSel.value = ''; S.cand = null; S.allCands = false;
+            var back = restoreStation(n);
+            fillCandidates(); fetchMarks(); backTo(back ? 'candidate' : 'station');
         }, 0);
     });
 
@@ -444,11 +476,11 @@
     try {
         gate(true);
         row.style.display = 'none';
-        var saved = null; try { saved = sessionStorage.getItem(GROUP_KEY); } catch (x) {}
+        var saved = null, at = null; try { saved = sessionStorage.getItem(GROUP_KEY); at = sessionStorage.getItem(NOW_KEY); } catch (x) {}
         if (saved && groupOptions().some(function (g) { return g.id === saved; })) {
             groupSel.value = saved; S.loading = true;
-            stamp('group', 'replace'); stamp('candidate', 'push');   // Back from here goes to the group choice
-            setStep('candidate', true);
+            stamp('group', 'replace'); stamp('station', 'push');   // Back walks to the station, then the group choice
+            if (restoreStation(at)) { stamp('candidate', 'push'); setStep('candidate', true); } else { setStep('station', true); }
             groupSel.dispatchEvent(new Event('change', { bubbles: true }));   // the form's own handler fetches the candidates
         } else {
             stamp('group', 'replace');

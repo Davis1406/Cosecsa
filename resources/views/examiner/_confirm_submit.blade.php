@@ -38,11 +38,11 @@
             '<div class="cs-alert-backdrop"></div><div class="cs-alert-dialog"><div class="cs-alert-body">' +
               '<div class="cs-alert-icon cs-question"><i class="fas fa-question-circle"></i></div>' +
               '<h5 class="cs-alert-title">Check before you submit</h5>' +
-              '<p class="cs-alert-msg">You are submitting marks for the group, candidate and station below' + (kind ? ' (' + esc(kind.charAt(0).toUpperCase() + kind.slice(1)) + ' form)' : '') + '.<br>If anything is not correct, change it here.</p>' +
+              '<p class="cs-alert-msg">You are submitting marks for the group, station and candidate below' + (kind ? ' (' + esc(kind.charAt(0).toUpperCase() + kind.slice(1)) + ' form)' : '') + '.<br>If anything is not correct, change it here.</p>' +
               '<div class="cs-confirm-fields">' +
                 (g ? '<label>Group</label><select class="form-control" data-f="group">' + optionsOf(g, g.value) + '</select>' : '') +
-                (c ? '<label>Candidate</label><select class="form-control" data-f="cand">' + optionsOf(c, c.value) + '</select>' : '') +
                 (st ? '<label>Station</label><select class="form-control" data-f="station">' + optionsOf(st, st.value) + '</select>' : '') +
+                (c ? '<label>Candidate</label><select class="form-control" data-f="cand">' + optionsOf(c, c.value) + '</select>' : '') +
               '</div><div class="cs-confirm-note" data-f="note"></div>' +
             '</div><div class="cs-alert-footer"><button type="button" class="cs-alert-btn cs-alert-btn-cancel">Go back</button>' +
             '<button type="button" class="cs-alert-btn cs-alert-btn-ok">Yes, submit the marks</button></div></div>';
@@ -86,7 +86,9 @@
                 .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
                 .then(function (res) {
                     if (!res.ok || !Array.isArray(res.d)) throw new Error((res.d && res.d.message) || 'Could not load the candidates.');
-                    $c.innerHTML = '<option value="">Choose the candidate…</option>' + res.d.map(function (x) {
+                    var no = $s ? parseInt($s.value, 10) : 0;
+                    var here = res.d.filter(function (x) { return !no || !Array.isArray(x.stations) || x.stations.indexOf(no) !== -1; });
+                    $c.innerHTML = '<option value="">Choose the candidate…</option>' + (here.length ? here : res.d).map(function (x) {
                         return '<option value="' + esc(x.candidates_id) + '">' + esc(x.candidate_id || x.name || ('#' + x.candidates_id)) + '</option>';
                     }).join('');
                     note.textContent = res.d.length ? 'Now choose the candidate you are marking.' : 'There are no candidates in this group.';
