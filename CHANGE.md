@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed (2026-11-30) — Examiner list for staff who only view
+- On **Examinations → Examiners**, staff without examiner manage rights can be shown only the examiners who have been sent their login, with a note saying so. Switched on by the API setting; admins and managers keep the full list. Needs the matching API change.
+
 ### Added (2026-11-30) — FCS Reports: the MCS settings, Excel results and exam report
 - **Examinations → FCS Reports** (also **Settings & reports** on each FCS results page): every candidate station by station with total, %, grade and Pass/Fail.
 - Settings as for MCS: pass mark (60% until changed), mark absent, candidate stations, group stations, clear marks (counted first, a copy kept).

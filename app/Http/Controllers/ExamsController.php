@@ -33,7 +33,10 @@ class ExamsController extends Controller
 
     public function list(Request $request)
     {
-        $response = $this->api->get('examiners', $request->only(['year_id']));
+        // Staff who only view are shown the examiners who have been sent their login (while Exams has that switched on).
+        // Decided from their permission here, never from anything in the address.
+        $viewer = ! Auth::user()?->hasPermission('examiners.manage');
+        $response = $this->api->get('examiners', $request->only(['year_id']) + ($viewer ? ['viewer' => 1] : []));
         $d = $response->object();
 
         return view('admin.exams.examiners', [
@@ -49,6 +52,7 @@ class ExamsController extends Controller
             'currentYear'        => date('Y'),
             'lastYear'           => $d->selected_exam_year ?? date('Y') - 1,
             'header_title'       => 'Examiners',
+            'viewerList'         => $d->viewer_list ?? null,
         ]);
 
     }

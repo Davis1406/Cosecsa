@@ -50,6 +50,15 @@
 
     <div class="col-md-12">@include('_message')</div>
 
+    @if(!empty($viewerList))
+    <div class="col-md-12">
+        <div class="alert alert-info py-2 mb-2">
+            <i class="fas fa-info-circle mr-1"></i>
+            This list shows only the examiners who have been sent their login ({{ implode(', ', (array) $viewerList->emails) }}).
+        </div>
+    </div>
+    @endif
+
     <section class="content">
         <div class="container-wrapper">
             <div class="row">
