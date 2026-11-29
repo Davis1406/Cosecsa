@@ -18,8 +18,9 @@
                     <div class="col-12">
                         <div class="card">
                             <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem;">
-                                <h3 class="card-title mb-0">GS Results — {{ $selectedYearName }}</h3>
+                                <h3 class="card-title mb-0 mr-auto">GS Results — {{ $selectedYearName }}</h3>
                                 @if (empty($simulation))
+                                <a class="btn btn-sm btn-success" href="{{ url('admin/exams/fcs_report/gs') }}?year_id={{ $selectedYearId }}"><i class="fas fa-file-excel mr-1"></i> Settings &amp; reports</a>
                                 <form method="GET" action="{{ url('admin/exams/gs_results') }}" class="d-flex align-items-center flex-shrink-0" style="gap:.4rem;">
                                     <select name="year_id" class="form-control form-control-sm flex-shrink-0" style="width:110px;">
                                         @foreach($allYears as $yr)

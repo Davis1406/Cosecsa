@@ -572,6 +572,13 @@ Route::get('admin/exams/edit_examiner/{id}', [ExamsController::class,'edit']);
 Route::post('admin/exams/edit_examiner/{id}', [ExamsController::class,'update'])->name('examiner.update');
 // Exam groups (candidates + examiners) and stations of each exam type
 Route::get('admin/exams/gs_rotation', [\App\Http\Controllers\ExamSetupController::class, 'rotation']);
+// FCS results with the MCS settings, the Excel results sheet and the printable exam report
+Route::prefix('admin/exams/fcs_report')->controller(\App\Http\Controllers\FcsReportController::class)->group(function () {
+    Route::get('{exam}', 'index')->where('exam', '[a-z_]+');
+    Route::get('{exam}/excel', 'excel')->where('exam', '[a-z_]+');
+    Route::get('{exam}/print', 'printable')->where('exam', '[a-z_]+');
+    Route::post('{exam}/{action}', 'update')->where(['exam' => '[a-z_]+', 'action' => '[a-z-]+']);
+});
 // Exam Simulation: the real marking forms and results screens over separate simulation marks
 Route::prefix('admin/exams/simulation')->controller(\App\Http\Controllers\ExamSimulationController::class)->name('admin.exams.simulation.')->group(function () {
     Route::get('/', 'simIndex')->name('index');

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added (2026-11-30) — FCS Reports: the MCS settings, Excel results and exam report
+- **Examinations → FCS Reports** (also **Settings & reports** on each FCS results page): every candidate station by station with total, %, grade and Pass/Fail.
+- Settings as for MCS: pass mark (60% until changed), mark absent, candidate stations, group stations, clear marks (counted first, a copy kept).
+- **Excel results** in the exams officer's layout (each examiner's marks by case and question, formulas) and a printable **Exam report** (outcome, score spread, stations, groups, examiner marking profile, ranking). Needs the matching API change.
+
 ### Changed (2026-11-29) — General Surgery: Stations 1–4 morning and afternoon; Viva on/off
 - The GS marking form offers **Stations 1–4** in both sessions (the examiner's own station first). Choosing an afternoon candidate files the mark as **Station 5–8**, so results keep eight stations. The server files it correctly even from a page saved before this change. Offline pages are downloaded again.
 - Exams Settings has a **Viva form** switch for each FCS exam; off, examiners are offered Clinical only. Needs the matching API change.
