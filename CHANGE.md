@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed (2026-11-29) — Offline marking downloads far less
+- Saving a mark no longer downloads everything again: only that mark's View / Resubmit pages and the results page.
+- A full preparation runs when the dashboard is opened (or **Prepare now**), on the first page after the examiner's exam is started or on opening another exam's form, and otherwise at most every **30 minutes** (it was 2).
+- It holds the examiner's **own exam** (their place on an exam's examiner list, else their specialty), forms they have opened, MCS when started and other started exams they have marked, with those marks' pages. TEST group lists only while an exam is not started.
+
 ### Changed (2026-11-29) — Exams Settings: each exam lists its own examiners
 - For the exam chosen, a group's **Examiners** number, hover list and **Manage** window show that exam's examiners only (those saved as its examiners with a placement; anyone not saved, by recorded specialty); the others in the group are not added in. In **Manage** they can be unfolded and removed. MCS lists all. **Deploy cosecsa-api first.**
 

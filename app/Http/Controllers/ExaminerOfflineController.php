@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\ExaminerExams;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -49,31 +51,59 @@ class ExaminerOfflineController extends Controller
         ]));
     }
 
-    public function manifest(): JsonResponse
+    /**
+     * What this examiner's device should hold: their own exam (and any they have opened, `?exams=`), other started
+     * exams they may mark (MCS, which every specialty examines, and those they already have marks in) and the View /
+     * Resubmit pages of their marks in those exams. `watch` lists the exams whose start should refresh the device.
+     */
+    public function manifest(Request $request): JsonResponse
     {
+        $examinerId = (int) DB::table('examiners')->where('user_id', Auth::id())->value('id');
+        $visited = array_values(array_intersect(explode(',', (string) $request->query('exams', '')), array_keys(ExaminerExams::EXAMS)));
+        $started = ExaminerExams::started();
+        $own = $examinerId ? ExaminerExams::own($examinerId) : [];
+        // no known specialty: whatever is current
+        $mine = $own ?: ExaminerExams::current();
+        $others = array_filter($started, fn ($exam) => $exam === 'mcs' || $this->hasMarks($examinerId, $exam));
+        $exams = array_values(array_unique(array_merge($mine, $visited, $others)));
+
         return $this->noStore(response()->json([
             'user_id'      => Auth::id(),
             'generated_at' => now()->toIso8601String(),
-            'pages'        => $this->pageUrls(),
-            'data'         => $this->candidateUrls(),
+            'exams'        => $exams,
+            'started'      => $started,
+            'watch'        => array_values(array_unique(array_merge($mine, $visited, ['mcs']))),
+            'pages'        => $this->pageUrls($exams),
+            'data'         => $this->candidateUrls($exams, $started),
         ]));
     }
 
-    /** Every examiner page that is needed to mark a candidate. */
-    private function pageUrls(): array
+    /** The pages needed to mark and correct marks in these exams. */
+    private function pageUrls(array $exams): array
     {
-        $paths = ['examiner/dashboard', 'examiner/examiner_form', 'examiner/general_surgery', 'examiner/results'];
+        $paths = ['examiner/dashboard', 'examiner/results'];
 
-        foreach (array_keys(self::FCS_PROGRAMMES) as $type) {
-            $paths[] = "examiner/{$type}";
-            $paths[] = "examiner/{$type}/clinical";
-            $paths[] = "examiner/{$type}/viva";
+        foreach ($exams as $exam) {
+            $page = ExaminerExams::EXAMS[$exam][1];
+            $paths[] = $page;
+            if (isset(self::FCS_PROGRAMMES[$exam])) {
+                $paths[] = "{$page}/clinical";
+                $paths[] = "{$page}/viva";
+            }
         }
 
         $paths[] = 'examiner/profile_settings';
-        $paths = array_merge($paths, $this->profilePaths(), $this->resultPaths());
+        $paths = array_merge($paths, $this->profilePaths(), $this->resultPaths($exams));
 
         return array_values(array_unique(array_map(fn ($path) => url($path), $paths)));
+    }
+
+    private function hasMarks(int $examinerId, string $exam): bool
+    {
+        $yearId = User::getCurrentYearId();
+
+        return collect($this->withSandbox(["{$exam}_results"]))->contains(fn ($table) => Schema::hasTable($table)
+            && DB::table($table)->where('examiner_id', $examinerId)->where('exam_year', $yearId)->exists());
     }
 
     /** Each results table followed by its sandbox twin (test_<table>) when that exists. */
@@ -100,7 +130,7 @@ class ExaminerOfflineController extends Controller
      * this year (including sandbox test_ marks), so a mark can be reviewed and
      * corrected without a connection.
      */
-    private function resultPaths(): array
+    private function resultPaths(array $exams): array
     {
         $examinerId = DB::table('examiners')->where('user_id', Auth::id())->value('id');
         $yearId = User::getCurrentYearId();
@@ -110,7 +140,7 @@ class ExaminerOfflineController extends Controller
 
         $paths = [];
 
-        foreach ($this->withSandbox(['mcs_results', 'gs_results']) as $table) {
+        foreach ($this->withSandbox(array_map(fn ($exam) => "{$exam}_results", array_values(array_intersect(['mcs', 'gs'], $exams)))) as $table) {
             if (! Schema::hasTable($table)) continue;
 
             $rows = DB::table($table)->where('examiner_id', $examinerId)->where('exam_year', $yearId)
@@ -121,7 +151,7 @@ class ExaminerOfflineController extends Controller
             }
         }
 
-        foreach ($this->withSandbox(self::FCS_RESULT_TABLES) as $table) {
+        foreach ($this->withSandbox(array_values(array_filter(self::FCS_RESULT_TABLES, fn ($table) => in_array(substr($table, 0, -strlen('_results')), $exams, true)))) as $table) {
             if (! Schema::hasTable($table)) continue;
 
             $rows = DB::table($table)->where('examiner_id', $examinerId)->where('exam_year', $yearId)
@@ -139,38 +169,49 @@ class ExaminerOfflineController extends Controller
     }
 
     /**
-     * The candidate lists the forms fetch after a group is picked: one URL per
-     * (group, programme) that has candidates in the current exam year.
+     * The candidate lists the forms fetch after a group is picked: one URL per group that has candidates of one of
+     * these exams in the current exam year. TEST- practice groups only while that exam is not started.
      */
-    private function candidateUrls(): array
+    private function candidateUrls(array $exams, array $started): array
     {
         $yearName = DB::table('years')->where('id', User::getCurrentYearId())->value('year_name');
         if (! $yearName) {
             return [];
         }
 
+        $programmes = self::FCS_PROGRAMMES + ['gs' => self::GS_PROGRAMME, 'mcs' => self::MCS_PROGRAMME];
+        $examByProgramme = array_flip(array_intersect_key($programmes, array_flip($exams)));
+        $names = DB::table('examiners_groups')->pluck('group_name', 'id');
+
         $pairs = DB::table('candidates')
             ->whereNotNull('group_id')
+            ->whereIn('programme_id', array_keys($examByProgramme))
             ->where('exam_year', $yearName)
             ->select('group_id', 'programme_id')
             ->distinct()
             ->orderBy('group_id')
             ->get();
 
-        $typeByProgramme = array_flip(self::FCS_PROGRAMMES);
+        // General Surgery candidates also sit in an afternoon group
+        if (isset($examByProgramme[self::GS_PROGRAMME]) && Schema::hasColumn('candidates', 'afternoon_group_id')) {
+            $pairs = $pairs->merge(DB::table('candidates')->whereNotNull('afternoon_group_id')->where('programme_id', self::GS_PROGRAMME)
+                ->where('exam_year', $yearName)->selectRaw('afternoon_group_id as group_id, programme_id')->distinct()->get());
+        }
+
         $urls = [];
 
         foreach ($pairs as $pair) {
             $group = (int) $pair->group_id;
-            $programme = (int) $pair->programme_id;
-
-            if ($programme === self::MCS_PROGRAMME) {
-                $urls[] = url("get-mcs-candidates/{$group}");
-            } elseif ($programme === self::GS_PROGRAMME) {
-                $urls[] = url("get-gs-candidates/{$group}");
-            } elseif (isset($typeByProgramme[$programme])) {
-                $urls[] = url("get-exam-candidates/{$typeByProgramme[$programme]}/{$group}");
+            $exam = $examByProgramme[(int) $pair->programme_id];
+            $name = (string) ($names[$group] ?? '');
+            if (strncasecmp($name, 'TEST-', 5) === 0 && (in_array($exam, $started, true) || (isset(self::FCS_PROGRAMMES[$exam]) && strcasecmp($name, 'TEST-PART1') === 0))) {
+                continue;
             }
+            $urls[] = url(match ($exam) {
+                'mcs' => "get-mcs-candidates/{$group}",
+                'gs' => "get-gs-candidates/{$group}",
+                default => "get-exam-candidates/{$exam}/{$group}",
+            });
         }
 
         return array_values(array_unique($urls));

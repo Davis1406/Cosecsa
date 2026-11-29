@@ -5,7 +5,9 @@
  *
  *   1. registers /examiner-sw.js so the marking pages and candidate lists
  *      stay available without a connection;
- *   2. "prepares" the device by fetching those pages/lists while online;
+ *   2. "prepares" the device by fetching those pages/lists while online: when the dashboard is opened (or "Prepare
+ *      now" pressed), on the first page after the examiner's exam is started or on opening another exam's form,
+ *      and otherwise at most every 30 minutes. After a saved mark only that mark's pages are fetched again;
  *   3. takes over submit on forms marked data-offline-submit: online it posts
  *      the mark as JSON, offline (or if the request cannot reach the server)
  *      it queues the mark in IndexedDB. Forms that edit an existing mark add
@@ -39,9 +41,12 @@
   var STORE = 'queue';
   var SYNC_INTERVAL_MS = 30000;
   var STATUS_SHOW_MS = 3000;    // how long the status label stays after a page opens / the connection changes
-  var WARM_MAX_AGE_MS = 2 * 60 * 1000;
+  var WARM_MAX_AGE_MS = 30 * 60 * 1000;
+  var WARM_RETRY_MS = 2 * 60 * 1000;   // sooner when some files could not be downloaded
   var WARM_CONCURRENCY = 3;
-  var WARM_KEY = 'examiner-offline-warm-v6'; // bump to make every device re-download the offline pages
+  var WARM_KEY = 'examiner-offline-warm-v7'; // bump to make every device re-download the offline pages
+  var VISITED_KEY = 'examiner-offline-exams';      // exams whose forms were opened on this device
+  var SAVED_KEY = 'examiner-offline-saved-marks';  // pages of marks just saved, still to be downloaded
   var FLASH_KEY = 'examiner-offline-flash';
   // No floating status label on the pages where a result is recorded or looked at: the marking forms
   // (MCS, General Surgery, FCS Clinical / Viva) and the View / Resubmit pages of one specific result.
@@ -285,6 +290,7 @@
 
     submitNow(item, fieldValue(form, '_token')).then(function (result) {
       if (result.outcome === 'success') {
+        rememberSaved(item);
         finishAndReset(form, 'success', result.message || 'Evaluation submitted successfully.', true, item.redirect);
       } else if (result.outcome === 'duplicate' || result.outcome === 'invalid') {
         toast('error', result.message);
@@ -352,8 +358,8 @@
                 return fetchToken().then(function (fresh) { token = fresh; return send(item, token); });
               }).then(function (result) {
                 switch (result.outcome) {
-                  case 'success': summary.synced++; return queueDelete(item.id);
-                  case 'duplicate': summary.duplicates++; return queueDelete(item.id);
+                  case 'success': summary.synced++; rememberSaved(item); return queueDelete(item.id);
+                  case 'duplicate': summary.duplicates++; rememberSaved(item); return queueDelete(item.id);
                   case 'invalid':
                     summary.failed++;
                     item.status = 'failed';
@@ -377,8 +383,8 @@
         refreshStatus();
         if (result.synced || result.duplicates) {
           toast('success', plural(result.synced + result.duplicates, 'mark', 'marks') + ' synced.');
-          // New or changed results need their View / Resubmit pages saved again.
-          prepareOffline(true);
+          // New or changed results need their View / Resubmit pages saved again (only those).
+          refreshSaved();
           // The results page lists what the server holds: reload it to include what just synced.
           if (document.getElementById('examiner-offline-pending')) setTimeout(function () { window.location.reload(); }, 1200);
         }
@@ -427,12 +433,94 @@
     });
   }
 
+  /** A list kept on the device for this examiner. */
+  function readList(key) {
+    try {
+      var saved = JSON.parse(localStorage.getItem(key) || 'null');
+      return saved && saved.userId === cfg.userId ? saved.list : [];
+    } catch (e) { return []; }
+  }
+  function writeList(key, list) {
+    try { localStorage.setItem(key, JSON.stringify({ userId: cfg.userId, list: list })); } catch (e) { /* ignore */ }
+  }
+
+  var FORM_PAGE = /\/examiner\/(examiner_form|general_surgery|cardiothoracic|urology|paediatric_orthopaedics|paediatric|orthopaedic|ent|plastic_surgery|neurosurgery)(?:\/(?:clinical|viva))?\/?$/;
+
+  /** The exam whose marking form this page is, if it is one. */
+  function pageExam() {
+    var found = FORM_PAGE.exec(window.location.pathname);
+    if (!found) return null;
+    return found[1] === 'examiner_form' ? 'mcs' : (found[1] === 'general_surgery' ? 'gs' : found[1]);
+  }
+
+  function rememberExam() {
+    var exam = pageExam();
+    var list = readList(VISITED_KEY);
+    if (exam && list.indexOf(exam) === -1) writeList(VISITED_KEY, list.concat(exam));
+  }
+
+  /** The View / Resubmit pages of one mark, and the results page that links to them. */
+  function markPages(item) {
+    var path = new URL(item.url, window.location.href).pathname;
+    var info = {};
+    item.fields.forEach(function (pair) { info[pair[0]] = pair[1]; });
+    var fcsEdit = /\/examiner\/fcs-resubmit\/(\d+)/.exec(path);
+    var edit = /\/examiner\/resubmit\/(\d+)\/(\d+)/.exec(path);
+    var candidate = (edit && edit[1]) || (fcsEdit && fcsEdit[1]) || info.candidate_id;
+    var station = (edit && edit[2]) || info.station_id;
+    var format = info.form_type || info.exam_format;
+    var base = cfg.scope;
+    var pages = [base + 'results'];
+    if (!candidate) return pages;
+    if (fcsEdit || info.exam_type) {
+      pages.push(base + 'fcs-resubmit/' + candidate, base + 'view_fcs_results/' + candidate);
+      if (format === 'clinical' || format === 'viva') pages.push(base + 'fcs-resubmit/' + candidate + '/' + format);
+    } else if (station) {
+      pages.push(base + 'resubmit/' + candidate + '/' + station, base + 'view_results/' + candidate + '/' + station);
+    }
+    return pages;
+  }
+
+  function rememberSaved(item) {
+    var list = readList(SAVED_KEY);
+    markPages(item).forEach(function (page) { if (list.indexOf(page) === -1) list.push(page); });
+    writeList(SAVED_KEY, list);
+  }
+
+  /** Download the pages of the marks saved since the last time; what fails is tried again on the next page. */
+  function refreshSaved() {
+    if (!('serviceWorker' in navigator) || !navigator.onLine || !readList(SAVED_KEY).length) return Promise.resolve();
+
+    return waitForController(5000).then(function (controlled) {
+      if (!controlled) return;
+      return readList(SAVED_KEY).reduce(function (chain, page) {
+        return chain.then(function () {
+          return fetch(page, { credentials: 'same-origin' }).then(function (response) {
+            if (response.ok && !response.redirected) writeList(SAVED_KEY, readList(SAVED_KEY).filter(function (p) { return p !== page; }));
+          }, function () { /* offline again */ });
+        });
+      }, Promise.resolve());
+    });
+  }
+
+  /** Whether the device should be prepared again now. */
+  function needsPreparing(last) {
+    if (!last || last.userId !== cfg.userId) return true;
+    // an exam that matters to this examiner has been started since
+    var started = (cfg.started || []).some(function (exam) {
+      return (last.started || []).indexOf(exam) === -1 && (last.watch || []).indexOf(exam) !== -1;
+    });
+    // or they are on the form of an exam the device does not hold yet
+    var exam = pageExam();
+    if (started || (exam && (last.exams || []).indexOf(exam) === -1)) return true;
+    return Date.now() - last.at >= (last.missed ? WARM_RETRY_MS : WARM_MAX_AGE_MS);
+  }
+
   /** Download the marking pages and candidate lists so they work offline. */
   function prepareOffline(force) {
     if (!('serviceWorker' in navigator) || !navigator.onLine || state.warming) return Promise.resolve();
 
-    var last = readWarm();
-    if (!force && last && last.userId === cfg.userId && Date.now() - last.at < WARM_MAX_AGE_MS) return Promise.resolve();
+    if (!force && !needsPreparing(readWarm())) return Promise.resolve();
 
     state.warming = true;
     state.warmError = null;
@@ -440,7 +528,9 @@
 
     return waitForController(5000).then(function (controlled) {
       if (!controlled) throw new Error('The offline helper is not active yet. Reload the page and try again.');
-      return fetch(cfg.manifestUrl, { credentials: 'same-origin', cache: 'no-store', redirect: 'manual', headers: { Accept: 'application/json' } });
+      var visited = readList(VISITED_KEY);
+      var listUrl = cfg.manifestUrl + (visited.length ? '?exams=' + encodeURIComponent(visited.join(',')) : '');
+      return fetch(listUrl, { credentials: 'same-origin', cache: 'no-store', redirect: 'manual', headers: { Accept: 'application/json' } });
     }).then(function (response) {
       if (response.type === 'opaqueredirect' || !response.ok) throw new Error('Could not read the list of pages to download.');
       return response.json();
@@ -462,8 +552,9 @@
       var workers = [];
       for (var i = 0; i < WARM_CONCURRENCY; i++) workers.push(worker());
       return Promise.all(workers).then(function () {
-        writeWarm({ userId: cfg.userId, at: Date.now(), total: urls.length, ok: okCount, waiting: waitingCount });
         var missed = urls.length - okCount - waitingCount;
+        writeWarm({ userId: cfg.userId, at: Date.now(), total: urls.length, ok: okCount, waiting: waitingCount, missed: missed,
+          exams: manifest.exams || [], watch: manifest.watch || [], started: manifest.started || [] });
         if (missed > 0) state.warmError = 'Some pages could not be downloaded (' + (okCount + waitingCount) + ' of ' + urls.length + ').';
       });
     }).catch(function (error) {
@@ -516,7 +607,11 @@
       var worker = function () {
         if (!queue.length) return Promise.resolve();
         var url = queue.shift();
-        return fetch(url, { credentials: 'same-origin' }).then(function (response) {
+        // already on the device: a mark saved or edited here is downloaded again on its own (refreshSaved)
+        return (window.caches ? caches.match(url) : Promise.resolve(null)).then(function (held) {
+          return held ? null : fetch(url, { credentials: 'same-origin' });
+        }).then(function (response) {
+          if (!response) return;
           // The FCS "resubmit" page links to its Clinical / Viva forms: keep those too.
           if (!response.ok || response.redirected || !FCS_SELECTION.test(new URL(url).pathname)) return;
           return response.text().then(function (html) {
@@ -1726,11 +1821,15 @@
       if (navigator.onLine && lastItems.some(function (i) { return i.status === 'pending'; }) && !state.auth) syncQueue();
     }, SYNC_INTERVAL_MS);
 
+    rememberExam();
+
     refreshStatus().then(function () {
       revealStatus();   // the page was just opened
       return registerWorker();
     }).then(function () {
       return syncQueue();
+    }).then(function () {
+      return refreshSaved();
     }).then(function () {
       // Opening the dashboard online always re-saves every page, so what is
       // available offline matches the server (results, totals, new entries).

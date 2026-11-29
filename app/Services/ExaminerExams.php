@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -55,6 +56,38 @@ class ExaminerExams
         $keys = array_values(array_filter((array) $keys, fn ($k) => is_string($k) && isset(self::EXAMS[$k])));
 
         return $keys ?: ['mcs'];
+    }
+
+    /** The exams the officer has started this year (one query: every examiner page carries this list). */
+    public static function started(): array
+    {
+        $yearId = User::getCurrentYearId();
+        if (! $yearId || ! Schema::hasTable('app_settings')) {
+            return [];
+        }
+
+        return DB::table('app_settings')->where('key', 'like', "exam_control.%.$yearId")->get(['key', 'value'])
+            ->filter(fn ($r) => ! empty(json_decode((string) $r->value, true)['open']))
+            ->map(fn ($r) => explode('.', $r->key)[1] ?? '')->filter(fn ($k) => isset(self::EXAMS[$k]))->sort()->values()->all();
+    }
+
+    /**
+     * The exams that are an examiner's own: those whose saved examiner list (app_settings exam_pool.<exam>.<year id>)
+     * names them, otherwise the one of their recorded specialty.
+     */
+    public static function own(int $examinerId): array
+    {
+        $yearId = User::getCurrentYearId();
+        $lists = $yearId && Schema::hasTable('app_settings')
+            ? DB::table('app_settings')->where('key', 'like', "exam_pool.%.$yearId")->get(['key', 'value']) : collect();
+        $saved = $lists->filter(fn ($r) => collect(json_decode((string) $r->value, true))->contains('id', $examinerId))
+            ->map(fn ($r) => explode('.', $r->key)[1] ?? '')->filter(fn ($k) => isset(self::EXAMS[$k]))->values()->all();
+        if ($saved) {
+            return $saved;
+        }
+        $key = Schema::hasColumn('examiners', 'specialty') ? self::keyFor(DB::table('examiners')->where('id', $examinerId)->value('specialty')) : null;
+
+        return $key ? [$key] : [];
     }
 
     /** Every exam key, the one to select first: then the examiner's own, the current ones and the rest. */

@@ -504,29 +504,75 @@ class ExaminerOfflineTest extends TestCase
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
     }
 
-    public function test_manifest_lists_marking_pages_and_only_the_candidate_lists_that_exist(): void
+    /** @return array{0: array<int, string>, 1: array<int, string>, 2: array<string, mixed>} pages, candidate lists, the reply */
+    private function manifest(string $query = ''): array
     {
-        $manifest = $this->getJson('examiner/offline/manifest')->assertOk()->json();
-
-        $this->assertSame(1, $manifest['user_id']);
-
+        $manifest = $this->getJson('examiner/offline/manifest' . $query)->assertOk()->json();
         $pages = array_map(fn ($u) => parse_url($u, PHP_URL_PATH), $manifest['pages']);
-        foreach (['/examiner/dashboard', '/examiner/examiner_form', '/examiner/general_surgery',
-                  '/examiner/results', '/examiner/cardiothoracic', '/examiner/cardiothoracic/clinical', '/examiner/paediatric_orthopaedics/viva'] as $path) {
-            $this->assertContains($path, $pages);
-        }
-        // 4 fixed pages + profile (2) + 8 specialties x (selection, clinical, viva)
-        $this->assertCount(30, $pages);
-
         $data = array_map(fn ($u) => parse_url($u, PHP_URL_PATH), $manifest['data']);
         sort($data);
-        $this->assertSame([
-            '/get-exam-candidates/cardiothoracic/3',
-            '/get-exam-candidates/urology/3',
-            '/get-gs-candidates/17',   // the sandbox candidate's group
-            '/get-gs-candidates/3',
-            '/get-mcs-candidates/4',
-        ], $data);
+
+        return [$pages, $data, $manifest];
+    }
+
+    private function lock(string ...$exams): void
+    {
+        foreach ($exams as $exam) {
+            DB::table('app_settings')->where('key', "exam_control.$exam.2")->delete();
+        }
+    }
+
+    public function test_manifest_holds_the_examiners_own_exam_and_the_started_ones_they_may_mark(): void
+    {
+        DB::table('examiners')->where('id', $this->examinerId)->update(['specialty' => 'FCS Cardiothoracic Surgery']);
+        [$pages, $data, $manifest] = $this->manifest();
+
+        $this->assertSame(1, $manifest['user_id']);
+        // their own, and MCS because it is started (every specialty examines it); General Surgery and Urology are started but not theirs
+        $this->assertSame(['cardiothoracic', 'mcs'], $manifest['exams']);
+        $this->assertSame(['cardiothoracic', 'gs', 'mcs', 'urology'], $manifest['started']);
+        $this->assertSame(['cardiothoracic', 'mcs'], $manifest['watch']);
+        $this->assertEqualsCanonicalizing(['/examiner/dashboard', '/examiner/results', '/examiner/profile_settings', '/examiner/edit_info/5',
+            '/examiner/cardiothoracic', '/examiner/cardiothoracic/clinical', '/examiner/cardiothoracic/viva', '/examiner/examiner_form'], $pages);
+        $this->assertSame(['/get-exam-candidates/cardiothoracic/3', '/get-mcs-candidates/4'], $data);
+    }
+
+    public function test_manifest_adds_an_exam_whose_form_was_opened_and_one_already_marked_while_started(): void
+    {
+        DB::table('examiners')->where('id', $this->examinerId)->update(['specialty' => 'FCS Cardiothoracic Surgery']);
+        $this->lock('mcs');
+
+        [$pages, $data] = $this->manifest('?exams=urology,nonsense');
+        $this->assertContains('/examiner/urology/clinical', $pages);
+        $this->assertNotContains('/examiner/general_surgery', $pages);
+        $this->assertSame(['/get-exam-candidates/cardiothoracic/3', '/get-exam-candidates/urology/3'], $data);
+
+        $this->postJson('examiner/general_surgery', $this->flatPayload(['candidate_id' => 11, 'overall' => 'pass']))->assertStatus(201);
+        [$pages, $data, $manifest] = $this->manifest();
+        $this->assertContains('gs', $manifest['exams']);
+        $this->assertContains('/examiner/general_surgery', $pages);
+        $this->assertContains('/examiner/resubmit/11/1', $pages);
+        $this->assertContains('/get-gs-candidates/3', $data);
+        $this->assertNotContains('/get-gs-candidates/17', $data, 'practice lists are not needed once the exam is started');
+    }
+
+    public function test_manifest_keeps_the_practice_group_while_the_exam_is_not_started(): void
+    {
+        DB::table('examiners')->where('id', $this->examinerId)->update(['specialty' => 'General Surgery']);
+        $this->lock('mcs', 'gs');
+
+        [$pages, $data] = $this->manifest();
+        $this->assertContains('/examiner/general_surgery', $pages);
+        $this->assertSame(['/get-gs-candidates/17', '/get-gs-candidates/3'], $data);
+    }
+
+    public function test_a_saved_examiner_list_decides_the_own_exam_before_the_recorded_specialty(): void
+    {
+        DB::table('examiners')->where('id', $this->examinerId)->update(['specialty' => 'General Surgery']);
+        DB::table('app_settings')->insert(['key' => 'exam_pool.urology.2', 'value' => json_encode([['id' => $this->examinerId, 'role' => 'Examiner']])]);
+        $this->lock('mcs');
+
+        $this->assertSame(['urology'], $this->manifest()[2]['exams']);
     }
 
     public function test_manifest_has_no_candidate_urls_without_a_current_exam_year(): void
@@ -602,6 +648,7 @@ class ExaminerOfflineTest extends TestCase
         Schema::create('examiners', function ($t) {
             $t->increments('id');
             $t->integer('user_id');
+            $t->string('specialty')->nullable();
         });
         Schema::create('years', function ($t) {
             $t->increments('id');
