@@ -20,7 +20,7 @@ class ExamSetupController extends Controller
             return redirect('admin/exams/examiners')->with('error', $response->json('message') ?? 'Could not load the exam set-up.');
         }
 
-        $control = $this->api->get('exam-setup/exam-control');
+        $control = $this->api->get('exam-setup/exam-control', ['all' => 1]);
 
         return view('admin.exams.setup', $response->json() + ['header_title' => 'Exams Settings', 'exam_control' => $control->successful() ? $control->json() : null]);
     }
@@ -32,7 +32,7 @@ class ExamSetupController extends Controller
 
     public function currentExamUpdate(Request $request)
     {
-        return $this->reply($this->api->post('exam-setup/current-exam', ['exam_type' => $request->input('exam_type')]));
+        return $this->reply($this->api->post('exam-setup/current-exam', ['exam_types' => (array) $request->input('exam_types', [])]));
     }
 
     // The page examiners open after they log in (dashboard, Examiner Training or profile settings).
@@ -44,12 +44,12 @@ class ExamSetupController extends Controller
     // Start the exam / lock it again / set the start time shown to examiners.
     public function examControl(Request $request)
     {
-        return $this->reply($this->api->get('exam-setup/exam-control', array_filter(['exam_type' => $request->input('exam_type')])));
+        return $this->reply($this->api->get('exam-setup/exam-control', array_filter(['exam_type' => $request->input('exam_type'), 'all' => $request->input('all')])));
     }
 
     public function examControlUpdate(Request $request)
     {
-        return $this->reply($this->api->post('exam-setup/exam-control', array_filter($request->only('exam_type', 'action', 'scheduled_for'), fn ($v) => $v !== null)));
+        return $this->reply($this->api->post('exam-setup/exam-control', array_filter($request->only('exam_type', 'exam_types', 'action', 'scheduled_for'), fn ($v) => $v !== null)));
     }
 
     public function group(Request $request, $id)

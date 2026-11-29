@@ -59,32 +59,24 @@
                             <!-- Offline readiness (filled in by dist/js/examiner-offline.js) -->
                             <div id="examiner-offline-status"></div>
 
-                            <!-- Exam Type Selection Dropdown: the current exam (set under Exams Settings in the admin; MCS for now) is already selected -->
-                            @php
-                                $examOptions = [
-                                    'mcs' => 'MCS', 'gs' => 'FCS General Surgery', 'cardiothoracic' => 'FCS Cardiothoracic', 'urology' => 'FCS Urology',
-                                    'paediatric' => 'FCS Paediatric', 'orthopaedic' => 'FCS Orthopaedic', 'ent' => 'FCS ENT',
-                                    'plastic_surgery' => 'FCS Plastic Surgery', 'neurosurgery' => 'FCS Neurosurgery', 'paediatric_orthopaedics' => 'FCS Paediatric Orthopaedics',
-                                ];
-                            @endphp
+                            <!-- Exam Type Selection Dropdown: the examiner's own exam is first and selected (see App\Services\ExaminerExams) -->
+                            @php $first = $examChoices[0]; @endphp
                             <div class="form-group">
                                 <label for="exam_type" style="font-weight: bold;">Select Exam Type</label>
                                 <select id="exam_type" name="exam_type" class="form-control" style="border-color: #FEC503;">
-                                    <option value="">-- Select Exam Type --</option>
-                                    @foreach($examOptions as $key => $label)
-                                        <option value="{{ url($key === 'mcs' ? 'examiner/examiner_form' : ($key === 'gs' ? 'examiner/general_surgery' : 'examiner/'.$key)) }}" {{ ($currentExam['key'] ?? 'mcs') === $key ? 'selected' : '' }}>{{ $label }}</option>
+                                    @foreach($examChoices as $exam)
+                                        <option value="{{ $exam['url'] }}" data-open="{{ $exam['open'] ? 1 : 0 }}" data-label="{{ $exam['label'] }}"
+                                                data-starts="{{ !empty($exam['starts']) ? \Carbon\Carbon::parse($exam['starts'])->format('H:i') : '' }}"
+                                                {{ $loop->first ? 'selected' : '' }}>{{ $exam['label'] }}{{ $exam['mine'] ? ' (your exam)' : '' }}</option>
                                     @endforeach
                                 </select>
                             </div>
 
-                            @if(!empty($examState) && !$examState['open'])
-                                <div class="alert alert-warning" style="margin-top:12px;">
-                                    <i class="fas fa-hourglass-half mr-1"></i>
-                                    <strong>{{ $currentExam['label'] ?? 'Marking' }} has not opened yet.</strong> The exams officer starts it a few minutes before the exam
-                                    @if(!empty($examState['scheduled_for'])) (the exam starts at <strong>{{ \Carbon\Carbon::parse($examState['scheduled_for'])->format('H:i') }}</strong>)@endif.
-                                    If you choose it you will wait on a screen that opens the form by itself when it starts.
-                                </div>
-                            @endif
+                            <div class="alert alert-warning {{ $first['open'] ? 'd-none' : '' }}" id="examNotOpen" style="margin-top:12px;">
+                                <i class="fas fa-hourglass-half mr-1"></i>
+                                <strong><span id="examNotOpenName">{{ $first['label'] }}</span> has not opened yet.</strong> The exams officer starts it a few minutes before the exam<span id="examNotOpenAt">{{ !empty($first['starts']) ? ' (the exam starts at ' . \Carbon\Carbon::parse($first['starts'])->format('H:i') . ')' : '' }}</span>.
+                                If you choose it you will wait on a screen that opens the form by itself when it starts.
+                            </div>
 
                             <!-- Submit Button -->
                             <div class="text-center mt-4">
@@ -102,6 +94,13 @@
     </div>
 
     <script>
+        document.getElementById('exam_type').addEventListener('change', function () {
+            const exam = this.options[this.selectedIndex].dataset;
+            document.getElementById('examNotOpen').classList.toggle('d-none', exam.open === '1');
+            document.getElementById('examNotOpenName').textContent = exam.label;
+            document.getElementById('examNotOpenAt').textContent = exam.starts ? ' (the exam starts at ' + exam.starts + ')' : '';
+        });
+
         function proceedToNextPage() {
             const examType = document.getElementById('exam_type').value;
             if (examType) {

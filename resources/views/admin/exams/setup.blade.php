@@ -24,17 +24,22 @@
             <div id="esAlert"></div>
 
             <div class="card mb-3" style="border-left:4px solid #a02626;">
-                <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:.75rem;">
-                    <div>
-                        <strong><i class="fas fa-flag-checkered mr-1" style="color:#a02626;"></i> Current exam</strong>
-                        <div class="text-muted" style="font-size:.8rem;">Examiners land on their dashboard with this exam ready to mark.</div>
+                <div class="card-body py-3">
+                    <div class="d-flex flex-wrap align-items-center" style="gap:.75rem;">
+                        <div class="mr-auto">
+                            <strong><i class="fas fa-flag-checkered mr-1" style="color:#a02626;"></i> Current exams</strong>
+                            <div class="text-muted" style="font-size:.8rem;">Tick every exam running now. Each examiner sees their own exam first; if theirs is not ticked and a ticked one is started (such as MCS), that one comes first.</div>
+                        </div>
+                        <button class="btn btn-sm btn-cosecsa" id="btnSaveCurrentExam"><i class="fas fa-save mr-1"></i> Save</button>
                     </div>
-                    <select id="currentExam" class="form-control form-control-sm ml-auto" style="width:auto;min-width:260px;">
+                    <div class="es-picks mt-2" id="currentExams">
                         @foreach($types as $t)
-                            <option value="{{ $t['key'] }}" {{ ($current_exam ?? 'mcs') === $t['key'] ? 'selected' : '' }}>{{ $t['label'] }}</option>
+                            <div class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input es-current" id="cur_{{ $t['key'] }}" value="{{ $t['key'] }}" {{ in_array($t['key'], $current_exams ?? [$current_exam ?? 'mcs'], true) ? 'checked' : '' }}>
+                                <label class="custom-control-label" for="cur_{{ $t['key'] }}">{{ $t['label'] }}</label>
+                            </div>
                         @endforeach
-                    </select>
-                    <button class="btn btn-sm btn-cosecsa" id="btnSaveCurrentExam"><i class="fas fa-save mr-1"></i> Save</button>
+                    </div>
                 </div>
             </div>
 
@@ -67,29 +72,31 @@
                 </div>
             </div>
 
-            {{-- ───────── Start the exam (for the exam picked above): examiners cannot select it or save marks until it is started ───────── --}}
+            {{-- ───────── Start the exams: examiners cannot select an exam or save marks until it is started ───────── --}}
             <div class="card mb-3 d-none" id="ecCard" style="border-left:4px solid #f0ad4e;">
                 <div class="card-body py-3">
                     <div class="d-flex flex-wrap align-items-center" style="gap:.75rem;">
-                        <div>
+                        <div class="mr-auto">
                             <strong><i class="fas fa-play-circle mr-1" style="color:#a02626;"></i> Start the exam — <span id="ecTitle"></span></strong>
-                            <div id="ecStatus" style="font-size:.9rem;"></div>
+                            <div class="text-muted" style="font-size:.8rem;">Tick one or more exams, then start or lock them together.</div>
                         </div>
-                        <div class="ml-auto d-flex flex-wrap align-items-center" style="gap:.5rem;">
-                            <button class="btn btn-cosecsa" id="btnExamStart"><i class="fas fa-play mr-1"></i> Start the exam</button>
-                            <button class="btn btn-outline-secondary" id="btnExamLock"><i class="fas fa-lock mr-1"></i> Lock marking again</button>
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="ecAll">
+                            <label class="custom-control-label small" for="ecAll">Tick all</label>
                         </div>
                     </div>
-                    <div class="d-flex flex-wrap align-items-center mt-2" style="gap:.5rem;">
-                        <label class="mb-0 mr-1" style="font-size:.85rem;" for="ecWhen">Exam starts at</label>
+                    <div class="es-exams mt-2" id="ecList"></div>
+                    <div class="d-flex flex-wrap align-items-center mt-3" style="gap:.5rem;">
+                        <button class="btn btn-cosecsa" id="btnExamStart"><i class="fas fa-play mr-1"></i> <span>Start selected</span></button>
+                        <button class="btn btn-outline-secondary" id="btnExamLock"><i class="fas fa-lock mr-1"></i> <span>Lock selected</span></button>
+                        <label class="mb-0 ml-md-3 mr-1" style="font-size:.85rem;" for="ecWhen">Exam starts at</label>
                         <input type="datetime-local" id="ecWhen" class="form-control form-control-sm" style="width:auto;">
-                        <button class="btn btn-sm btn-outline-secondary" id="btnExamWhen">Save time</button>
-                        <span class="text-muted" id="ecCountdown" style="font-size:.85rem;"></span>
+                        <button class="btn btn-sm btn-outline-secondary" id="btnExamWhen">Save time for selected</button>
                     </div>
                     <div class="text-muted mt-2" style="font-size:.8rem;">
-                        Until the exam is started, examiners see a waiting screen and cannot select the exam or save marks (practice on the TEST groups stays open).
-                        Start it about <strong>5 minutes before</strong> the exam begins. If you lock it again, marks saved on a phone without a connection wait and are saved once the exam is started.
-                        Each exam is started on its own, and every exam starts locked.
+                        Until an exam is started, examiners see a waiting screen and cannot select it or save marks (practice on the TEST groups stays open).
+                        Start it about <strong>5 minutes before</strong> it begins. If you lock it again, marks saved on a phone without a connection wait and are saved once it is started.
+                        An empty start time clears the saved one.
                     </div>
                 </div>
             </div>
@@ -106,7 +113,11 @@
                     <div class="card">
                         <div class="card-header d-flex align-items-center">
                             <h3 class="card-title mb-0">Groups <small class="text-muted ml-1">candidates and examiners for {{ $year }}</small> <span class="badge badge-light border ml-1" id="groupsExamLabel"></span></h3>
-                            <div class="custom-control custom-switch ml-auto mr-3" title="Test groups (TEST-...) are sandboxes used to try the examiner forms">
+                            <div class="custom-control custom-switch ml-auto mr-3" title="Otherwise only the groups with candidates of this exam are listed">
+                                <input type="checkbox" class="custom-control-input" id="showAllGroups">
+                                <label class="custom-control-label small" for="showAllGroups">Show all groups</label>
+                            </div>
+                            <div class="custom-control custom-switch mr-3" title="Test groups (TEST-...) are sandboxes used to try the examiner forms">
                                 <input type="checkbox" class="custom-control-input" id="showTestGroups">
                                 <label class="custom-control-label small" for="showTestGroups">Show test groups <span class="text-muted" id="testGroupCount"></span></label>
                             </div>
@@ -120,6 +131,7 @@
                                 <tbody></tbody>
                             </table></div>
                         </div>
+                        <div class="card-footer text-muted d-none" id="groupsHidden" style="font-size:.8rem;"></div>
                     </div>
                 </div>
 
@@ -254,6 +266,29 @@
     .table.es-table th, .table.es-table td { vertical-align: middle; padding: .4rem 1rem; }
     .table.es-table thead th { border-top: 0; border-bottom-width: 1px; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
     .table.es-table td { font-size: .92rem; font-variant-numeric: tabular-nums; }
+    /* ticking exams */
+    .es-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .35rem .9rem; font-size: .9rem; }
+    .es-exams { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; }
+    .es-exam { display: flex; gap: .6rem; align-items: flex-start; margin: 0; padding: .45rem .65rem; border: 1px solid #dee2e6; border-radius: 8px; cursor: pointer; font-weight: 400; }
+    .es-exam input { margin-top: .3rem; accent-color: #a02626; }
+    .es-exam.picked { border-color: #a02626; box-shadow: 0 0 0 1px #a02626; }
+    .es-exam.open { background: rgba(40, 167, 69, .08); }
+    .es-exam-text { display: flex; flex-direction: column; }
+    .es-exam-name { font-weight: 600; font-size: .9rem; }
+    body.dark-mode .es-exam { border-color: #4a5568; }
+    body.dark-mode .es-exam.picked { border-color: #f48a8a; box-shadow: 0 0 0 1px #f48a8a; }
+    /* who is in a group */
+    .es-who { display: inline-block; min-width: 2.2rem; font-weight: 700; cursor: help; border-bottom: 1px dashed currentColor; }
+    body .popover.es-pop { width: 320px; max-width: 90vw; }
+    .es-pop .popover-body { max-height: 70vh; overflow: auto; padding: .4rem .75rem; }
+    .es-pop-row { display: flex; flex-direction: column; padding: .15rem 0; line-height: 1.25; }
+    .es-pop-row small { opacity: .75; }
+    .es-pop-row.mine span { font-weight: 700; color: #a02626; }
+    body.dark-mode .popover.es-pop { background: #2d3748; border-color: #4a5568; }
+    body.dark-mode .popover.es-pop .popover-header { background: #364154; border-color: #4a5568; color: #f1f5f9; }
+    body.dark-mode .popover.es-pop .popover-body { color: #e2e8f0; }
+    body.dark-mode .es-pop-row.mine span { color: #f48a8a; }
+    body.dark-mode .popover.es-pop.bs-popover-left > .arrow::after { border-left-color: #2d3748; }
     .es-table .es-name { font-weight: 700; font-size: 1rem; }
     .es-table .es-actions { text-align: right; white-space: nowrap; }
     .es-table .es-actions .btn + .btn { margin-left: .15rem; }
@@ -301,7 +336,7 @@ $(function () {
     function vivaName(n) { return 'Viva ' + String.fromCharCode(64 + Math.min(26, Math.max(1, n))) + ' (' + n + ')'; }
     function stationFormat() { return isFcsExam() ? ($('#stationFormat').val() || 'clinical') : ''; }
     function isFcsExam() { return ['mcs', 'gs'].indexOf(examType()) === -1; }   // the FCS specialties mark by cases (Clinical / Viva)
-    var manageId = null, manageData = null, groupEditId = null, stationEditId = null, showTest = false;
+    var manageId = null, manageData = null, groupEditId = null, stationEditId = null, showTest = false, showAll = false;
 
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
     function say(msg, ok) {
@@ -315,43 +350,61 @@ $(function () {
     }
     function fail(x) { say((x.responseJSON && x.responseJSON.message) || 'Something went wrong. Nothing was changed.', false); }
 
-    // ───── Start the exam (the exam picked at the top) ─────
-    var examControl = null;
+    // ───── Start the exams (one or several) ─────
+    var examControl = null, ecPicked = {}, ecTouched = false;
+    ecPicked[examType()] = true;   // the exam picked above, until the officer ticks others
     function fmtTime(t) { return t ? t.replace('T', ' ').slice(0, 16) : ''; }
+    function countdown(e) {
+        if (e.open || !e.scheduled_for) return '';
+        var mins = Math.round((new Date(e.scheduled_for.replace(' ', 'T')) - new Date()) / 60000);
+        return 'Starts ' + fmtTime(e.scheduled_for) + (mins > 0 ? ' (in ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min') + (mins <= 5 ? ', start it now' : '') + ')' : ' (time passed, start it)');
+    }
+    function picked() { return (examControl ? examControl.exams : []).filter(function (e) { return ecPicked[e.key]; }); }
     function renderExamControl() {
-        if (!examControl || !examControl.guarded) { $('#ecCard').addClass('d-none'); return; }
-        $('#ecCard').removeClass('d-none').css('border-left-color', examControl.open ? '#28a745' : '#f0ad4e');
-        $('#ecTitle').text(examControl.label + ' ' + examControl.year);
-        $('#ecStatus').html(examControl.open
-            ? '<span class="badge badge-success">Started</span> ' + esc(fmtTime(examControl.started_at)) + (examControl.started_by_name ? ' by ' + esc(examControl.started_by_name) : '') + ' — examiners can select groups and enter marks.'
-            : '<span class="badge badge-warning">Not started</span> Examiners see the waiting screen and cannot save marks yet.');
-        $('#btnExamStart').toggle(!examControl.open); $('#btnExamLock').toggle(!!examControl.open);
-        if (document.activeElement !== $('#ecWhen')[0]) $('#ecWhen').val(examControl.scheduled_for ? String(examControl.scheduled_for).replace(' ', 'T') : '');
-        var cd = '';
-        if (!examControl.open && examControl.scheduled_for) {
-            var mins = Math.round((new Date(examControl.scheduled_for.replace(' ', 'T')) - new Date()) / 60000);
-            cd = mins > 0 ? 'Starts in ' + (mins >= 60 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min') + (mins <= 5 ? ' — start it now' : (mins <= 15 ? ' — start it in ' + (mins - 5) + ' min' : '')) : 'The start time has passed — start the exam.';
-        }
-        $('#ecCountdown').text(cd);
+        var exams = examControl ? examControl.exams.filter(function (e) { return e.guarded; }) : [];
+        if (!exams.length) { $('#ecCard').addClass('d-none'); return; }
+        $('#ecCard').removeClass('d-none').css('border-left-color', exams.some(function (e) { return e.open; }) ? '#28a745' : '#f0ad4e');
+        $('#ecTitle').text(examControl.year);
+        $('#ecList').html(exams.map(function (e) {
+            var detail = e.open ? esc(fmtTime(e.started_at)) + (e.started_by_name ? ' by ' + esc(e.started_by_name) : '') : esc(countdown(e));
+            return '<label class="es-exam' + (e.open ? ' open' : '') + (ecPicked[e.key] ? ' picked' : '') + '"><input type="checkbox" class="ec-pick" value="' + esc(e.key) + '"' + (ecPicked[e.key] ? ' checked' : '') + '>' +
+                   '<span class="es-exam-text"><span class="es-exam-name">' + esc(e.label) + '</span><span><span class="badge ' + (e.open ? 'badge-success">Started' : 'badge-warning">Not started') + '</span> <small class="text-muted">' + detail + '</small></span></span></label>';
+        }).join(''));
+        var chosen = picked(), toStart = chosen.filter(function (e) { return !e.open; }), toLock = chosen.filter(function (e) { return e.open; });
+        $('#btnExamStart').prop('disabled', !toStart.length).find('span').text('Start selected' + (toStart.length ? ' (' + toStart.length + ')' : ''));
+        $('#btnExamLock').prop('disabled', !toLock.length).find('span').text('Lock selected' + (toLock.length ? ' (' + toLock.length + ')' : ''));
+        $('#btnExamWhen').prop('disabled', !chosen.length);
+        $('#ecAll').prop('checked', chosen.length === exams.length);
+    }
+    // the saved start time of the ticked exams, when they share one
+    function showSharedTime() {
+        var times = picked().map(function (e) { return e.scheduled_for || ''; });
+        var one = times.length && times.every(function (t) { return t === times[0]; }) ? times[0] : '';
+        $('#ecWhen').val(one ? String(one).replace(' ', 'T') : '');
     }
     function loadExamControl() {
-        var t = examType();
-        api('GET', '/exam-control?exam_type=' + encodeURIComponent(t)).done(function (r) { if (t === examType()) { examControl = r; renderExamControl(); } }).fail(function () { examControl = null; renderExamControl(); });
+        api('GET', '/exam-control?all=1').done(function (r) { examControl = r; renderExamControl(); }).fail(function () { examControl = null; renderExamControl(); });
     }
-    function examAction(body, confirmMsg) {
-        body.exam_type = examType();
-        var go = function () { api('POST', '/exam-control', body).done(function (r) { examControl = r; renderExamControl(); say(r.message); }).fail(fail); };
-        if (confirmMsg && window.CosecsaAlert && CosecsaAlert.confirm) { CosecsaAlert.confirm(confirmMsg).then(function (ok) { if (ok) go(); }); } else { go(); }
+    function examAction(action, exams, confirmMsg, extra) {
+        if (!exams.length) return say('Tick one or more exams.', false);
+        var body = $.extend({ action: action, exam_types: exams.map(function (e) { return e.key; }) }, extra || {});
+        var go = function () { api('POST', '/exam-control', body).done(function (r) { examControl.exams = r.exams; renderExamControl(); say(r.message); }).fail(fail); };
+        if (confirmMsg && window.CosecsaAlert && CosecsaAlert.confirm) { CosecsaAlert.confirm(confirmMsg).then(function (ok) { if (ok) go(); }); } else if (!confirmMsg || window.confirm(confirmMsg)) { go(); }
     }
-    $('#btnExamStart').on('click', function () { examAction({ action: 'start' }, 'Start ' + examLabel() + ' now? Examiners will be able to select groups and enter marks right away.'); });
-    $('#btnExamLock').on('click', function () { examAction({ action: 'lock' }, 'Lock ' + examLabel() + ' again? Examiners will see the waiting screen and cannot save new marks until you start the exam.'); });
-    $('#btnExamWhen').on('click', function () { examAction({ action: 'schedule', scheduled_for: $('#ecWhen').val() || '' }); });
+    function names(exams) { return exams.map(function (e) { return e.label; }).join(', '); }
+    $('#ecList').on('change', '.ec-pick', function () { ecTouched = true; ecPicked[this.value] = this.checked; renderExamControl(); showSharedTime(); });
+    $('#ecAll').on('change', function () { var on = this.checked; ecTouched = true; (examControl ? examControl.exams : []).forEach(function (e) { ecPicked[e.key] = on; }); renderExamControl(); showSharedTime(); });
+    $('#btnExamStart').on('click', function () { var x = picked().filter(function (e) { return !e.open; }); examAction('start', x, 'Start ' + names(x) + ' now? Examiners will be able to select groups and enter marks right away.'); });
+    $('#btnExamLock').on('click', function () { var x = picked().filter(function (e) { return e.open; }); examAction('lock', x, 'Lock ' + names(x) + ' again? Examiners will see the waiting screen and cannot save new marks until it is started.'); });
+    $('#btnExamWhen').on('click', function () { examAction('schedule', picked(), null, { scheduled_for: $('#ecWhen').val() || '' }); });
     examControl = @json($exam_control ?? null);
-    renderExamControl(); setInterval(function () { loadExamControl(); }, 30000);
+    renderExamControl(); showSharedTime(); setInterval(function () { loadExamControl(); }, 30000);
 
-    // ───── Current exam ─────
+    // ───── Current exams ─────
     $('#btnSaveCurrentExam').on('click', function () {
-        api('POST', '/current-exam', { exam_type: $('#currentExam').val() }).done(function (r) { say(r.message); }).fail(fail);
+        var keys = $('.es-current:checked').map(function () { return this.value; }).get();
+        if (!keys.length) return say('Tick one or more exams.', false);
+        api('POST', '/current-exam', { exam_types: keys }).done(function (r) { say(r.message); }).fail(fail);
     });
 
     // ───── Where examiners land after login ─────
@@ -366,19 +419,40 @@ $(function () {
         var tests = groups.filter(function (g) { return g.is_test; }).length, et = examType();
         $('#groupsExamLabel').text(examLabel()); $('#thExamCandidates').text('Candidates: ' + examLabel());
         $('#testGroupCount').text(tests ? '(' + tests + ')' : '');
-        var rows = groups.filter(function (g) { return showTest || !g.is_test; }).map(function (g) {
+        $('.popover').remove();
+        // only the groups with candidates of this exam, unless all are asked for; test groups follow their own switch
+        var sits = function (g) { return ((g.exam_counts || {})[et] || 0) > 0; };
+        var shown = groups.filter(function (g) { return g.is_test ? showTest : (showAll || sits(g)); });
+        var left = groups.filter(function (g) { return !g.is_test; }).length - shown.filter(function (g) { return !g.is_test; }).length;
+        $('#groupsHidden').toggleClass('d-none', !left).text(left + ' group' + (left === 1 ? '' : 's') + ' without ' + examLabel() + ' candidates ' + (left === 1 ? 'is' : 'are') + ' not listed. Turn on "Show all groups" to see ' + (left === 1 ? 'it' : 'them') + '.');
+        var rows = shown.map(function (g) {
             var test = g.is_test ? ' <span class="badge badge-secondary">test</span>' : '';
             var actions = '<button class="btn btn-sm btn-light btn-manage" data-id="' + g.id + '"><i class="fas fa-users-cog mr-1"></i>Manage</button> ' +
                 (g.is_test ? '' : '<button class="btn btn-sm btn-light btn-rename" data-id="' + g.id + '" title="Rename"><i class="fas fa-pen"></i></button> ' +
                 '<button class="btn btn-sm btn-light btn-delgroup" data-id="' + g.id + '" title="Delete"><i class="fas fa-trash text-danger"></i></button>');
             return '<tr><td><span class="es-name">' + esc(g.name) + '</span>' + test + '</td><td class="text-center">' + count((g.exam_counts || {})[et]) + '</td><td class="text-center text-muted">' + (g.candidates_mcs + g.candidates_fcs) +
-                   '</td><td class="text-center">' + count(g.examiners) + '</td><td class="es-actions">' + actions + '</td></tr>';
+                   '</td><td class="text-center">' + (g.examiners ? '<span class="es-who" tabindex="0" data-id="' + g.id + '" aria-label="' + g.examiners + ' examiners: ' + esc((g.examiner_list || []).map(function (x) { return x.name; }).join(', ')) + '">' + g.examiners + '</span>' : count(0)) + '</td><td class="es-actions">' + actions + '</td></tr>';
         });
-        $('#groupsTable tbody').html(rows.join('') || '<tr><td colspan="5" class="text-muted p-3">No groups yet.</td></tr>');
+        $('#groupsTable tbody').html(rows.join('') || '<tr><td colspan="5" class="text-muted p-3">' + (groups.length ? 'No group has ' + esc(examLabel()) + ' candidates yet.' : 'No groups yet.') + '</td></tr>');
+        // pointing at (or tabbing to) a number names the examiners, those of this exam's specialty first
+        $('#groupsTable .es-who').each(function () {
+            var id = $(this).data('id'), g = groups.filter(function (x) { return x.id == id; })[0];
+            $(this).popover({ container: 'body', trigger: 'hover focus', placement: 'left', html: true, sanitize: false, boundary: 'viewport',
+                title: 'Group ' + esc(g.name) + ' · ' + g.examiners + ' examiner' + (g.examiners === 1 ? '' : 's'), content: examinerNames(g.examiner_list || []),
+                template: '<div class="popover es-pop" role="tooltip"><div class="arrow"></div><h3 class="popover-header"></h3><div class="popover-body"></div></div>' });
+        });
+    }
+    function specialtyWord(text) { return String(text || '').toLowerCase().replace(/^fcs |surgery|\(ent\)|\(membership\)/g, '').trim(); }
+    function examinerNames(list) {
+        var word = specialtyWord(examLabel()), mine = function (x) { return examType() !== 'mcs' && word && specialtyWord(x.specialty).indexOf(word) === 0; };
+        return list.slice().sort(function (a, b) { return mine(b) - mine(a); }).map(function (x) {
+            return '<div class="es-pop-row' + (mine(x) ? ' mine' : '') + '"><span>' + esc(x.name) + '</span><small>' + esc([x.code, x.specialty].filter(Boolean).join(' · ')) + '</small></div>';
+        }).join('');
     }
     function reloadGroups() { return api('GET', '/overview').done(function (r) { groups = r.groups; renderGroups(); }); }
     renderGroups();
     $('#showTestGroups').on('change', function () { showTest = this.checked; renderGroups(); });
+    $('#showAllGroups').on('change', function () { showAll = this.checked; renderGroups(); });
 
     $('#btnAddGroup').on('click', function () { groupEditId = null; $('#groupModalTitle').text('Add group'); $('#groupName').val(''); $('#groupModal').modal('show'); });
     $('#groupsTable').on('click', '.btn-rename', function () {
@@ -388,7 +462,8 @@ $(function () {
     $('#btnSaveGroup').on('click', function () {
         var name = $('#groupName').val();
         (groupEditId ? api('POST', '/groups/' + groupEditId, { group_name: name }) : api('POST', '/groups', { group_name: name }))
-            .done(function (r) { $('#groupModal').modal('hide'); say(r.message); reloadGroups(); }).fail(fail);
+            // a new group has no candidates yet: show all, so it is there to manage
+            .done(function (r) { $('#groupModal').modal('hide'); say(r.message); if (!groupEditId) { showAll = true; $('#showAllGroups').prop('checked', true); } reloadGroups(); }).fail(fail);
     });
     $('#groupsTable').on('click', '.btn-delgroup', function () {
         var id = $(this).data('id'), g = groups.filter(function (x) { return x.id == id; })[0];
@@ -479,6 +554,7 @@ $(function () {
     $('#stationFormat').on('change', loadStations);
     $('#stationFormat').toggleClass('d-none', !isFcsExam());
     $('#examType').on('change', function () {
+        if (!ecTouched) { ecPicked = {}; ecPicked[examType()] = true; renderExamControl(); showSharedTime(); }
         renderGroups();
         $('#stationFormat').toggleClass('d-none', !isFcsExam());
         loadExamControl();

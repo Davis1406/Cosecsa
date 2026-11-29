@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added (2026-11-29) — Several current exams, start / lock several at once, an examiner's own exam first
+- **Examiner dashboard**: the exam list starts with the examiner's **own specialty's exam** ("your exam"), selected. When theirs is not a current exam (and not started) while a current one is started, such as MCS, that one is first and theirs second. `App\Services\ExaminerExams`.
+- **Exams Settings > Current exams**: tick **several**. **Start the exam**: tick one or more exams, each showing its status, then **Start selected**, **Lock selected** or save one start time for them.
+- **Exams Settings > Groups** lists the groups that have the chosen exam's candidates (**Show all groups** lists the rest). Pointing at the examiners number shows **who they are**, those of the exam's specialty first. **Deploy cosecsa-api first.**
+
 ### Added (2026-11-29) — Add / Send Login also finds trainers
 - The examiner login window searches the **Trainers** list too (name or e-mail). A trainer is added as an examiner with their e-mail, specialty and country; an e-mail already in the system uses that account. **Deploy cosecsa-api first.**
 
