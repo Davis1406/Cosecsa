@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added (2026-11-29) — Review & Send: Marked list
+- An email with its own marked list shows a **Marked list** button and a *Marked* tag on those people; with **Pending** it shows exactly who is left. Needs the matching API change.
+
 ### Added (2026-11-29) — Review & Send: All / Pending / Sent
 - The recipient list can show everyone, only those **not yet sent** the email, or only those **sent** it, together with the specialty filter and search; the counts follow them. Choosing a status clears the ticks.
 
