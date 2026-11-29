@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed (2026-11-29) — Exams Settings: each exam lists its own examiners
+- For the exam chosen, a group's **Examiners** number, hover list and **Manage** window show that exam's examiners only (those saved as its examiners with a placement; anyone not saved, by recorded specialty); the others in the group are not added in. In **Manage** they can be unfolded and removed. MCS lists all. **Deploy cosecsa-api first.**
+
 ### Changed (2026-11-29) — Exams Settings: groups show whoever is placed in them; candidates on hover
 - A group's **Examiners** are all those placed in it again (the list by specialty of earlier today is undone). For General Surgery they are shown **by station**.
 - General Surgery shows its **Reserves** under the groups: its examiners for the year who have no group, with names on hover.
