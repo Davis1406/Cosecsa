@@ -53,6 +53,11 @@ class ExamSetupController extends Controller
         return $this->reply($this->api->post('exam-setup/viva', ['exam_type' => $request->input('exam_type'), 'enabled' => $request->boolean('enabled')]));
     }
 
+    public function gsSessionUpdate(Request $request)
+    {
+        return $this->reply($this->api->post('exam-setup/gs-session', ['session' => $request->input('session')]));
+    }
+
     public function examinerLandingUpdate(Request $request)
     {
         return $this->reply($this->api->post('exam-setup/examiner-landing', ['landing' => $request->input('landing')]));

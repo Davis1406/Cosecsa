@@ -45,6 +45,17 @@ class GsStations
         return DB::table('candidates')->where('exam_year', $year)->where('programme_id', 2)->whereNotNull('afternoon_group_id')->exists();
     }
 
+    /**
+     * 'Morning' or 'Afternoon' while the exams office has switched the marking list to one session (Exams Settings,
+     * app_settings `gs_session.<year id>`); null lists both. Marks are filed by the candidate's group either way.
+     */
+    public static function session(): ?string
+    {
+        $saved = Schema::hasTable('app_settings') ? DB::table('app_settings')->where('key', 'gs_session.' . User::getCurrentYearId())->value('value') : null;
+
+        return ['morning' => 'Morning', 'afternoon' => 'Afternoon'][$saved] ?? null;
+    }
+
     /** What an examiner reads for a filed station number: 6 is "Station 2 (afternoon)" when the exam is sat twice. */
     public static function label($station): string
     {

@@ -599,6 +599,7 @@ Route::prefix('admin/exams/setup')->controller(\App\Http\Controllers\ExamSetupCo
     Route::post('current-exam', 'currentExamUpdate');
     Route::post('examiner-landing', 'examinerLandingUpdate');
     Route::post('viva', 'vivaUpdate');
+    Route::post('gs-session', 'gsSessionUpdate');
     Route::get('exam-control', 'examControl');
     Route::post('exam-control', 'examControlUpdate');
     Route::get('groups/{id}', 'group')->whereNumber('id');

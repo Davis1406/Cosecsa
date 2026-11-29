@@ -442,6 +442,10 @@ class CandidatesController extends Controller
      * afternoon group (afternoon_group_id) at stations 5 up. Says for each listed candidate which stations of this group
      * they are at, so the form shows the candidates of the chosen station. Everyone stays in the list (the form can show
      * all of them), and when nobody is placed in the group nothing is said, so all of them show as before.
+     *
+     * While the exams office has switched to one session, everyone not examined by this group in that session is marked
+     * `hidden` (and `only` names the session). They are still sent, so a device that is offline when the switch is
+     * made can show them from its saved copy.
      */
     private function markStations($candidates, int $groupId): void
     {
@@ -453,6 +457,19 @@ class CandidatesController extends Controller
                 $twoSittings = (bool) $c->afternoon_group_id;
                 $c->stations = $numbers->filter(fn ($n) => ($morning($c) && (! $twoSittings || $n <= 4)) || ($afternoon($c) && $n > 4))->values()->all();
                 $c->session = $twoSittings ? ($morning($c) ? 'Morning' : ($afternoon($c) ? 'Afternoon' : null)) : null;
+            }
+        }
+        $only = \App\Services\GsStations::session();
+        if ($only) {
+            foreach ($candidates as $c) {
+                $twoSittings = (bool) $c->afternoon_group_id;
+                $c->only = $only;
+                if (! ($only === 'Afternoon' && $twoSittings ? $afternoon($c) : $morning($c))) {
+                    $c->hidden = true;
+                } elseif ($twoSittings) {
+                    $c->session = $only;
+                    $c->stations = array_values(array_filter($c->stations, fn ($n) => $only === 'Morning' ? $n <= 4 : $n > 4));
+                }
             }
         }
         $candidates->each(function ($c) {

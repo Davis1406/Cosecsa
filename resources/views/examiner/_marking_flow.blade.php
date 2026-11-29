@@ -10,6 +10,10 @@
     candidate is at (`stations`, General Surgery: morning group stations 1-4, afternoon group 5 up); without
     it everyone in the group is at every station. "Show all candidates" is always there when some are left out.
 
+    General Surgery can be switched to the morning or the afternoon candidates (Exams Settings): the list then says
+    `only` (the session, shown as a heading) and `hidden` for everyone else, who is left out. A device with no
+    connection may hold the list of the other session, so it alone is offered everyone.
+
     An examiner works one station at a time: after a mark is saved the page comes back to the candidates of
     the same group and station. A station the exams office placed them at is offered on its own first.
 
@@ -23,6 +27,7 @@
         <li data-step="station"><span class="mf-n">2</span><span class="mf-l">Station</span><span class="mf-v" id="mfVStation"></span></li>
         <li data-step="candidate"><span class="mf-n">3</span><span class="mf-l">Candidate</span><span class="mf-v" id="mfVCand"></span></li>
     </ol>
+    <p class="mf-session" id="mfSession" hidden></p>
 
     <section class="mf-panel" id="mfPGroup">
         <h3 class="mf-h">Choose your group</h3>
@@ -48,6 +53,7 @@
         <p class="mf-legend"><span class="mf-dot none"></span>Pending <span class="mf-dot full"></span>Marked (in green — tap <em>Review</em> to see your marks)</p>
         <div class="mf-cands mf-tiles" id="mfCandGrid" role="listbox" aria-label="Candidates"></div>
         <button type="button" class="mf-link" id="mfAllCands" hidden></button>
+        <button type="button" class="mf-link" id="mfOffline" hidden>No connection? Show every candidate (morning and afternoon)</button>
     </section>
 
     <section class="mf-panel" id="mfPStation" hidden>
@@ -125,6 +131,8 @@
     .mf-ready-label { color: #166534; font-weight: 600; }
     .mf-ready-val { font-weight: 800; font-size: 1.15rem; color: #14532d; }
     .mf-warn { text-align: center; font-weight: 700; color: #b91c1c; min-height: 1.4rem; margin: .6rem 0 0; }
+    .mf-session { text-align: center; font-weight: 800; font-size: 1.05rem; background: #fef3c7; color: #92400e; border: 2px solid #fcd34d; border-radius: 10px; padding: .35rem .75rem; margin: 0 0 .8rem; }
+    body.dark-mode .mf-session { background: #3a2f0b; border-color: #a16207; color: #fde68a; }
     .mf-note { text-align: center; color: #92400e; font-weight: 600; margin: .6rem 0 0; }
     .mf-gated, .mf [hidden] { display: none !important; }
     /* dark mode */
@@ -172,7 +180,7 @@
     var GROUP_KEY = 'cosecsa.flow.group.' + CFG.userId + '.' + CFG.kind + (CFG.format || '');
     var STATION_KEY = 'cosecsa.flow.station.' + CFG.userId + '.' + CFG.kind + (CFG.format || '');
     var NOW_KEY = 'cosecsa.flow.now.' + CFG.userId + '.' + CFG.kind + (CFG.format || '');   // the station of this visit
-    var S = { step: 'group', list: [], marks: {}, flags: 'none', filter: 'all', q: '', view: 'tiles', cand: null, loading: false, allGroups: false, lastStation: null, showAllStations: false, allCands: false };
+    var S = { step: 'group', list: [], marks: {}, flags: 'none', filter: 'all', q: '', view: 'tiles', cand: null, loading: false, allGroups: false, lastStation: null, showAllStations: false, allCands: false, full: [], reveal: false };
     try { S.view = localStorage.getItem(CFG.storeKey) === 'list' ? 'list' : 'tiles'; } catch (e) {}
     try { S.lastStation = parseInt(localStorage.getItem(STATION_KEY), 10) || null; } catch (e) {}
 
@@ -221,6 +229,29 @@
         stationSel.value = no; stationSel.dispatchEvent(new Event('change', { bubbles: true }));
         return true;
     }
+    // S.full is everyone received; S.list leaves out the session that is switched off (unless shown while offline)
+    function offline() { return navigator.onLine === false || S.flags === 'failed'; }
+    function sorted(candidates) {
+        return Array.isArray(candidates) ? candidates.slice().sort(function (a, b) {
+            return String(number(a)).localeCompare(String(number(b)), undefined, { numeric: true, sensitivity: 'base' });
+        }) : [];
+    }
+    function applyList() { S.list = S.reveal ? S.full.slice() : S.full.filter(function (c) { return !c.hidden; }); }
+    function onlySession() { return (S.full[0] && S.full[0].only) || ''; }
+    // General Surgery: fetch the list again, so a switch made by the exams office shows without choosing the group again.
+    // Never while a candidate is being marked.
+    function reloadList() {
+        var f = groupSel.closest('form'), base = f && f.getAttribute('data-candidates-url'), group = groupSel.value;
+        if (!CFG.pair || !base || !group || S.loading) return;
+        fetch(base + encodeURIComponent(group), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (d) {
+                if (!Array.isArray(d) || groupSel.value !== group || S.step === 'mark') return;
+                if (!offline()) S.reveal = false;
+                S.full = sorted(d); applyList(); fillCandidates(); render(); fetchMarks();
+            })
+            .catch(function () {});
+    }
     // the form's own candidate box (and so the check before submitting) holds who is listed
     function fillCandidates() {
         var chosen = candSel.value, list = S.allCands ? S.list : stationList(station());
@@ -251,7 +282,7 @@
     function feasible(step) {
         if (step === 'mark') return !!(groupSel.value && candSel.value && stationSel.value);
         if (step === 'station') return !!groupSel.value;
-        if (step === 'candidate') return !!(groupSel.value && stationSel.value) && (S.list.length > 0 || S.loading);
+        if (step === 'candidate') return !!(groupSel.value && stationSel.value) && (S.full.length > 0 || S.loading);
         return true;
     }
     function forward(step) {
@@ -353,6 +384,7 @@
         var here = stationList(station()), shown = listed();
         var option = stationOptions().filter(function (o) { return o.no === baseOf(station()); })[0];
         var name = option ? option.name : '';
+        $('mfOffline').hidden = S.loading || S.list.length === S.full.length || !offline() || S.reveal;
         $('mfCandCount').textContent = S.loading ? 'Loading…' : (S.allCands && here.length < S.list.length ? 'All ' + S.list.length + ' candidates' : shown.length + ' at ' + name + ' · ' + groupName());
         var more = $('mfAllCands');
         more.hidden = S.loading || here.length === S.list.length;
@@ -366,7 +398,7 @@
             return '<div class="mf-tile' + (st.k === 'marked' ? ' marked' : '') + (S.cand && String(S.cand.candidates_id) === String(c.candidates_id) ? ' is-picked' : '') + '" role="option" tabindex="0" data-cand="' + esc(c.candidates_id) + '">' +
                    '<span class="mf-t1">' + esc(number(c)) + '</span>' + (line ? '<span class="mf-t2"><span class="mf-dot ' + st.k + '"></span>' + esc(line) + '</span>' : '') +
                    (st.review && CFG.reviewUrl ? '<a class="mf-review" href="' + esc(reviewHref(c, st.review)) + '">Review</a>' : '') + '</div>';
-        }).join('') || '<div class="mf-empty">' + (!S.list.length ? 'There are no candidates in this group.' : !shown.length ? 'No candidate is placed in this group for this station.' : 'No candidate matches.') + '</div>';
+        }).join('') || '<div class="mf-empty">' + (!S.list.length ? (S.full.length && onlySession() ? 'There are no ' + onlySession().toLowerCase() + ' candidates in this group.' : 'There are no candidates in this group.') : !shown.length ? 'No candidate is placed in this group for this station.' : 'No candidate matches.') + '</div>';
         $('mfFilter').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-filter') === S.filter); });
         $('mfView').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === S.view); });
     }
@@ -380,6 +412,9 @@
             li.classList.toggle('current', i === cur);
             li.classList.toggle('done', i < cur);
         });
+        var only = onlySession();
+        $('mfSession').hidden = !only || S.reveal || S.step === 'group';
+        $('mfSession').textContent = only ? only + ' session' : '';
         if (S.step === 'group') renderGroups();
         if (S.step === 'candidate') renderCands();
         if (S.step === 'station') renderStations();
@@ -387,8 +422,8 @@
     }
 
     function fetchMarks() {
-        if (!S.list.length) return;
-        var ids = S.list.map(function (c) { return c.candidates_id; }).join(',');
+        if (!S.full.length) return;
+        var ids = S.full.map(function (c) { return c.candidates_id; }).join(',');
         var url = CFG.examinedUrl + '/' + encodeURIComponent(CFG.kind) + '?ids=' + ids + (groupSel.value ? '&group_id=' + groupSel.value : '') + (CFG.format ? '&format=' + CFG.format : '');
         fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -400,9 +435,7 @@
     window.CandidatePicker = {
         load: function (candidates) {
             S.loading = false;
-            S.list = Array.isArray(candidates) ? candidates.slice().sort(function (a, b) {
-                return String(number(a)).localeCompare(String(number(b)), undefined, { numeric: true, sensitivity: 'base' });
-            }) : [];
+            S.full = sorted(candidates); S.reveal = false; applyList();
             S.marks = {}; S.flags = 'none'; S.cand = null; S.q = ''; S.filter = 'all'; S.allCands = false; $('mfSearch').value = '';
             candSel.value = '';
             fillCandidates();
@@ -419,7 +452,7 @@
         if ((t = e.target.closest('[data-group]'))) {
             groupSel.value = t.getAttribute('data-group');
             try { sessionStorage.setItem(GROUP_KEY, groupSel.value); sessionStorage.removeItem(NOW_KEY); } catch (x) {}
-            candSel.value = ''; stationSel.value = ''; S.cand = null; S.list = []; S.loading = true; S.showAllStations = false;
+            candSel.value = ''; stationSel.value = ''; S.cand = null; S.list = []; S.full = []; S.reveal = false; S.loading = true; S.showAllStations = false;
             groupSel.dispatchEvent(new Event('change', { bubbles: true }));   // the form's own handler fetches the candidates
             return forward('station');
         }
@@ -429,7 +462,8 @@
             stationSel.value = t.getAttribute('data-station'); stationSel.dispatchEvent(new Event('change', { bubbles: true }));
             S.cand = null; candSel.value = ''; S.allCands = false; S.q = ''; $('mfSearch').value = '';
             fillCandidates();
-            return forward('candidate');
+            forward('candidate');
+            return reloadList();
         }
         if ((t = e.target.closest('[data-cand]'))) {
             var picked = candById(t.getAttribute('data-cand'));
@@ -447,13 +481,14 @@
         if (e.target.closest('#mfAllStations')) { S.showAllStations = true; return render(); }
         if ((t = e.target.closest('#mfFilter button'))) { S.filter = t.getAttribute('data-filter'); return render(); }
         if ((t = e.target.closest('#mfView button'))) { S.view = t.getAttribute('data-view'); try { localStorage.setItem(CFG.storeKey, S.view); } catch (x) {} return render(); }
-        if (e.target.closest('#mfRefresh')) return fetchMarks();
+        if (e.target.closest('#mfRefresh')) { fetchMarks(); return reloadList(); }
+        if (e.target.closest('#mfOffline')) { S.reveal = true; applyList(); fillCandidates(); return render(); }
         if (e.target.closest('#mfChange')) return backTo('group');
         if ((t = e.target.closest('#mfSteps li.done'))) {
             var go = t.getAttribute('data-step');
             if (go === 'group') return backTo('group');
             if (go === 'station') return backTo('station');
-            if (go === 'candidate' && S.list.length && stationSel.value) return backTo('candidate');
+            if (go === 'candidate' && S.full.length && stationSel.value) return backTo('candidate');
         }
     });
     mount.addEventListener('keydown', function (e) {
@@ -461,7 +496,7 @@
         if (t && (e.key === 'Enter' || e.key === ' ') && e.target === t) { e.preventDefault(); t.click(); }
     });
     $('mfSearch').addEventListener('input', function () { S.q = this.value.trim(); renderCands(); });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && S.list.length) fetchMarks(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && S.full.length) { fetchMarks(); reloadList(); } });
 
     // Everything has to be chosen before the form is sent (the boxes themselves are hidden).
     var form = groupSel.closest('form');
@@ -482,10 +517,10 @@
     if (form) form.addEventListener('reset', function () {
         setTimeout(function () {
             var g = null, n = null; try { g = sessionStorage.getItem(GROUP_KEY); n = sessionStorage.getItem(NOW_KEY); } catch (x) {}
-            if (!g || !S.list.length) return backTo('group');
+            if (!g || !S.full.length) return backTo('group');
             groupSel.value = g; candSel.value = ''; stationSel.value = ''; S.cand = null; S.allCands = false;
             var back = restoreStation(n);
-            fillCandidates(); fetchMarks(); backTo(back ? 'candidate' : 'station');
+            fillCandidates(); fetchMarks(); backTo(back ? 'candidate' : 'station'); reloadList();
         }, 0);
     });
 

@@ -78,6 +78,14 @@
                             <option value="{{ $t['key'] }}" {{ ($current_exam ?? 'mcs') === $t['key'] ? 'selected' : '' }}>{{ $t['label'] }}</option>
                         @endforeach
                     </select>
+                    <div id="gsSession" class="d-none flex-wrap align-items-center w-100" style="gap:.5rem;" title="General Surgery is examined morning and afternoon. Marks are saved by the candidate's group whatever is chosen here.">
+                        <span class="small font-weight-bold">Examiners are listed</span>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Session">
+                            <button type="button" class="btn btn-outline-secondary" data-session="morning">Morning <small>(Stations 1–4)</small></button>
+                            <button type="button" class="btn btn-outline-secondary" data-session="afternoon">Afternoon <small>(saved as 5–8)</small></button>
+                            <button type="button" class="btn btn-outline-secondary" data-session="both">Both</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -662,8 +670,28 @@ $(function () {
             .always(function () { box.prop('disabled', false); showViva(); });
     });
     showViva();
+    // General Surgery sat twice: which session's candidates its examiners are listed
+    var gsSession = @json($gs_session ?? 'both'), gsTwice = @json($gs_twice ?? false);
+    function showSession() {
+        var show = gsTwice && examType() === 'gs';
+        $('#gsSession').toggleClass('d-none', !show).toggleClass('d-flex', show);
+        $('#gsSession [data-session]').each(function () { $(this).toggleClass('active', $(this).data('session') === gsSession); });
+    }
+    $('#gsSession').on('click', '[data-session]', function () {
+        var to = $(this).data('session');
+        if (to === gsSession) return;
+        var what = { morning: 'only the MORNING candidates', afternoon: 'only the AFTERNOON candidates', both: 'both morning and afternoon candidates' }[to];
+        if (!confirm('List General Surgery examiners ' + what + '?\nExaminers see the change the next time their candidate list loads.')) return;
+        var buttons = $('#gsSession [data-session]').prop('disabled', true);
+        api('POST', '/gs-session', { session: to })
+            .done(function (r) { gsSession = r.gs_session; say(r.message); })
+            .fail(fail)
+            .always(function () { buttons.prop('disabled', false); showSession(); });
+    });
+    showSession();
     $('#examType').on('change', function () {
         showViva();
+        showSession();
         if (!ecTouched) { ecPicked = {}; ecPicked[examType()] = true; renderExamControl(); showSharedTime(); }
         renderGroups();
         $('#stationFormat').toggleClass('d-none', !isFcsExam());

@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added (2026-11-30) — General Surgery: morning / afternoon switch
+- **Examinations → Exams Settings** (General Surgery): choose **Morning**, **Afternoon** or **Both**. The marking page then lists only that session's candidates of the chosen group, under a "Morning session" / "Afternoon session" heading; buttons stay Station 1–4 and afternoon marks are saved as 5–8 as before. A device with no connection is offered every candidate. The mobile app is unchanged. Needs the matching API change.
+
 ### Changed (2026-11-30) — Examiner list for staff who only view
 - On **Examinations → Examiners**, staff without examiner manage rights can be shown only the examiners who have been sent their login, with a note saying so. Switched on by the API setting; admins and managers keep the full list. Needs the matching API change.
 
