@@ -82,7 +82,7 @@
                         <span class="small font-weight-bold">Examiners are listed</span>
                         <div class="btn-group btn-group-sm" role="group" aria-label="Session">
                             <button type="button" class="btn btn-outline-secondary" data-session="morning">Morning <small>(Stations 1–4)</small></button>
-                            <button type="button" class="btn btn-outline-secondary" data-session="afternoon">Afternoon <small>(saved as 5–8)</small></button>
+                            <button type="button" class="btn btn-outline-secondary" data-session="afternoon">Afternoon <small>(Stations 5–8)</small></button>
                             <button type="button" class="btn btn-outline-secondary" data-session="both">Both</button>
                         </div>
                     </div>

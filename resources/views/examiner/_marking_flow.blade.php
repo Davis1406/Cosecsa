@@ -171,7 +171,7 @@
         kind: @json($kind), format: @json($format ?? null), assigned: @json(array_map('strval', $assignedGroups ?? [])), stationFor: @json((object) ($stationForGroup ?? [])),
         examinedUrl: @json($sim['examined'] ?? url('examiner/examined')), reviewUrl: @json(!empty($sim) ? null : url($kind === 'mcs' || $kind === 'gs' ? 'examiner/resubmit' : 'examiner/fcs-resubmit')),
         reviewNeedsStation: @json($kind === 'mcs' || $kind === 'gs'), userId: @json((int) Auth::id()),
-        pair: @json(!empty($pairStations))   // General Surgery sat twice: Stations 1-4 all day, the afternoon filed as 5-8
+        pair: @json(!empty($pairStations))   // General Surgery sat twice: a station is 1-4 in the morning and 5-8 in the afternoon
     };
     // What the flow remembers (the group in use, the station, tiles or list) belongs to the person signed in:
     // a tab or device used by one examiner after another (or an admin viewing as examiners) must not open in
@@ -209,7 +209,7 @@
     function marksOf(c) { return (c && S.marks[c.candidates_id]) || { all: [], mine: [] }; }
     function station() { return parseInt(stationSel.value, 10) || 0; }
     // With CFG.pair, station tile k stands for k (morning) and k+4 (afternoon); the chosen candidate decides which of
-    // the two goes on the form, so the examiner only ever picks Station 1-4.
+    // the two goes on the form. While one session is listed the tile reads that session's number.
     function baseOf(no) { no = parseInt(no, 10) || 0; return CFG.pair && no > 4 ? no - 4 : no; }
     function actualFor(c, no) {
         if (!CFG.pair) return no;
@@ -223,10 +223,24 @@
         return c.stations.indexOf(baseOf(no)) !== -1 || c.stations.indexOf(baseOf(no) + 4) !== -1;
     }
     function stationList(no) { return S.list.filter(function (c) { return atStation(c, no); }); }
+    function afternoonOnly() { return CFG.pair && !S.reveal && onlySession() === 'Afternoon'; }
+    function shownNo(base) { return afternoonOnly() ? base + 4 : base; }
+    // what a station's button reads: "Station 4" in the morning, "Station 8" in the afternoon, "Station 4 / 8" with both
+    function stationName(o) {
+        var pm = CFG.pair && stationOptions().filter(function (x) { return x.no === o.no + 4; })[0];
+        if (!pm || (!S.reveal && onlySession() === 'Morning')) return o.name;
+        return afternoonOnly() ? pm.name : o.name + ' / ' + pm.no;
+    }
+    // keep the form's own station box on the number of the session being listed
+    function syncStation() {
+        var base = baseOf(stationSel.value);
+        if (!CFG.pair || !base || String(shownNo(base)) === String(stationSel.value)) return;
+        stationSel.value = shownNo(base); stationSel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
     // put a remembered station back on the form, telling the form as if it had been tapped
     function restoreStation(no) {
         if (!no || !stationOptions().some(function (o) { return String(o.no) === no; })) return false;
-        stationSel.value = no; stationSel.dispatchEvent(new Event('change', { bubbles: true }));
+        stationSel.value = shownNo(parseInt(no, 10)); stationSel.dispatchEvent(new Event('change', { bubbles: true }));
         return true;
     }
     // S.full is everyone received; S.list leaves out the session that is switched off (unless shown while offline)
@@ -248,7 +262,7 @@
             .then(function (d) {
                 if (!Array.isArray(d) || groupSel.value !== group || S.step === 'mark') return;
                 if (!offline()) S.reveal = false;
-                S.full = sorted(d); applyList(); fillCandidates(); render(); fetchMarks();
+                S.full = sorted(d); applyList(); syncStation(); fillCandidates(); render(); fetchMarks();
             })
             .catch(function () {});
     }
@@ -346,7 +360,7 @@
             var mine = S.flags === 'ok' ? here.filter(function (c) { return marksOf(c).mine.indexOf(actualFor(c, s.no)) !== -1; }).length : 0;
             if (mine) parts.push(mine + ' marked');
             var tag = placed === s.no || (!placed && S.lastStation === s.no) ? '<span class="mf-tag">' + (placed === s.no ? 'Yours' : 'Last used') + '</span>' : '';
-            return '<button type="button" class="mf-tile' + (String(baseOf(stationSel.value)) === String(s.no) ? ' is-picked' : '') + '" data-station="' + s.no + '"><span class="mf-t1">' + esc(s.name) + '</span>' +
+            return '<button type="button" class="mf-tile' + (String(baseOf(stationSel.value)) === String(s.no) ? ' is-picked' : '') + '" data-station="' + s.no + '"><span class="mf-t1">' + esc(stationName(s)) + '</span>' +
                    (parts.length ? '<span class="mf-t2">' + esc(parts.join(' · ')) + '</span>' : '') + tag + '</button>';
         }).join('') || '<div class="mf-empty">No stations are available. Please tell the examinations office.</div>';
         var all = $('mfAllStations');
@@ -383,7 +397,7 @@
     function renderCands() {
         var here = stationList(station()), shown = listed();
         var option = stationOptions().filter(function (o) { return o.no === baseOf(station()); })[0];
-        var name = option ? option.name : '';
+        var name = option ? stationName(option) : '';
         $('mfOffline').hidden = S.loading || S.list.length === S.full.length || !offline() || S.reveal;
         $('mfCandCount').textContent = S.loading ? 'Loading…' : (S.allCands && here.length < S.list.length ? 'All ' + S.list.length + ' candidates' : shown.length + ' at ' + name + ' · ' + groupName());
         var more = $('mfAllCands');
@@ -406,6 +420,8 @@
     function render() {
         mount.style.display = '';
         var steps = { group: groupName(), candidate: S.cand ? number(S.cand) : '', station: (stationSel.value ? (stationSel.options[stationSel.selectedIndex].text.trim()) : '') };
+        var pair = CFG.pair && S.step !== 'mark' && stationOptions().filter(function (o) { return o.no === baseOf(stationSel.value); })[0];
+        if (pair) steps.station = stationName(pair);   // before a candidate is chosen: the session's number, or both
         $('mfVGroup').textContent = steps.group.replace(/^Group\s+/i, ''); $('mfVCand').textContent = steps.candidate; $('mfVStation').textContent = steps.station;
         var order = ['group', 'station', 'candidate'], cur = S.step === 'mark' ? 3 : order.indexOf(S.step);
         $('mfSteps').querySelectorAll('li').forEach(function (li, i) {
@@ -435,7 +451,7 @@
     window.CandidatePicker = {
         load: function (candidates) {
             S.loading = false;
-            S.full = sorted(candidates); S.reveal = false; applyList();
+            S.full = sorted(candidates); S.reveal = false; applyList(); syncStation();
             S.marks = {}; S.flags = 'none'; S.cand = null; S.q = ''; S.filter = 'all'; S.allCands = false; $('mfSearch').value = '';
             candSel.value = '';
             fillCandidates();
@@ -459,7 +475,7 @@
         if (e.target.closest('#mfAllGroups')) { S.allGroups = true; return render(); }
         if ((t = e.target.closest('[data-station]'))) {
             rememberStation(t.getAttribute('data-station'));
-            stationSel.value = t.getAttribute('data-station'); stationSel.dispatchEvent(new Event('change', { bubbles: true }));
+            stationSel.value = shownNo(parseInt(t.getAttribute('data-station'), 10)); stationSel.dispatchEvent(new Event('change', { bubbles: true }));
             S.cand = null; candSel.value = ''; S.allCands = false; S.q = ''; $('mfSearch').value = '';
             fillCandidates();
             forward('candidate');
@@ -482,7 +498,7 @@
         if ((t = e.target.closest('#mfFilter button'))) { S.filter = t.getAttribute('data-filter'); return render(); }
         if ((t = e.target.closest('#mfView button'))) { S.view = t.getAttribute('data-view'); try { localStorage.setItem(CFG.storeKey, S.view); } catch (x) {} return render(); }
         if (e.target.closest('#mfRefresh')) { fetchMarks(); return reloadList(); }
-        if (e.target.closest('#mfOffline')) { S.reveal = true; applyList(); fillCandidates(); return render(); }
+        if (e.target.closest('#mfOffline')) { S.reveal = true; applyList(); syncStation(); fillCandidates(); return render(); }
         if (e.target.closest('#mfChange')) return backTo('group');
         if ((t = e.target.closest('#mfSteps li.done'))) {
             var go = t.getAttribute('data-step');

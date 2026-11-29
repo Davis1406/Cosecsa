@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed (2026-11-30) — General Surgery: the afternoon reads Stations 5–8
+- On the marking page an examiner's station reads **Station 1–4** in the morning and **Station 5–8** in the afternoon (a morning Station 4 is Station 8), and **Station 4 / 8** when both sessions are listed. Marks, results and the examiner's own pages show the same numbers. How marks are saved is unchanged.
+
 ### Added (2026-11-30) — Review log on the single station view
 - When an examiner reviews saved marks (Resubmit), the mark before and after is kept. The single station view (MCS, General Surgery and FCS results, and the examiner's own View page) shows **First mark**, **Second mark** and any later ones side by side, with what changed highlighted. Reviews made before this release are not recorded. Needs the matching API change and its migration.
 

@@ -937,7 +937,7 @@ class CandidatesController extends Controller
             'revisions'      => \App\Services\MarkRevisions::of($firstRecord->source_table, [$firstRecord->id])[$firstRecord->id] ?? [],
         ];
 
-        $candidateResult->station_label = $this->baseTable($sourceTable) === 'gs_results' ? \App\Services\GsStations::label($candidateResult->station_id) : "Station {$candidateResult->station_id}";
+        $candidateResult->station_label = "Station {$candidateResult->station_id}";
 
         return view('examiner.view_results', ['candidateResult' => $candidateResult, 'header_title' => "Candidate Results", 'lastSource' => $sourceTable]);
     }

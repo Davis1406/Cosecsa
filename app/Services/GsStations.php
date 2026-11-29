@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * General Surgery is examined twice a day by the same examiners at Stations 1-4. A candidate sits eight stations in all, so
- * a mark given in a candidate's afternoon group is filed as station 5-8: the examiner never has to choose those numbers, and
- * results and reports keep Stations 1-8. Keep stored() in step with cosecsa-api App\Services\GsStations.
+ * General Surgery is examined twice a day by the same examiners: Stations 1-4 in the morning are Stations 5-8 in the
+ * afternoon. A candidate sits eight stations in all, so a mark given in a candidate's afternoon group is filed as 5-8
+ * (the examiner never has to work that out), and results and reports keep Stations 1-8. Keep stored() in step with cosecsa-api App\Services\GsStations.
  */
 class GsStations
 {
@@ -56,33 +56,12 @@ class GsStations
         return ['morning' => 'Morning', 'afternoon' => 'Afternoon'][$saved] ?? null;
     }
 
-    /** What an examiner reads for a filed station number: 6 is "Station 2 (afternoon)" when the exam is sat twice. */
-    public static function label($station): string
-    {
-        $station = (int) $station;
-
-        return $station > 4 && $station <= 8 && self::twice() ? 'Station ' . ($station - 4) . ' (afternoon)' : "Station $station";
-    }
-
     /**
-     * For the marking form: in a two-session year 5-8 read "(afternoon)" after the name of 1-4, and the form offers the
-     * examiner tiles 1-4 only (pairStations).
+     * For the marking form: in a two-session year the form works in pairs (pairStations): a station button stands for 1-4
+     * in the morning and 5-8 in the afternoon, the same examiners.
      */
     public static function forForm(Collection $stations): array
     {
-        if (! self::twice()) {
-            return ['stations' => $stations, 'pairStations' => false];
-        }
-        $names = $stations->pluck('name', 'number');
-
-        return ['stations' => $stations->map(function ($station) use ($names) {
-            $station = clone $station;
-            if ($station->number > 4 && $station->number <= 8) {
-                $base = $station->number - 4;
-                $station->name = ($names[$base] ?? "Station $base") . ' (afternoon)';
-            }
-
-            return $station;
-        }), 'pairStations' => true];
+        return ['stations' => $stations, 'pairStations' => self::twice()];
     }
 }
