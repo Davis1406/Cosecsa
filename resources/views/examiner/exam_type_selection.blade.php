@@ -29,6 +29,7 @@
                                 </a>
                             </div>
 
+                            @if (\App\Services\ExamViva::enabled($exam_type))
                             <div class="col-md-5 mb-3">
                                 <a href="{{ route('examiner.' . $exam_type . '.viva') }}" class="btn btn-block exam-type-btn viva-btn">
                                     <i class="fas fa-comments fa-3x mb-3"></i>
@@ -36,6 +37,7 @@
                                     <p class="mb-0">Conduct oral examination</p>
                                 </a>
                             </div>
+                            @endif
                         </div>
 
                         <!-- Back Button -->

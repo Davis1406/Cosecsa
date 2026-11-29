@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Services\ApiClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
@@ -144,7 +145,11 @@ class ExamSimulationController extends CandidatesController
                 'examinerGroupIds' => $assigned, 'stationForGroup' => $placed, 'practiceOnly' => false]);
         }
         if ($exam === 'gs') {
-            return view('examiner.general_surgery', $data + ['header_title' => 'Simulation: GS Form', 'stations' => $this->stationsFor('gs'), 'examinerGroupIds' => $assigned]);
+            $placed = Schema::hasColumn('exams_groups', 'station_number')
+                ? DB::table('exams_groups')->where('exm_id', $examiner->id)->where('year_id', User::getCurrentYearId())->whereNotNull('station_number')->pluck('station_number', 'group_id')->all() : [];
+
+            return view('examiner.general_surgery', $data + \App\Services\GsStations::forForm($this->stationsFor('gs'))
+                + ['header_title' => 'Simulation: GS Form', 'examinerGroupIds' => $assigned, 'stationForGroup' => $placed]);
         }
         $format = $format === 'viva' ? 'viva' : 'clinical';
         $formConfig = \App\Services\ExamFormConfig::get($exam, $format);

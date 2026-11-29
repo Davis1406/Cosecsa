@@ -69,7 +69,11 @@
                         <strong><i class="fas fa-stethoscope mr-1" style="color:#a02626;"></i> Exam</strong>
                         <div class="text-muted" style="font-size:.8rem;">The groups, stations and form labels below are for this exam.</div>
                     </div>
-                    <select id="examType" class="form-control form-control-sm ml-auto" style="width:auto;min-width:260px;">
+                    <div id="vivaSwitch" class="custom-control custom-switch ml-auto d-none" title="Switch off for a specialty that has no Viva: examiners are then offered the Clinical form only. Marks already given are kept.">
+                        <input type="checkbox" class="custom-control-input" id="vivaOn">
+                        <label class="custom-control-label" for="vivaOn">Viva form <span class="text-muted" id="vivaState"></span></label>
+                    </div>
+                    <select id="examType" class="form-control form-control-sm" style="width:auto;min-width:260px;">
                         @foreach($types as $t)
                             <option value="{{ $t['key'] }}" {{ ($current_exam ?? 'mcs') === $t['key'] ? 'selected' : '' }}>{{ $t['label'] }}</option>
                         @endforeach
@@ -642,7 +646,24 @@ $(function () {
     $('a[href="#esForms"]').on('shown.bs.tab', loadForms);
     $('#stationFormat').on('change', loadStations);
     $('#stationFormat').toggleClass('d-none', !isFcsExam());
+    // the Viva form of the chosen FCS exam can be switched off and on
+    var vivaOff = @json($viva_off ?? []);
+    function showViva() {
+        var on = vivaOff.indexOf(examType()) === -1;
+        $('#vivaSwitch').toggleClass('d-none', !isFcsExam());
+        $('#vivaOn').prop('checked', on);
+        $('#vivaState').text(on ? 'on' : 'off');
+    }
+    $('#vivaOn').on('change', function () {
+        var type = examType(), on = this.checked, box = $(this).prop('disabled', true);
+        api('POST', '/viva', { exam_type: type, enabled: on ? 1 : 0 })
+            .done(function (r) { vivaOff = r.viva_off || []; say(r.message); })
+            .fail(fail)
+            .always(function () { box.prop('disabled', false); showViva(); });
+    });
+    showViva();
     $('#examType').on('change', function () {
+        showViva();
         if (!ecTouched) { ecPicked = {}; ecPicked[examType()] = true; renderExamControl(); showSharedTime(); }
         renderGroups();
         $('#stationFormat').toggleClass('d-none', !isFcsExam());

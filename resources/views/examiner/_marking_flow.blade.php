@@ -162,7 +162,8 @@
     var CFG = {
         kind: @json($kind), format: @json($format ?? null), assigned: @json(array_map('strval', $assignedGroups ?? [])), stationFor: @json((object) ($stationForGroup ?? [])),
         examinedUrl: @json($sim['examined'] ?? url('examiner/examined')), reviewUrl: @json(!empty($sim) ? null : url($kind === 'mcs' || $kind === 'gs' ? 'examiner/resubmit' : 'examiner/fcs-resubmit')),
-        reviewNeedsStation: @json($kind === 'mcs' || $kind === 'gs'), userId: @json((int) Auth::id())
+        reviewNeedsStation: @json($kind === 'mcs' || $kind === 'gs'), userId: @json((int) Auth::id()),
+        pair: @json(!empty($pairStations))   // General Surgery sat twice: Stations 1-4 all day, the afternoon filed as 5-8
     };
     // What the flow remembers (the group in use, the station, tiles or list) belongs to the person signed in:
     // a tab or device used by one examiner after another (or an admin viewing as examiners) must not open in
@@ -199,7 +200,20 @@
     function candById(id) { return S.list.filter(function (c) { return String(c.candidates_id) === String(id); })[0]; }
     function marksOf(c) { return (c && S.marks[c.candidates_id]) || { all: [], mine: [] }; }
     function station() { return parseInt(stationSel.value, 10) || 0; }
-    function atStation(c, no) { return !Array.isArray(c.stations) || c.stations.indexOf(no) !== -1; }
+    // With CFG.pair, station tile k stands for k (morning) and k+4 (afternoon); the chosen candidate decides which of
+    // the two goes on the form, so the examiner only ever picks Station 1-4.
+    function baseOf(no) { no = parseInt(no, 10) || 0; return CFG.pair && no > 4 ? no - 4 : no; }
+    function actualFor(c, no) {
+        if (!CFG.pair) return no;
+        var b = baseOf(no);
+        if (!c || !Array.isArray(c.stations)) return b;
+        return c.stations.indexOf(b) === -1 && c.stations.indexOf(b + 4) !== -1 ? b + 4 : b;
+    }
+    function atStation(c, no) {
+        if (!Array.isArray(c.stations)) return true;
+        if (!CFG.pair) return c.stations.indexOf(no) !== -1;
+        return c.stations.indexOf(baseOf(no)) !== -1 || c.stations.indexOf(baseOf(no) + 4) !== -1;
+    }
     function stationList(no) { return S.list.filter(function (c) { return atStation(c, no); }); }
     // put a remembered station back on the form, telling the form as if it had been tapped
     function restoreStation(no) {
@@ -275,14 +289,14 @@
 
     // ── 2. Station ──
     function rememberStation(no) {
-        var n = parseInt(no, 10);
+        var n = baseOf(no);
         if (!n) return;
         S.lastStation = n;
         try { localStorage.setItem(STATION_KEY, String(n)); sessionStorage.setItem(NOW_KEY, String(n)); } catch (e) {}
     }
     function renderStations() {
         $('mfStationFor').textContent = groupName();
-        var options = stationOptions();
+        var options = stationOptions().filter(function (o) { return !CFG.pair || o.no <= 4; });
         // A station the exams office placed this examiner at (for this group) is offered on its own first.
         var placed = parseInt(CFG.stationFor && CFG.stationFor[groupSel.value], 10) || 0;
         var only = (!S.showAllStations && placed) ? options.filter(function (s) { return s.no === placed; })[0] : null;
@@ -298,10 +312,10 @@
             var sessions = here.map(function (c) { return c.session; }).filter(function (v, i, all) { return v && all.indexOf(v) === i; });
             if (sessions.length === 1) parts.push(sessions[0]);
             if (!S.loading && S.list.length) parts.push(here.length + (here.length === 1 ? ' candidate' : ' candidates'));
-            var mine = S.flags === 'ok' ? here.filter(function (c) { return marksOf(c).mine.indexOf(s.no) !== -1; }).length : 0;
+            var mine = S.flags === 'ok' ? here.filter(function (c) { return marksOf(c).mine.indexOf(actualFor(c, s.no)) !== -1; }).length : 0;
             if (mine) parts.push(mine + ' marked');
             var tag = placed === s.no || (!placed && S.lastStation === s.no) ? '<span class="mf-tag">' + (placed === s.no ? 'Yours' : 'Last used') + '</span>' : '';
-            return '<button type="button" class="mf-tile' + (String(stationSel.value) === String(s.no) ? ' is-picked' : '') + '" data-station="' + s.no + '"><span class="mf-t1">' + esc(s.name) + '</span>' +
+            return '<button type="button" class="mf-tile' + (String(baseOf(stationSel.value)) === String(s.no) ? ' is-picked' : '') + '" data-station="' + s.no + '"><span class="mf-t1">' + esc(s.name) + '</span>' +
                    (parts.length ? '<span class="mf-t2">' + esc(parts.join(' · ')) + '</span>' : '') + tag + '</button>';
         }).join('') || '<div class="mf-empty">No stations are available. Please tell the examinations office.</div>';
         var all = $('mfAllStations');
@@ -315,8 +329,9 @@
     // marks can be reviewed.
     function candState(c) {
         if (S.flags !== 'ok') return { k: 'none', text: '', review: null };
-        if (marksOf(c).mine.indexOf(station()) === -1) return { k: 'none', text: 'Pending', review: null };
-        return { k: 'marked', text: 'Marked', review: station() };
+        var at = actualFor(c, station());
+        if (marksOf(c).mine.indexOf(at) === -1) return { k: 'none', text: 'Pending', review: null };
+        return { k: 'marked', text: 'Marked', review: at };
     }
     function reviewHref(c, no) {
         // Review opens the editable form of the examiner's saved marks (Resubmit): MCS and General Surgery
@@ -336,7 +351,8 @@
     }
     function renderCands() {
         var here = stationList(station()), shown = listed();
-        var name = stationSel.value ? stationSel.options[stationSel.selectedIndex].text.trim() : '';
+        var option = stationOptions().filter(function (o) { return o.no === baseOf(station()); })[0];
+        var name = option ? option.name : '';
         $('mfCandCount').textContent = S.loading ? 'Loading…' : (S.allCands && here.length < S.list.length ? 'All ' + S.list.length + ' candidates' : shown.length + ' at ' + name + ' · ' + groupName());
         var more = $('mfAllCands');
         more.hidden = S.loading || here.length === S.list.length;
@@ -346,8 +362,9 @@
         if (S.loading) { grid.innerHTML = '<div class="mf-empty">Loading candidates…</div>'; return; }
         grid.innerHTML = visibleCands().map(function (c) {
             var st = candState(c);
+            var line = CFG.pair && c.session ? c.session + (st.text ? ' · ' + st.text : '') : st.text;
             return '<div class="mf-tile' + (st.k === 'marked' ? ' marked' : '') + (S.cand && String(S.cand.candidates_id) === String(c.candidates_id) ? ' is-picked' : '') + '" role="option" tabindex="0" data-cand="' + esc(c.candidates_id) + '">' +
-                   '<span class="mf-t1">' + esc(number(c)) + '</span>' + (st.text ? '<span class="mf-t2"><span class="mf-dot ' + st.k + '"></span>' + st.text + '</span>' : '') +
+                   '<span class="mf-t1">' + esc(number(c)) + '</span>' + (line ? '<span class="mf-t2"><span class="mf-dot ' + st.k + '"></span>' + esc(line) + '</span>' : '') +
                    (st.review && CFG.reviewUrl ? '<a class="mf-review" href="' + esc(reviewHref(c, st.review)) + '">Review</a>' : '') + '</div>';
         }).join('') || '<div class="mf-empty">' + (!S.list.length ? 'There are no candidates in this group.' : !shown.length ? 'No candidate is placed in this group for this station.' : 'No candidate matches.') + '</div>';
         $('mfFilter').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-filter') === S.filter); });
@@ -421,6 +438,8 @@
                 return;
             }
             S.cand = picked;
+            var at = actualFor(picked, station());
+            if (String(stationSel.value) !== String(at)) { stationSel.value = at; stationSel.dispatchEvent(new Event('change', { bubbles: true })); }
             candSel.value = String(S.cand.candidates_id); candSel.dispatchEvent(new Event('change', { bubbles: true }));
             return forward('mark');
         }

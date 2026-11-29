@@ -48,6 +48,11 @@ class ExamSetupController extends Controller
     }
 
     // The page examiners open after they log in (dashboard, Examiner Training or profile settings).
+    public function vivaUpdate(Request $request)
+    {
+        return $this->reply($this->api->post('exam-setup/viva', ['exam_type' => $request->input('exam_type'), 'enabled' => $request->boolean('enabled')]));
+    }
+
     public function examinerLandingUpdate(Request $request)
     {
         return $this->reply($this->api->post('exam-setup/examiner-landing', ['landing' => $request->input('landing')]));

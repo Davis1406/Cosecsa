@@ -201,7 +201,7 @@
                 });
         }
     </script>
-    @include('examiner._marking_flow', ['kind' => 'gs', 'format' => null, 'assignedGroups' => $examinerGroupIds ?? []])
+    @include('examiner._marking_flow', ['kind' => 'gs', 'format' => null, 'assignedGroups' => $examinerGroupIds ?? [], 'stationForGroup' => $stationForGroup ?? [], 'pairStations' => $pairStations ?? false])
     @include('examiner._confirm_submit')
     @includeWhen(empty($sim), 'examiner._offline')
 @endsection

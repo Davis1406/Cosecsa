@@ -8,7 +8,7 @@
         <div class="container-fluid">
             <h1 style="font-size:1.4rem;">General Surgery rotation {{ $year }}</h1>
             <p class="text-muted mb-0" style="font-size:.9rem;">
-                Which candidate is at which station, and when. Morning marks are entered under stations 1&ndash;4, afternoon marks under stations 5&ndash;8.
+                Which candidate is at which station, and when. The same examiners work at Stations 1&ndash;4 in both sessions; results show the afternoon marks as Stations 5&ndash;8.
             </p>
         </div>
     </section>

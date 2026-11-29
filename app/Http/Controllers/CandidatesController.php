@@ -360,7 +360,10 @@ class CandidatesController extends Controller
         }
 
         $data['header_title'] = 'GS Form';
-        $data['stations'] = $this->stationsFor('gs');
+        // two sessions: the examiner works at Stations 1-4 all day, and is offered the one they are placed at
+        $data = \App\Services\GsStations::forForm($this->stationsFor('gs')) + $data;
+        $data['stationForGroup'] = \Illuminate\Support\Facades\Schema::hasColumn('exams_groups', 'station_number')
+            ? DB::table('exams_groups')->where('exm_id', $examinerId)->where('year_id', $currentYearId)->whereNotNull('station_number')->pluck('station_number', 'group_id')->all() : [];
         $data['getRecord'] = User::getExaminerCandidates(null, $currentYearId);
         $data['groups'] = $groups;
         $data['examinerGroupIds'] = $examinerGroupIds;
@@ -523,6 +526,8 @@ class CandidatesController extends Controller
         }
 
         $currentYearId = User::getCurrentYearId();
+        // an afternoon candidate marked at Station 1-4 is filed as 5-8
+        $request->merge(['station_id' => \App\Services\GsStations::stored($request->candidate_id, $request->group_id, $request->station_id)]);
 
         $existingSubmission = DB::table($table)
             ->where('candidate_id', $request->candidate_id)
@@ -909,6 +914,8 @@ class CandidatesController extends Controller
             'updated_at'     => $firstRecord->updated_at ?? null,
         ];
 
+        $candidateResult->station_label = $this->baseTable($sourceTable) === 'gs_results' ? \App\Services\GsStations::label($candidateResult->station_id) : "Station {$candidateResult->station_id}";
+
         return view('examiner.view_results', ['candidateResult' => $candidateResult, 'header_title' => "Candidate Results", 'lastSource' => $sourceTable]);
     }
 
@@ -1119,6 +1126,9 @@ class CandidatesController extends Controller
 
     private function loadExamForm($examType, $formType, $programmeId, $casesCount)
     {
+        if ($formType === 'viva' && ! \App\Services\ExamViva::enabled($examType)) {
+            return redirect("examiner/{$examType}")->with('error', 'This exam has no Viva form.');
+        }
         // Not before the exams officer has started this exam: a waiting screen (with practice on the TEST groups).
         if ($waiting = $this->waitingScreen($examType, 'FCS ' . ucfirst(str_replace('_', ' ', $examType)) . ' - ' . ucfirst($formType), request()->url() . '?practice=1')) {
             return $waiting;

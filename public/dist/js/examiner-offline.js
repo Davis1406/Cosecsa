@@ -44,7 +44,7 @@
   var WARM_MAX_AGE_MS = 30 * 60 * 1000;
   var WARM_RETRY_MS = 2 * 60 * 1000;   // sooner when some files could not be downloaded
   var WARM_CONCURRENCY = 3;
-  var WARM_KEY = 'examiner-offline-warm-v7'; // bump to make every device re-download the offline pages
+  var WARM_KEY = 'examiner-offline-warm-v8'; // bump to make every device re-download the offline pages
   var VISITED_KEY = 'examiner-offline-exams';      // exams whose forms were opened on this device
   var SAVED_KEY = 'examiner-offline-saved-marks';  // pages of marks just saved, still to be downloaded
   var FLASH_KEY = 'examiner-offline-flash';
@@ -1085,7 +1085,7 @@
           if (!cases[m[1]]) { cases[m[1]] = []; order.push(m[1]); }
           cases[m[1]].push(pair[1]);
         });
-        children.push(el('div', { class: 'vr-station' }, [el('span', { text: 'Station ' + pendingField(row, 'station_id') }), el('small', { text: 'Total ' + formatMark(total) })]));
+        children.push(el('div', { class: 'vr-station' }, [el('span', { text: (row.label && row.label.station) || 'Station ' + pendingField(row, 'station_id') }), el('small', { text: 'Total ' + formatMark(total) })]));
         if (order.length <= 1) {
           (cases[order[0]] || []).forEach(function (m, i) { children.push(viewRow(format === 'clinical' && CLINICAL[i] ? CLINICAL[i] : 'Question ' + (i + 1), m)); });
         } else {

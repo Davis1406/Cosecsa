@@ -29,7 +29,7 @@
                             </tr>
                             <tr>
                                 <th>Station ID</th>
-                                <td>Station {{ $candidateResult->station_id }}</td>
+                                <td>{{ \App\Services\GsStations::label($candidateResult->station_id) }}</td>
                             </tr>
                             <tr>
                                 <th>Candidate ID</th>

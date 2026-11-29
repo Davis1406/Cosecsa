@@ -88,7 +88,9 @@ class ExaminerOfflineController extends Controller
             $paths[] = $page;
             if (isset(self::FCS_PROGRAMMES[$exam])) {
                 $paths[] = "{$page}/clinical";
-                $paths[] = "{$page}/viva";
+                if (\App\Services\ExamViva::enabled($exam)) {
+                    $paths[] = "{$page}/viva";
+                }
             }
         }
 

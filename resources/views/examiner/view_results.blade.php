@@ -22,7 +22,7 @@
                             <div class="vr-name">{{ $candidateResult->candidate_name }}</div>
                             <div class="vr-chips">
                                 <span class="vr-chip">Group {{ $candidateResult->group_name }}</span>
-                                <span class="vr-chip">Station {{ $candidateResult->station_id }}</span>
+                                <span class="vr-chip">{{ $candidateResult->station_label ?? 'Station ' . $candidateResult->station_id }}</span>
                             </div>
                             @if (!empty($candidateResult->created_at))
                                 <div class="vr-eyebrow mt-2"><i class="far fa-clock mr-1"></i>Submitted @include('_submitted_at', ['created' => $candidateResult->created_at, 'updated' => $candidateResult->updated_at ?? null])</div>
