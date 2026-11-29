@@ -29,14 +29,14 @@ class ExaminerInviteController extends Controller
     public function people(Request $request)
     {
         return $this->relay(fn () => $this->api->post('examiners/invite/people', array_filter(
-            $request->only(['draft_email_id', 'examiner_ids', 'user_id', 'name', 'email']), fn ($v) => $v !== null && $v !== '')));
+            $request->only(['draft_email_id', 'examiner_ids', 'user_id', 'trainer_id', 'name', 'email']), fn ($v) => $v !== null && $v !== '')));
     }
 
     // One person: add if needed, faculty, exams, password, and the e-mail.
     public function send(Request $request)
     {
         $data = array_filter(
-            $request->only(['draft_email_id', 'examiner_id', 'user_id', 'name', 'email', 'faculty', 'availability', 'password']),
+            $request->only(['draft_email_id', 'examiner_id', 'user_id', 'trainer_id', 'name', 'email', 'faculty', 'availability', 'password']),
             fn ($v) => $v !== null && $v !== '' && $v !== []
         ) + ['approved' => $request->boolean('approved')];
 

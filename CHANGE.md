@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added (2026-11-29) — Add / Send Login also finds trainers
+- The examiner login window searches the **Trainers** list too (name or e-mail). A trainer is added as an examiner with their e-mail, specialty and country; an e-mail already in the system uses that account. **Deploy cosecsa-api first.**
+
 ### Changed (2026-11-29) — Marking forms: Group, then Station, then the candidates at that station
 - All examiner marking forms (MCS, General Surgery, FCS Clinical / Viva) ask **group → station → candidate** (it was group → candidate → station). After a mark is saved the page returns to the candidates of the same group and station; a candidate is green when this examiner marked them at that station.
 - **General Surgery** lists only the candidates at the station: **stations 1–4** the group's **morning** candidates, **5–8** its **afternoon** candidates (`candidates.afternoon_group_id`), with **Show all candidates** for exceptions. A group with nobody placed lists everyone, and TEST groups are unchanged.

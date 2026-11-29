@@ -1,4 +1,4 @@
-{{-- "Add / send login": find an examiner, a Fellow or anyone with a login (or type someone new), choose their faculty
+{{-- "Add / send login": find an examiner, a Fellow, a trainer or anyone with a login (or type someone new), choose their faculty
      and exams, set their password, and e-mail it. Open with window.openExaminerLogin() or, for people ticked or picked
      in a table, window.openExaminerLogin([examinerId, ...]). Any element with data-examiner-login="id" opens it too. --}}
 <div class="modal fade" id="elModal" tabindex="-1" role="dialog" aria-labelledby="elTitle" aria-hidden="true">
@@ -10,7 +10,7 @@
       </div>
       <div class="modal-body">
         <div class="position-relative">
-          <input type="search" id="elSearch" class="form-control" autocomplete="off" placeholder="Search an examiner or Fellow by name, e-mail or Examiner ID" aria-label="Search for a person">
+          <input type="search" id="elSearch" class="form-control" autocomplete="off" placeholder="Search an examiner, Fellow or trainer by name, e-mail or Examiner ID" aria-label="Search for a person">
           <div id="elResults" class="list-group el-results d-none"></div>
         </div>
         <div class="small mt-1"><a href="#" id="elNewToggle">Not in the system? Add them by name and e-mail</a></div>
@@ -101,7 +101,7 @@ $(function () {
   function text(cls, value) { return $('<div>').addClass(cls).text(value); }
 
   function addCard(p) {
-    var key = p.examiner_id ? 'e' + p.examiner_id : p.user_id ? 'u' + p.user_id : 'n' + p.email;
+    var key = p.examiner_id ? 'e' + p.examiner_id : p.user_id ? 'u' + p.user_id : p.email ? 'n' + p.email : 't' + (p.who || {}).trainer_id;
     if (cards.some(function (c) { return c.key === key; })) { say((p.name || 'That person') + ' is already listed below.'); return; }
     var card = { key: key, p: p, done: false, examsTouched: false };
     var uid = 'el' + key.replace(/[^a-z0-9]/gi, '');
@@ -202,10 +202,10 @@ $(function () {
         res.d.results.forEach(function (r) {
           var $b = $('<button type="button" class="list-group-item list-group-item-action py-2">').appendTo($list);
           text('font-weight-bold', r.name).appendTo($b);
-          text('small text-muted', r.email + ' · ' + r.detail).appendTo($b);
+          text('small text-muted', [r.email, r.detail].filter(Boolean).join(' · ')).appendTo($b);
           $b.on('click', function () {
             $list.addClass('d-none').empty(); $('#elSearch').val('').trigger('focus'); searchSeq++;
-            addPeople(r.examiner_id ? { examiner_ids: [r.examiner_id] } : { user_id: r.user_id });
+            addPeople(r.examiner_id ? { examiner_ids: [r.examiner_id] } : r.trainer_id ? { trainer_id: r.trainer_id } : { user_id: r.user_id });
           });
         });
       }).catch(function () {});
