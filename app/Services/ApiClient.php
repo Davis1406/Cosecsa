@@ -23,10 +23,11 @@ class ApiClient
         $this->host    = config('services.cosecsa_api.host');
     }
 
-    public function get(string $path, array $query = []): Response
+    // $timeout: seconds; raise it only for a call known to take long (e.g. one over every recipient of an e-mail).
+    public function get(string $path, array $query = [], int $timeout = 30): Response
     {
         return $this->pending()
-            ->timeout(30)
+            ->timeout($timeout)
             ->get($this->url($path), $query);
     }
 
@@ -69,10 +70,10 @@ class ApiClient
         ])->all();
     }
 
-    public function post(string $path, array $data = []): Response
+    public function post(string $path, array $data = [], int $timeout = 30): Response
     {
         return $this->pending()
-            ->timeout(30)
+            ->timeout($timeout)
             ->post($this->url($path), $data);
     }
 

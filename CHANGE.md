@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Fixed (2026-11-29) — Preparing passwords for a large email showed "Server Error"
+- With a few hundred recipients, **Prepare passwords** ran past the 30-second limit between the web app and the API: the page showed an error although the API finished the job. It now waits up to 3 minutes (the review list up to 2).
+
 ### Added (2026-11-29) — Examiner emails by specialty
 - Draft Emails (Examiners): `{{specialty}}` and the General Surgery / other-specialty passages are explained under the title and shown in the preview.
 - **Review & Send** has a **Specialty** column and filter: choose a specialty, tick everyone shown and use **Send to selected**. Needs the matching API change.

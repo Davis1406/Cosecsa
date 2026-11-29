@@ -98,7 +98,8 @@ class DraftEmailsController extends Controller
     // got (read-only; JSON for the modal on the edit page).
     public function review($id)
     {
-        $response = $this->api->get("admin/draft-emails/{$id}/review");
+        // looks up every recipient's sign-in name: with a few hundred of them this nears the usual 30 seconds
+        $response = $this->api->get("admin/draft-emails/{$id}/review", [], 120);
 
         return response()->json(
             $response->json() ?? ['message' => 'Could not load the recipients.'],
@@ -130,7 +131,8 @@ class DraftEmailsController extends Controller
             return response()->json(['message' => 'Only a Super Admin can prepare the passwords.'], 403);
         }
 
-        $response = $this->api->post("admin/draft-emails/{$id}/prepare-logins", ['regenerate' => $request->boolean('regenerate')]);
+        // one password per recipient: more than 30 seconds for a few hundred
+        $response = $this->api->post("admin/draft-emails/{$id}/prepare-logins", ['regenerate' => $request->boolean('regenerate')], 180);
 
         return response()->json(
             $response->json() ?? ['message' => 'Could not prepare the passwords.'],
