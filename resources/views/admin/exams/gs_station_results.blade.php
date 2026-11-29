@@ -72,6 +72,7 @@
                                     <td>{{ $result->remarks }}</td>
                                 </tr>
                             </table>
+                            @include('_mark_log', ['revisions' => $result->revisions ?? [], 'submitted' => $result->created_at ?? null])
                         </div>
                     </div>
                 @endforeach

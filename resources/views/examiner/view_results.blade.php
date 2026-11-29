@@ -59,6 +59,12 @@
                             @endif
                         </div>
 
+                        @if (!empty($candidateResult->revisions))
+                            <div class="vr-section">
+                                @include('_mark_log', ['revisions' => $candidateResult->revisions, 'submitted' => $candidateResult->created_at])
+                            </div>
+                        @endif
+
                         <div class="vr-actions">
                             <a class="vr-btn primary" href="{{ url('examiner/resubmit/' . $candidateResult->candidate_id . '/' . $candidateResult->station_id) }}">Resubmit</a>
                             <a class="vr-btn ghost" href="{{ url('examiner/results') }}">All results</a>

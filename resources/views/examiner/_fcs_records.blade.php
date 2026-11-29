@@ -35,6 +35,7 @@
         @if (trim((string) $rec->remarks) !== '')
             <p class="vr-note"><b>Remarks:</b> {{ $rec->remarks }}</p>
         @endif
+        @include('_mark_log', ['revisions' => $rec->revisions ?? [], 'submitted' => $rec->created_at ?? null])
     @empty
         <p class="vr-empty">No {{ $format }} marks recorded.</p>
     @endforelse

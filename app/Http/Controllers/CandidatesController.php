@@ -875,6 +875,10 @@ class CandidatesController extends Controller
 
         if ($candidateRecords->isEmpty()) return back()->with('error', 'No results found for this candidate.');
 
+        foreach ($candidateRecords as $record) {
+            $record->revisions = \App\Services\MarkRevisions::of($record->source_table, [$record->id])[$record->id] ?? [];
+        }
+
         $clinicalRecords = $candidateRecords->where('exam_format', 'clinical');
         $vivaRecords = $candidateRecords->where('exam_format', 'viva');
         $candidateResult = (object)[
@@ -929,6 +933,8 @@ class CandidatesController extends Controller
             'source_table'   => $firstRecord->source_table,
             'created_at'     => $firstRecord->created_at ?? null,
             'updated_at'     => $firstRecord->updated_at ?? null,
+            // `id` is the mark's own id here (candidate_id was replaced by the join)
+            'revisions'      => \App\Services\MarkRevisions::of($firstRecord->source_table, [$firstRecord->id])[$firstRecord->id] ?? [],
         ];
 
         $candidateResult->station_label = $this->baseTable($sourceTable) === 'gs_results' ? \App\Services\GsStations::label($candidateResult->station_id) : "Station {$candidateResult->station_id}";
@@ -1016,7 +1022,8 @@ class CandidatesController extends Controller
         $gradeField = $tables[$this->baseTable($sourceTable)]['grade_field'] ?? null;
         if ($gradeField) $updateData[$gradeField] = $request->grade;
 
-        DB::table($sourceTable)->where('candidate_id', $candidate_id)->where('station_id', $station_id)->where('examiner_id', $examinerId)->update($updateData);
+        \App\Services\MarkRevisions::keep($sourceTable, $evaluation->id, Auth::id(), 'web',
+            fn () => DB::table($sourceTable)->where('candidate_id', $candidate_id)->where('station_id', $station_id)->where('examiner_id', $examinerId)->update($updateData));
 
         return $this->submissionResponse($request, 'success', 'Evaluation updated successfully.', 200, url('examiner/results'));
     }
@@ -1106,7 +1113,7 @@ class CandidatesController extends Controller
             // the resubmit form reports how many questions each case now has
             $layout = json_decode((string) $request->input('case_layout'), true);
             if (is_array($layout) && $layout && array_sum($layout) === count($questionMarks) && \App\Services\ExamFormConfig::tableHasLayout($table)) $updateData['case_layout'] = json_encode(array_map('intval', $layout));
-            DB::table($table)->where('id', $record->id)->update($updateData);
+            \App\Services\MarkRevisions::keep($table, $record->id, Auth::id(), 'web', fn () => DB::table($table)->where('id', $record->id)->update($updateData));
             $updated = true;
             break;
         }

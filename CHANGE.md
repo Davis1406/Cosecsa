@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added (2026-11-30) — Review log on the single station view
+- When an examiner reviews saved marks (Resubmit), the mark before and after is kept. The single station view (MCS, General Surgery and FCS results, and the examiner's own View page) shows **First mark**, **Second mark** and any later ones side by side, with what changed highlighted. Reviews made before this release are not recorded. Needs the matching API change and its migration.
+
 ### Added (2026-11-30) — General Surgery: morning / afternoon switch
 - **Examinations → Exams Settings** (General Surgery): choose **Morning**, **Afternoon** or **Both**. The marking page then lists only that session's candidates of the chosen group, under a "Morning session" / "Afternoon session" heading; buttons stay Station 1–4 and afternoon marks are saved as 5–8 as before. A device with no connection is offered every candidate. The mobile app is unchanged. Needs the matching API change.
 

@@ -98,6 +98,7 @@
                                 <td>{{ $result->remarks }}</td>
                             </tr>
                         </table>
+                        @include('_mark_log', ['revisions' => $result->revisions ?? [], 'submitted' => $result->created_at ?? null])
                     @endforeach
                 @else
                     <p>No result data found for this candidate.</p>
