@@ -889,6 +889,7 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
                         </li>
                         @endif
 
+                        @if (Auth::user()->hasPermission('lookups.view'))
                         <li class="nav-item">
                             <a href="{{ url('admin/draft-emails') }}"
                                 class="nav-link @if (Request::segment(2) == 'draft-emails') active @endif">
@@ -898,6 +899,7 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
                                 </p>
                             </a>
                         </li>
+                        @endif
 
                         <li class="nav-item {{ Request::segment(1) == 'progressive-reports' ? 'menu-open' : '' }}">
                             <a href="#" class="nav-link {{ Request::segment(1) == 'progressive-reports' ? 'active' : '' }}">

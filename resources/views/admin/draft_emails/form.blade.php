@@ -15,7 +15,7 @@
                             <i class="fas {{ $draftEmail ? 'fa-edit' : 'fa-paper-plane' }} mr-2"></i>
                             {{ $draftEmail ? 'Edit Draft Email' : 'New Draft Email' }}
                         </h4>
-                        <div class="meta">Use <code>[Name]</code> to personalise (preview shows "Dr. Example") and <code>@{{number}}</code> for the pending-application count (preview shows "25"). On an Examiners draft, <code>@{{username}}</code>, <code>@{{username_label}}</code> (Fellowship No, Examiner ID or Email, whichever the username is) and <code>@{{password}}</code> put in the examiner login name and a new password (preview shows "0735", "Fellowship No" and "Kx7mP3"; Send Now then sets a real new password for every recipient). Examiners drafts also take <code>@{{specialty}}</code> (their exam, e.g. FCS General Surgery), and text between <code>@{{#general_surgery}}</code> and <code>@{{/general_surgery}}</code>, or between <code>@{{#other_specialties}}</code> and <code>@{{/other_specialties}}</code>, reaches only those examiners. Emails are sent from your account, so replies come back to you.</div>
+                        <div class="meta">Use <code>[Name]</code> to personalise (preview shows "Dr. Example") and <code>@{{number}}</code> for the pending-application count (preview shows "25"). On an Examiners draft, <code>@{{username}}</code>, <code>@{{username_label}}</code> (Fellowship No, Examiner ID or Email, whichever the username is) and <code>@{{password}}</code> put in the examiner login name and a new password (preview shows "0735", "Fellowship No" and "Kx7mP3"; Send Now then sets a real new password for every recipient). Examiners drafts also take <code>@{{specialty}}</code> (their exam, e.g. FCS General Surgery), and text between <code>@{{#general_surgery}}</code> and <code>@{{/general_surgery}}</code>, or between <code>@{{#other_specialties}}</code> and <code>@{{/other_specialties}}</code>, reaches only those examiners. On other drafts, text between <code>@{{#new_login}}</code> and <code>@{{/new_login}}</code> reaches only people given a new login for that email (marked <em>New login</em> in Review &amp; Send), and <code>@{{#current_login}}</code> … <code>@{{/current_login}}</code> reaches the rest. Emails are sent from your account, so replies come back to you.</div>
                     </div>
                     <a href="{{ url('admin/draft-emails') }}" class="btn btn-new">
                         <i class="fas fa-arrow-left mr-1"></i> Back to Draft Emails
@@ -114,7 +114,8 @@
                                         $customLines = old('custom_recipients_text');
                                         if ($customLines === null) {
                                             $customLines = collect($draftEmail->custom_recipients ?? [])
-                                                ->map(fn ($r) => trim(($r['name'] ?? '') . ' <' . ($r['email'] ?? '') . '>'))
+                                                // saved entries come back from the API as objects
+                                                ->map(fn ($r) => trim(data_get($r, 'name') . ' <' . data_get($r, 'email') . '>'))
                                                 ->implode("\n");
                                         }
                                     @endphp
@@ -569,7 +570,9 @@ $(function () {
                         // the preview shows both passages, each labelled with who gets it
                         .replace(/\{\{#general_surgery\}\}/g, '<small style="color:#a02626;">[Only General Surgery examiners]</small>')
                         .replace(/\{\{#other_specialties\}\}/g, '<small style="color:#a02626;">[Only examiners of other specialties]</small>')
-                        .replace(/\{\{\/(general_surgery|other_specialties)\}\}/g, '');
+                        .replace(/\{\{#new_login\}\}/g, '<small style="color:#a02626;">[Only people given a new login]</small>')
+                        .replace(/\{\{#current_login\}\}/g, '<small style="color:#a02626;">[Only people who already have a login]</small>')
+                        .replace(/\{\{\/(general_surgery|other_specialties|new_login|current_login)\}\}/g, '');
 
         var mailHead = `
           <div style="max-width:580px; margin:0 auto; background:#fff; border:1px solid #e6e6e6;
@@ -697,7 +700,7 @@ $(function () {
                 }
                 var spec = names.length ? '<td>' + esc(r.specialty) + '</td>' : '';
                 return '<tr data-s="' + esc((r.name + ' ' + r.email + ' ' + (r.country || '') + ' ' + (r.username || '')).toLowerCase()) + '" data-spec="|' + esc(specsOf(r.specialty).join('|')) + '|" data-done="' + (r.sent_at ? 1 : 0) + '" data-marked="' + (r.marked ? 1 : 0) + '">'
-                     + pick + '<td class="text-muted">' + (i + 1) + '</td><td>' + esc(r.name) + (r.marked ? ' <span class="badge badge-warning">Marked</span>' : '') + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.country || '') + '</td>' + spec
+                     + pick + '<td class="text-muted">' + (i + 1) + '</td><td>' + esc(r.name) + (r.marked ? ' <span class="badge badge-warning">Marked</span>' : '') + (r.new_login ? ' <span class="badge badge-info">New login</span>' : '') + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.country || '') + '</td>' + spec
                      + user + pass + '<td class="rv-st">' + status + '</td>'
                      + '</tr>';
             });

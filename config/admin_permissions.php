@@ -172,5 +172,7 @@ return [
         'admin/transcripts'             => 'transcripts',
         'admin/settings/transcript-templates' => 'transcripts',
         'admin/letters'                 => 'letters',
+        // same module the API checks for drafts; unmapped, any staff account could send them
+        'admin/draft-emails'            => 'lookups',
     ],
 ];

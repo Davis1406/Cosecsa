@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Fixed (2026-11-29) — Opening a "Custom list" draft email showed "Server Error"
+- The edit page read the saved recipients as arrays; the API returns objects.
+
+### Security (2026-11-29) — Draft Emails needs a permission
+- `admin/draft-emails` was not in the permission map, so any staff account could open, edit and **send** drafts. It now needs **Countries / Hospitals / Programmes** view (to look) or manage (to change or send), as the API already does, and the menu link follows.
+
+### Added (2026-11-29) — New logins inside a staff email
+- A draft can show new sign-in details to some recipients and "use your current password" to the rest; Review & Send marks who gets a *New login*. Needs the matching API change.
+
 ### Added (2026-11-29) — Review & Send: Marked list
 - An email with its own marked list shows a **Marked list** button and a *Marked* tag on those people; with **Pending** it shows exactly who is left. Needs the matching API change.
 
