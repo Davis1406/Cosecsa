@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed (2026-11-29) — Exams Settings: folded cards, a group's examiners by specialty
+- **Current exams** and **Start the exam** are closed until clicked; their title rows show what is ticked as current and what is started.
+- For an FCS exam, the **Examiners** number, its hover list and the **Manage** window show the examiners **of that specialty** (a group's examiners are shared by every exam that sits in it, so a Paediatric examiner in group A was listed under Urology too). The others are counted in a note, and in Manage can be unfolded and removed. MCS still lists all. Fixes Paediatric Orthopaedic examiners being highlighted as Paediatric.
+
 ### Added (2026-11-29) — Several current exams, start / lock several at once, an examiner's own exam first
 - **Examiner dashboard**: the exam list starts with the examiner's **own specialty's exam** ("your exam"), selected. When theirs is not a current exam (and not started) while a current one is started, such as MCS, that one is first and theirs second. `App\Services\ExaminerExams`.
 - **Exams Settings > Current exams**: tick **several**. **Start the exam**: tick one or more exams, each showing its status, then **Start selected**, **Lock selected** or save one start time for them.

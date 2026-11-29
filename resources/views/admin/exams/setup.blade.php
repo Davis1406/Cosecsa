@@ -24,21 +24,26 @@
             <div id="esAlert"></div>
 
             <div class="card mb-3" style="border-left:4px solid #a02626;">
-                <div class="card-body py-3">
-                    <div class="d-flex flex-wrap align-items-center" style="gap:.75rem;">
-                        <div class="mr-auto">
-                            <strong><i class="fas fa-flag-checkered mr-1" style="color:#a02626;"></i> Current exams</strong>
-                            <div class="text-muted" style="font-size:.8rem;">Tick every exam running now. Each examiner sees their own exam first; if theirs is not ticked and a ticked one is started (such as MCS), that one comes first.</div>
+                <div class="card-body py-2">
+                    @php $currentKeys = $current_exams ?? [$current_exam ?? 'mcs']; @endphp
+                    <button type="button" class="es-toggle collapsed" data-toggle="collapse" data-target="#curBody" aria-expanded="false" aria-controls="curBody">
+                        <strong><i class="fas fa-flag-checkered mr-1" style="color:#a02626;"></i> Current exams</strong>
+                        <span class="es-summary text-muted" id="curSummary">{{ collect($types)->whereIn('key', $currentKeys)->pluck('label')->implode(', ') }}</span>
+                        <i class="fas fa-chevron-down es-chevron" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse" id="curBody">
+                        <div class="d-flex flex-wrap align-items-center mt-1" style="gap:.75rem;">
+                            <div class="text-muted mr-auto" style="font-size:.8rem;">Tick every exam running now. Each examiner sees their own exam first; if theirs is not ticked and a ticked one is started (such as MCS), that one comes first.</div>
+                            <button class="btn btn-sm btn-cosecsa" id="btnSaveCurrentExam"><i class="fas fa-save mr-1"></i> Save</button>
                         </div>
-                        <button class="btn btn-sm btn-cosecsa" id="btnSaveCurrentExam"><i class="fas fa-save mr-1"></i> Save</button>
-                    </div>
-                    <div class="es-picks mt-2" id="currentExams">
-                        @foreach($types as $t)
-                            <div class="custom-control custom-checkbox">
-                                <input type="checkbox" class="custom-control-input es-current" id="cur_{{ $t['key'] }}" value="{{ $t['key'] }}" {{ in_array($t['key'], $current_exams ?? [$current_exam ?? 'mcs'], true) ? 'checked' : '' }}>
-                                <label class="custom-control-label" for="cur_{{ $t['key'] }}">{{ $t['label'] }}</label>
-                            </div>
-                        @endforeach
+                        <div class="es-picks mt-2 mb-1" id="currentExams">
+                            @foreach($types as $t)
+                                <div class="custom-control custom-checkbox">
+                                    <input type="checkbox" class="custom-control-input es-current" id="cur_{{ $t['key'] }}" value="{{ $t['key'] }}" {{ in_array($t['key'], $currentKeys, true) ? 'checked' : '' }}>
+                                    <label class="custom-control-label" for="cur_{{ $t['key'] }}">{{ $t['label'] }}</label>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
             </div>
@@ -74,12 +79,15 @@
 
             {{-- ───────── Start the exams: examiners cannot select an exam or save marks until it is started ───────── --}}
             <div class="card mb-3 d-none" id="ecCard" style="border-left:4px solid #f0ad4e;">
-                <div class="card-body py-3">
-                    <div class="d-flex flex-wrap align-items-center" style="gap:.75rem;">
-                        <div class="mr-auto">
-                            <strong><i class="fas fa-play-circle mr-1" style="color:#a02626;"></i> Start the exam — <span id="ecTitle"></span></strong>
-                            <div class="text-muted" style="font-size:.8rem;">Tick one or more exams, then start or lock them together.</div>
-                        </div>
+                <div class="card-body py-2">
+                    <button type="button" class="es-toggle collapsed" data-toggle="collapse" data-target="#ecBody" aria-expanded="false" aria-controls="ecBody">
+                        <strong><i class="fas fa-play-circle mr-1" style="color:#a02626;"></i> Start the exam — <span id="ecTitle"></span></strong>
+                        <span class="es-summary" id="ecSummary"></span>
+                        <i class="fas fa-chevron-down es-chevron" aria-hidden="true"></i>
+                    </button>
+                    <div class="collapse" id="ecBody">
+                    <div class="d-flex flex-wrap align-items-center mt-1" style="gap:.75rem;">
+                        <div class="text-muted mr-auto" style="font-size:.8rem;">Tick one or more exams, then start or lock them together.</div>
                         <div class="custom-control custom-checkbox">
                             <input type="checkbox" class="custom-control-input" id="ecAll">
                             <label class="custom-control-label small" for="ecAll">Tick all</label>
@@ -97,6 +105,7 @@
                         Until an exam is started, examiners see a waiting screen and cannot select it or save marks (practice on the TEST groups stays open).
                         Start it about <strong>5 minutes before</strong> it begins. If you lock it again, marks saved on a phone without a connection wait and are saved once it is started.
                         An empty start time clears the saved one.
+                    </div>
                     </div>
                 </div>
             </div>
@@ -266,6 +275,13 @@
     .table.es-table th, .table.es-table td { vertical-align: middle; padding: .4rem 1rem; }
     .table.es-table thead th { border-top: 0; border-bottom-width: 1px; font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
     .table.es-table td { font-size: .92rem; font-variant-numeric: tabular-nums; }
+    /* cards that open on their title row */
+    .es-toggle { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; width: 100%; padding: .3rem 0; border: 0; background: transparent; color: inherit; text-align: left; }
+    .es-toggle:focus { outline: 0; }
+    .es-toggle:focus-visible { outline: 2px solid #a02626; outline-offset: 2px; }
+    .es-summary { flex: 1 1 200px; font-size: .85rem; }
+    .es-chevron { margin-left: auto; color: #8a8a8a; transition: transform .2s ease; }
+    .es-toggle:not(.collapsed) .es-chevron { transform: rotate(180deg); }
     /* ticking exams */
     .es-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .35rem .9rem; font-size: .9rem; }
     .es-exams { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; }
@@ -283,11 +299,11 @@
     .es-pop .popover-body { max-height: 70vh; overflow: auto; padding: .4rem .75rem; }
     .es-pop-row { display: flex; flex-direction: column; padding: .15rem 0; line-height: 1.25; }
     .es-pop-row small { opacity: .75; }
-    .es-pop-row.mine span { font-weight: 700; color: #a02626; }
+    .es-pop-others { margin-top: .35rem; padding-top: .35rem; border-top: 1px solid rgba(128, 128, 128, .35); font-size: .75rem; opacity: .75; }
+    .es-who.none { opacity: .55; font-weight: 400; }
     body.dark-mode .popover.es-pop { background: #2d3748; border-color: #4a5568; }
     body.dark-mode .popover.es-pop .popover-header { background: #364154; border-color: #4a5568; color: #f1f5f9; }
     body.dark-mode .popover.es-pop .popover-body { color: #e2e8f0; }
-    body.dark-mode .es-pop-row.mine span { color: #f48a8a; }
     body.dark-mode .popover.es-pop.bs-popover-left > .arrow::after { border-left-color: #2d3748; }
     .es-table .es-name { font-weight: 700; font-size: 1rem; }
     .es-table .es-actions { text-align: right; white-space: nowrap; }
@@ -336,7 +352,7 @@ $(function () {
     function vivaName(n) { return 'Viva ' + String.fromCharCode(64 + Math.min(26, Math.max(1, n))) + ' (' + n + ')'; }
     function stationFormat() { return isFcsExam() ? ($('#stationFormat').val() || 'clinical') : ''; }
     function isFcsExam() { return ['mcs', 'gs'].indexOf(examType()) === -1; }   // the FCS specialties mark by cases (Clinical / Viva)
-    var manageId = null, manageData = null, groupEditId = null, stationEditId = null, showTest = false, showAll = false;
+    var manageId = null, manageData = null, groupEditId = null, stationEditId = null, showTest = false, showAll = false, showOthers = false;
 
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
     function say(msg, ok) {
@@ -365,6 +381,8 @@ $(function () {
         if (!exams.length) { $('#ecCard').addClass('d-none'); return; }
         $('#ecCard').removeClass('d-none').css('border-left-color', exams.some(function (e) { return e.open; }) ? '#28a745' : '#f0ad4e');
         $('#ecTitle').text(examControl.year);
+        var on = exams.filter(function (e) { return e.open; });
+        $('#ecSummary').html(on.length ? '<span class="badge badge-success mr-1">Started</span>' + esc(names(on)) : '<span class="text-muted">No exam is started</span>');
         $('#ecList').html(exams.map(function (e) {
             var detail = e.open ? esc(fmtTime(e.started_at)) + (e.started_by_name ? ' by ' + esc(e.started_by_name) : '') : esc(countdown(e));
             return '<label class="es-exam' + (e.open ? ' open' : '') + (ecPicked[e.key] ? ' picked' : '') + '"><input type="checkbox" class="ec-pick" value="' + esc(e.key) + '"' + (ecPicked[e.key] ? ' checked' : '') + '>' +
@@ -404,7 +422,10 @@ $(function () {
     $('#btnSaveCurrentExam').on('click', function () {
         var keys = $('.es-current:checked').map(function () { return this.value; }).get();
         if (!keys.length) return say('Tick one or more exams.', false);
-        api('POST', '/current-exam', { exam_types: keys }).done(function (r) { say(r.message); }).fail(fail);
+        api('POST', '/current-exam', { exam_types: keys }).done(function (r) {
+            $('#curSummary').text($('.es-current:checked').map(function () { return $(this).next('label').text(); }).get().join(', '));
+            say(r.message);
+        }).fail(fail);
     });
 
     // ───── Where examiners land after login ─────
@@ -431,23 +452,31 @@ $(function () {
                 (g.is_test ? '' : '<button class="btn btn-sm btn-light btn-rename" data-id="' + g.id + '" title="Rename"><i class="fas fa-pen"></i></button> ' +
                 '<button class="btn btn-sm btn-light btn-delgroup" data-id="' + g.id + '" title="Delete"><i class="fas fa-trash text-danger"></i></button>');
             return '<tr><td><span class="es-name">' + esc(g.name) + '</span>' + test + '</td><td class="text-center">' + count((g.exam_counts || {})[et]) + '</td><td class="text-center text-muted">' + (g.candidates_mcs + g.candidates_fcs) +
-                   '</td><td class="text-center">' + (g.examiners ? '<span class="es-who" tabindex="0" data-id="' + g.id + '" aria-label="' + g.examiners + ' examiners: ' + esc((g.examiner_list || []).map(function (x) { return x.name; }).join(', ')) + '">' + g.examiners + '</span>' : count(0)) + '</td><td class="es-actions">' + actions + '</td></tr>';
+                   '</td><td class="text-center">' + examinerCount(g) + '</td><td class="es-actions">' + actions + '</td></tr>';
         });
         $('#groupsTable tbody').html(rows.join('') || '<tr><td colspan="5" class="text-muted p-3">' + (groups.length ? 'No group has ' + esc(examLabel()) + ' candidates yet.' : 'No groups yet.') + '</td></tr>');
-        // pointing at (or tabbing to) a number names the examiners, those of this exam's specialty first
+        // pointing at (or tabbing to) a number names the examiners
         $('#groupsTable .es-who').each(function () {
-            var id = $(this).data('id'), g = groups.filter(function (x) { return x.id == id; })[0];
+            var id = $(this).data('id'), g = groups.filter(function (x) { return x.id == id; })[0], mine = (g.examiner_list || []).filter(examines);
             $(this).popover({ container: 'body', trigger: 'hover focus', placement: 'left', html: true, sanitize: false, boundary: 'viewport',
-                title: 'Group ' + esc(g.name) + ' · ' + g.examiners + ' examiner' + (g.examiners === 1 ? '' : 's'), content: examinerNames(g.examiner_list || []),
+                title: 'Group ' + esc(g.name) + ' · ' + mine.length + ' ' + (examType() === 'mcs' ? '' : esc(shortLabel()) + ' ') + 'examiner' + (mine.length === 1 ? '' : 's'), content: examinerNames(mine, (g.examiner_list || []).length - mine.length),
                 template: '<div class="popover es-pop" role="tooltip"><div class="arrow"></div><h3 class="popover-header"></h3><div class="popover-body"></div></div>' });
         });
     }
-    function specialtyWord(text) { return String(text || '').toLowerCase().replace(/^fcs |surgery|\(ent\)|\(membership\)/g, '').trim(); }
-    function examinerNames(list) {
-        var word = specialtyWord(examLabel()), mine = function (x) { return examType() !== 'mcs' && word && specialtyWord(x.specialty).indexOf(word) === 0; };
-        return list.slice().sort(function (a, b) { return mine(b) - mine(a); }).map(function (x) {
-            return '<div class="es-pop-row' + (mine(x) ? ' mine' : '') + '"><span>' + esc(x.name) + '</span><small>' + esc([x.code, x.specialty].filter(Boolean).join(' · ')) + '</small></div>';
-        }).join('');
+    // A group's examiners are shared by every exam that sits in it: an FCS exam lists those of its own specialty,
+    // MCS (examined by every specialty) lists all of them.
+    function examines(x) { return examType() === 'mcs' || x.exam === examType(); }
+    function shortLabel() { return examLabel().replace(/^FCS /, ''); }
+    function examinerCount(g) {
+        var all = g.examiner_list || [], mine = all.filter(examines);
+        if (!all.length) return count(0);
+        return '<span class="es-who' + (mine.length ? '' : ' none') + '" tabindex="0" data-id="' + g.id + '" aria-label="' + mine.length + ' examiners: ' + esc(mine.map(function (x) { return x.name; }).join(', ')) + '">' + mine.length + '</span>';
+    }
+    function examinerNames(list, others) {
+        var rows = list.map(function (x) {
+            return '<div class="es-pop-row"><span>' + esc(x.name) + '</span><small>' + esc([x.code, x.specialty].filter(Boolean).join(' · ')) + '</small></div>';
+        }).join('') || '<div class="es-pop-row">No ' + esc(shortLabel()) + ' examiner in this group yet.</div>';
+        return rows + (others ? '<div class="es-pop-others">' + others + ' examiner' + (others === 1 ? '' : 's') + ' of other specialties ' + (others === 1 ? 'is' : 'are') + ' also in this group.</div>' : '');
     }
     function reloadGroups() { return api('GET', '/overview').done(function (r) { groups = r.groups; renderGroups(); }); }
     renderGroups();
@@ -477,17 +506,21 @@ $(function () {
         return api('GET', '/groups/' + manageId + q).done(function (r) {
             manageData = r;
             $('#mgName').text(r.group.name); $('#mgYear').text(r.year);
-            $('#mgExCount').text(r.examiners.length); $('#mgCandCount').text(r.candidates.length);
-            $('#mgExTable tbody').html(r.examiners.map(function (e) {
+            var mine = r.examiners.filter(examines), others = r.examiners.filter(function (e) { return !examines(e); });
+            $('#mgExCount').text(mine.length); $('#mgCandCount').text(r.candidates.length);
+            var row = function (e) {
                 if (examType() !== 'mcs') {   // placing an examiner at a station is an MCS feature
-                    return '<tr><td>' + esc(e.name) + '<small class="text-muted d-block">' + esc(e.examiner_id || '') + (e.specialty ? ' · ' + esc(e.specialty) : '') + '</small></td><td></td>' +
+                    return '<tr' + (examines(e) ? '' : ' class="mg-other' + (showOthers ? '' : ' d-none') + '"') + '><td>' + esc(e.name) + '<small class="text-muted d-block">' + esc(e.examiner_id || '') + (e.specialty ? ' · ' + esc(e.specialty) : '') + '</small></td><td></td>' +
                            '<td class="text-right"><button class="btn btn-sm btn-light btn-rmex" data-id="' + e.id + '" title="Remove"><i class="fas fa-times text-danger"></i></button></td></tr>';
                 }
                 var stOpts = '<option value="">Any station</option>' + (r.stations || []).map(function (s) { return '<option value="' + s.number + '"' + (String(e.station) === String(s.number) ? ' selected' : '') + '>' + esc(s.name || 'Station ' + s.number) + '</option>'; }).join('');
                 return '<tr><td>' + esc(e.name) + '<small class="text-muted d-block">' + esc(e.examiner_id || '') + (e.specialty ? ' · ' + esc(e.specialty) : '') + '</small></td>' +
                        '<td style="width:150px;"><select class="form-control form-control-sm mg-station" data-id="' + e.id + '" title="MCS station for this examiner in this group">' + stOpts + '</select></td>' +
                        '<td class="text-right"><button class="btn btn-sm btn-light btn-rmex" data-id="' + e.id + '" title="Remove"><i class="fas fa-times text-danger"></i></button></td></tr>';
-            }).join('') || '<tr><td class="text-muted" colspan="3">No examiners yet.</td></tr>');
+            };
+            var none = '<tr><td class="text-muted" colspan="3">' + (others.length ? 'No ' + esc(shortLabel()) + ' examiner in this group yet.' : 'No examiners yet.') + '</td></tr>';
+            var fold = others.length ? '<tr><td colspan="3"><button type="button" class="btn btn-sm btn-link p-0" id="mgOthers" data-count="' + others.length + '">' + othersLabel(others.length) + '</button></td></tr>' : '';
+            $('#mgExTable tbody').html((mine.map(row).join('') || none) + fold + others.map(row).join(''));
             renderAvail();
             $('#mgCandTable tbody').html(r.candidates.map(function (c) {
                 return '<tr><td><input type="checkbox" class="mg-cand" value="' + c.id + '"></td><td><strong>' + esc(c.number || '—') + '</strong></td><td>' + esc(c.entry_number || '') +
@@ -497,19 +530,26 @@ $(function () {
             $('#mgMoveTo').html('<option value="">Move to group…</option>' + r.other_groups.map(function (g) { return '<option value="' + g.id + '">Group ' + esc(g.name) + '</option>'; }).join(''));
         }).fail(fail);
     }
+    function othersLabel(n) { return (showOthers ? 'Hide' : 'Show') + ' ' + n + ' examiner' + (n === 1 ? '' : 's') + ' of other specialties in this group'; }
+    $('#mgExTable').on('click', '#mgOthers', function () { showOthers = !showOthers; $('#mgExTable .mg-other').toggleClass('d-none', !showOthers); $(this).text(othersLabel($(this).data('count'))); });
     function renderAvail() {
         var q = ($('#mgExSearch').val() || '').toLowerCase();
         $('#mgExAvail').html(manageData.available_examiners.filter(function (e) {
             return !q || (e.name || '').toLowerCase().indexOf(q) !== -1 || (e.examiner_id || '').toLowerCase().indexOf(q) !== -1;
         }).slice(0, 400).map(function (e) { return '<option value="' + e.id + '">' + esc(e.name) + ' (' + esc(e.examiner_id || '') + ')</option>'; }).join(''));
     }
-    $('#groupsTable').on('click', '.btn-manage', function () { manageId = $(this).data('id'); loadManage().done(function () { $('#manageModal').modal('show'); }); });
+    $('#groupsTable').on('click', '.btn-manage', function () { manageId = $(this).data('id'); showOthers = false; loadManage().done(function () { $('#manageModal').modal('show'); }); });
     $('#mgAllExams').on('change', function () { if (manageId) loadManage(); });
     $('#mgExSearch').on('input', function () { if (manageData) renderAvail(); });
     $('#btnAddExaminers').on('click', function () {
         var ids = $('#mgExAvail').val() || [];
         if (!ids.length) return say('Pick one or more examiners first.', false);
-        api('POST', '/groups/' + manageId + '/examiners', { examiner_ids: ids }).done(function (r) { say(r.message); loadManage(); reloadGroups(); }).fail(fail);
+        api('POST', '/groups/' + manageId + '/examiners', { examiner_ids: ids }).done(function (r) {
+            say(r.message);
+            // someone of another specialty was added: unfold that part, so they are seen in the list
+            loadManage().done(function (g) { if ((g.examiners || []).some(function (e) { return !examines(e) && ids.indexOf(String(e.id)) !== -1; }) && !showOthers) $('#mgOthers').trigger('click'); });
+            reloadGroups();
+        }).fail(fail);
     });
     $('#mgExTable').on('change', '.mg-station', function () {
         api('POST', '/groups/' + manageId + '/examiners/' + $(this).data('id') + '/station', { station_number: $(this).val() }).done(function (r) { say(r.message); }).fail(fail);
