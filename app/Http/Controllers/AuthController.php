@@ -108,6 +108,10 @@ class AuthController extends Controller
             Auth::logout();
             return redirect()->back()->with('error', 'You are not assigned to the selected role.');
         }
+        if ($role === 9 && \App\Services\ExaminerAccess::isRevoked($user->id)) {
+            Auth::logout();
+            return redirect()->back()->with('error', \App\Services\ExaminerAccess::MESSAGE);
+        }
 
         session(['active_role' => $role]);
         session()->forget('pending_role');
@@ -170,6 +174,9 @@ class AuthController extends Controller
 
         if (!Auth::user()->hasRole($role)) {
             return redirect()->back()->with('error', 'You are not assigned to this role.');
+        }
+        if ($role === 9 && !session('impersonator_id') && \App\Services\ExaminerAccess::isRevoked(Auth::id())) {
+            return redirect()->back()->with('error', \App\Services\ExaminerAccess::MESSAGE);
         }
 
         session(['active_role' => $role]);

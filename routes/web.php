@@ -619,6 +619,8 @@ Route::prefix('admin/exams/setup')->controller(\App\Http\Controllers\ExamSetupCo
     Route::post('stations/{id}/delete', 'stationDestroy')->whereNumber('id');
 });
 Route::get('admin/exams/examiner-confirmation', [ExamsController::class, 'ExaminerconfirmationView'])->name('examiner.examiner_confirmation');
+Route::get('admin/exams/access', [\App\Http\Controllers\ExamAccessController::class, 'index']);
+Route::post('admin/exams/access/{action}', [\App\Http\Controllers\ExamAccessController::class, 'update'])->whereIn('action', ['revoke', 'restore']);
 Route::post('admin/exams/send-bulk-email', [ExamsController::class, 'sendBulkEmail'])->name('examiners.bulk.email');
 Route::post('admin/exams/examiner/{id}/send-confirmation', [ExamsController::class, 'sendConfirmationEmail'])->name('examiner.send.confirmation');
 Route::post('admin/exams/examiner/{id}/quick-update', [ExamsController::class, 'quickUpdate'])->name('examiner.quick.update');

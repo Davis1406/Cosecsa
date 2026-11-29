@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added (2026-11-30) — Exam Access: revoke and restore examiner sign-in
+- **Examinations → Examiners → Exam Access** (staff who manage examiners): filter to people who are not one of the year's examiners, observers, or those sent a login; tick them and **Revoke access** or **Restore access**, with the names and warnings shown first. A revoked examiner cannot sign in to, or use, the examiner pages; records, groups, marks and other roles are untouched. Needs the matching API change and its migration.
+
 ### Changed (2026-11-30) — General Surgery: the afternoon reads Stations 5–8
 - On the marking page an examiner's station reads **Station 1–4** in the morning and **Station 5–8** in the afternoon (a morning Station 4 is Station 8), and **Station 4 / 8** when both sessions are listed. Marks, results and the examiner's own pages show the same numbers. How marks are saved is unchanged.
 
