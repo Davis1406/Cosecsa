@@ -26,6 +26,17 @@ class ExamSetupController extends Controller
         return view('admin.exams.setup', $this->withExamKeys($response->json()) + ['header_title' => 'Exams Settings', 'exam_control' => $control->successful() ? $control->json() : null]);
     }
 
+    // Examinations > GS Rotation: which candidate is at which station and when (read only).
+    public function rotation()
+    {
+        $response = $this->api->get('exam-setup/gs-rotation');
+        if ($response->failed()) {
+            return redirect('admin/exams/examiners')->with('error', $response->json('message') ?? 'Could not load the rotation.');
+        }
+
+        return view('admin.exams.gs_rotation', $response->json() + ['header_title' => 'GS Rotation']);
+    }
+
     public function overview()
     {
         return $this->reply($this->api->get('exam-setup/overview'), fn (array $data) => $this->withExamKeys($data));

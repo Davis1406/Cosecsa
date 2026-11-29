@@ -630,6 +630,15 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
                                 </li>
                                 @endif
 
+                                @if (Auth::user()->hasPermission('examiners.view'))
+                                <li class="nav-item">
+                                    <a href="{{ url('admin/exams/gs_rotation') }}" class="nav-link @if (Request::segment(3) == 'gs_rotation') active @endif">
+                                        <i class="fas fa-sync-alt nav-icon"></i>
+                                        <p>GS Rotation</p>
+                                    </a>
+                                </li>
+                                @endif
+
                                 @if (Auth::user()->hasPermission('examiners.manage'))
                                 <li class="nav-item">
                                     <a href="{{ url('admin/exams/simulation') }}" class="nav-link @if (Request::segment(3) == 'simulation') active @endif">

@@ -571,6 +571,7 @@ Route::match(['GET', 'POST'], 'admin/exams/view_examiner/{id}', [ExamsController
 Route::get('admin/exams/edit_examiner/{id}', [ExamsController::class,'edit']);
 Route::post('admin/exams/edit_examiner/{id}', [ExamsController::class,'update'])->name('examiner.update');
 // Exam groups (candidates + examiners) and stations of each exam type
+Route::get('admin/exams/gs_rotation', [\App\Http\Controllers\ExamSetupController::class, 'rotation']);
 // Exam Simulation: the real marking forms and results screens over separate simulation marks
 Route::prefix('admin/exams/simulation')->controller(\App\Http\Controllers\ExamSimulationController::class)->name('admin.exams.simulation.')->group(function () {
     Route::get('/', 'simIndex')->name('index');

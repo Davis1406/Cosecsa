@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added (2026-11-29) — Examinations > GS Rotation
+- The General Surgery rotation per group, morning and afternoon, with the examiners now at each station, candidate names on hover and a candidate search. View permission (Examiners). Needs the matching API change.
+
 ### Fixed (2026-11-29) — Opening a "Custom list" draft email showed "Server Error"
 - The edit page read the saved recipients as arrays; the API returns objects.
 
