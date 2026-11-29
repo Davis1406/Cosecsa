@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added (2026-11-29) — Review & Send: All / Pending / Sent
+- The recipient list can show everyone, only those **not yet sent** the email, or only those **sent** it, together with the specialty filter and search; the counts follow them. Choosing a status clears the ticks.
+
 ### Fixed (2026-11-29) — Preparing passwords for a large email showed "Server Error"
 - With a few hundred recipients, **Prepare passwords** ran past the 30-second limit between the web app and the API: the page showed an error although the API finished the job. It now waits up to 3 minutes (the review list up to 2).
 

@@ -272,7 +272,12 @@
 
  <div id="rvSelConfirm" class="mb-2"></div>
                     <div id="rvSelResult" class="mb-2"></div>
-                    <div class="d-flex flex-wrap" style="gap:.5rem;">
+                    <div class="d-flex flex-wrap align-items-start" style="gap:.5rem;">
+                        <div class="rv-status mb-2" id="rvStatus" role="group" aria-label="Show by status">
+                            <button type="button" class="rv-btn rv-btn-ghost" data-status="" aria-pressed="true">All <span class="rv-n"></span></button>
+                            <button type="button" class="rv-btn rv-btn-ghost" data-status="0" aria-pressed="false">Pending <span class="rv-n"></span></button>
+                            <button type="button" class="rv-btn rv-btn-ghost" data-status="1" aria-pressed="false">Sent <span class="rv-n"></span></button>
+                        </div>
                         <select id="rvSpec" class="form-control form-control-sm mb-2 d-none" style="max-width:320px;" aria-label="Specialty"></select>
                         <input type="search" id="rvSearch" class="form-control form-control-sm mb-2" style="flex:1; min-width:220px;" placeholder="Search name, email, country or username&hellip;">
                     </div>
@@ -373,6 +378,13 @@
     .rv-btn-quiet { background:transparent; color:#6d6666; padding-left:8px; padding-right:8px; }
     .rv-btn-quiet:hover:not(:disabled) { background:#f4eeee; color:#231f1f; }
     .rv-btn-sm { padding:3px 10px; font-size:.76rem; gap:5px; border-radius:6px; }
+    /* Review & Send: All / Pending / Sent, joined, at the height of the boxes beside it */
+    .rv-status { display:inline-flex; }
+    .rv-status .rv-btn { height:calc(1.8125rem + 2px); padding:0 12px; font-size:.82rem; border-radius:0; margin-left:-1px; }
+    .rv-status .rv-btn:first-child { margin-left:0; border-radius:6px 0 0 6px; }
+    .rv-status .rv-btn:last-child { border-radius:0 6px 6px 0; }
+    .rv-status .rv-btn[aria-pressed="true"], .rv-status .rv-btn[aria-pressed="true"]:hover { background:#a02626; border-color:#a02626; color:#fff; position:relative; }
+    .rv-status .rv-n { font-weight:400; opacity:.85; }
     .rv-pwdots { letter-spacing:2px; color:#9a9090; }
     #rvTable code.rv-pwval { color:#a02626; font-weight:700; font-size:.9rem; background:#fbeaea; padding:1px 7px; border-radius:5px; user-select:all; }
 
@@ -389,6 +401,7 @@
     body.dark-mode .rv-btn-ghost { background:#111827; border-color:#4b5563; color:#f87171; }
     body.dark-mode .rv-btn-ghost:hover:not(:disabled), body.dark-mode .rv-btn-ghost[aria-pressed="true"] { background:#3a1f1f; border-color:#f87171; }
     body.dark-mode .rv-btn-quiet { color:#9ca3af; }
+    body.dark-mode .rv-status .rv-btn[aria-pressed="true"], body.dark-mode .rv-status .rv-btn[aria-pressed="true"]:hover { background:#dc2626; border-color:#dc2626; color:#fff; }
     body.dark-mode .rv-btn-quiet:hover:not(:disabled) { background:#374151; color:#f3f4f6; }
     body.dark-mode #rvTable code.rv-pwval { background:#3a1f1f; color:#fca5a5; }
     body.dark-mode .de-card-panel { background:#1f2937; }
@@ -595,7 +608,7 @@ $(function () {
     @if($draftEmail)
     (function () {
         var url = @json(url('admin/draft-emails/'.$draftEmail->id.'/review'));
-        var timer = null, last = null, pw = null, selSending = false; // pw: email -> {username, password} while passwords are shown
+        var timer = null, last = null, pw = null, selSending = false, status = ''; // status: '' all, '0' pending, '1' sent // pw: email -> {username, password} while passwords are shown
 
         function num(n) { return Number(n || 0).toLocaleString(); }
         function card(value, label, tone) {
@@ -679,7 +692,7 @@ $(function () {
                         : (shown ? '<code class="rv-pwval">' + esc(shown) + '</code>' : '<span class="rv-pwdots">&bull;&bull;&bull;&bull;&bull;&bull;</span>')) + '</td>';
                 }
                 var spec = names.length ? '<td>' + esc(r.specialty) + '</td>' : '';
-                return '<tr data-s="' + esc((r.name + ' ' + r.email + ' ' + (r.country || '') + ' ' + (r.username || '')).toLowerCase()) + '" data-spec="|' + esc(specsOf(r.specialty).join('|')) + '|">'
+                return '<tr data-s="' + esc((r.name + ' ' + r.email + ' ' + (r.country || '') + ' ' + (r.username || '')).toLowerCase()) + '" data-spec="|' + esc(specsOf(r.specialty).join('|')) + '|" data-done="' + (r.sent_at ? 1 : 0) + '">'
                      + pick + '<td class="text-muted">' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.country || '') + '</td>' + spec
                      + user + pass + '<td class="rv-st">' + status + '</td>'
                      + '</tr>';
@@ -766,6 +779,8 @@ $(function () {
                 .done(function (res) {
                     ok++;
                     $st.html('<span class="badge badge-success">Sent</span> <span class="text-muted small">' + esc((res.sent_at || '').slice(0, 16)) + '</span>');
+                    // counted as sent from now; the row stays in view until the list reloads at the end
+                    p.$row.attr('data-done', '1');
                     p.$row.find('.rv-pick').prop({ checked: false, disabled: !!(last && last.credentials) });
                 })
                 .fail(function (xhr) {
@@ -789,14 +804,20 @@ $(function () {
 
         function filter() {
             var q = ($('#rvSearch').val() || '').trim().toLowerCase(), spec = $('#rvSpec').val() || '', shown = 0, total = 0;
+            var counts = { '': 0, '0': 0, '1': 0 };   // within the search and specialty, whatever status is chosen
             $('#rvTable tbody tr').each(function () {
                 total++;
-                var ok = (!q || $(this).data('s').toString().indexOf(q) !== -1)
-                      && (!spec || String($(this).attr('data-spec')).indexOf('|' + spec + '|') !== -1);
+                var match = (!q || $(this).data('s').toString().indexOf(q) !== -1)
+                         && (!spec || String($(this).attr('data-spec')).indexOf('|' + spec + '|') !== -1);
+                var done = String($(this).attr('data-done'));
+                if (match) { counts['']++; counts[done]++; }
+                var ok = match && (status === '' || done === status);
                 $(this).toggle(ok);
                 if (ok) shown++;
             });
-            $('#rvShown').text(q || spec ? ('Showing ' + shown + ' of ' + total + '. To send only to these, tick them and use "Send to selected".') : (total + ' recipients'));
+            $('#rvStatus .rv-btn').each(function () { $(this).find('.rv-n').text('(' + num(counts[String($(this).attr('data-status'))]) + ')'); });
+            $('#rvShown').text(!(q || spec || status !== '') ? (total + ' recipients')
+                : (shown ? 'Showing ' + shown + ' of ' + total + '. To send only to these, tick them and use "Send to selected".' : 'No one matches. ' + total + ' recipients in all.'));
         }
 
         function load(done) {
@@ -861,6 +882,12 @@ $(function () {
             load(function () { $b.prop('disabled', false).find('i').removeClass('fa-spin'); });
         });
         $('#rvSearch').on('input', filter);
+        // choosing a status clears the ticks too
+        $('#rvStatus').on('click', '.rv-btn', function () {
+            status = String($(this).attr('data-status'));
+            $('#rvStatus .rv-btn').attr('aria-pressed', 'false'); $(this).attr('aria-pressed', 'true');
+            $('#rvTable .rv-pick, #rvPickAll').prop('checked', false); filter(); updatePicked();
+        });
         // changing the specialty clears the ticks, so nobody hidden is sent to by mistake
         $('#rvSpec').on('change', function () { $('#rvTable .rv-pick, #rvPickAll').prop('checked', false); filter(); updatePicked(); });
         $('#reviewModal').on('hidden.bs.modal', function () { clearTimeout(timer); });
