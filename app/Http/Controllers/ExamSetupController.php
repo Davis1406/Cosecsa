@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Services\ApiClient;
-use App\Services\ExaminerExams;
 use Illuminate\Http\Request;
 
 // Examinations > Exams Settings (admin/exams/setup): the exam groups with their candidates
@@ -23,12 +22,12 @@ class ExamSetupController extends Controller
 
         $control = $this->api->get('exam-setup/exam-control', ['all' => 1]);
 
-        return view('admin.exams.setup', $this->withExamKeys($response->json()) + ['header_title' => 'Exams Settings', 'exam_control' => $control->successful() ? $control->json() : null]);
+        return view('admin.exams.setup', $response->json() + ['header_title' => 'Exams Settings', 'exam_control' => $control->successful() ? $control->json() : null]);
     }
 
     public function overview()
     {
-        return $this->reply($this->api->get('exam-setup/overview'), fn (array $data) => $this->withExamKeys($data));
+        return $this->reply($this->api->get('exam-setup/overview'));
     }
 
     public function currentExamUpdate(Request $request)
@@ -55,7 +54,7 @@ class ExamSetupController extends Controller
 
     public function group(Request $request, $id)
     {
-        return $this->reply($this->api->get("exam-setup/groups/{$id}", array_filter(['exam_type' => $request->input('exam_type')])), fn (array $data) => isset($data['examiners']) ? ['examiners' => $this->tagExams($data['examiners'])] + $data : $data);
+        return $this->reply($this->api->get("exam-setup/groups/{$id}", array_filter(['exam_type' => $request->input('exam_type')])));
     }
 
     public function groupStore(Request $request)
@@ -143,29 +142,8 @@ class ExamSetupController extends Controller
         ];
     }
 
-    // Each examiner of each group says which exam their specialty is (a group's examiners are shared by every exam
-    // that sits in it, so the page lists those of the exam being managed).
-    private function withExamKeys(array $data): array
+    private function reply($response)
     {
-        foreach ($data['groups'] ?? [] as $i => $group) {
-            $data['groups'][$i]['examiner_list'] = $this->tagExams($group['examiner_list'] ?? []);
-        }
-
-        return $data;
-    }
-
-    private function tagExams(array $examiners): array
-    {
-        return array_map(fn (array $e) => ['exam' => ExaminerExams::keyFor($e['specialty'] ?? null)] + $e, $examiners);
-    }
-
-    private function reply($response, ?callable $with = null)
-    {
-        $data = $response->json();
-        if ($with && $response->successful() && is_array($data)) {
-            $data = $with($data);
-        }
-
-        return response()->json($data ?? ['message' => 'No answer from the server.'], $response->status());
+        return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
 }

@@ -140,6 +140,7 @@
                                 <tbody></tbody>
                             </table></div>
                         </div>
+                        <div class="card-footer d-none" id="groupsReserves" style="font-size:.88rem;"></div>
                         <div class="card-footer text-muted d-none" id="groupsHidden" style="font-size:.8rem;"></div>
                     </div>
                 </div>
@@ -299,8 +300,11 @@
     .es-pop .popover-body { max-height: 70vh; overflow: auto; padding: .4rem .75rem; }
     .es-pop-row { display: flex; flex-direction: column; padding: .15rem 0; line-height: 1.25; }
     .es-pop-row small { opacity: .75; }
-    .es-pop-others { margin-top: .35rem; padding-top: .35rem; border-top: 1px solid rgba(128, 128, 128, .35); font-size: .75rem; opacity: .75; }
-    .es-who.none { opacity: .55; font-weight: 400; }
+    .es-pop-head { margin: .35rem 0 .1rem; font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #a02626; }
+    .es-pop-head:first-child { margin-top: 0; }
+    .es-pop-cand { display: flex; gap: .6rem; padding: .08rem 0; line-height: 1.3; }
+    .es-pop-cand strong { flex: 0 0 4.9rem; font-variant-numeric: tabular-nums; }
+    body.dark-mode .es-pop-head { color: #f48a8a; }
     body.dark-mode .popover.es-pop { background: #2d3748; border-color: #4a5568; }
     body.dark-mode .popover.es-pop .popover-header { background: #364154; border-color: #4a5568; color: #f1f5f9; }
     body.dark-mode .popover.es-pop .popover-body { color: #e2e8f0; }
@@ -344,6 +348,7 @@ $(function () {
     var base = @json(url('admin/exams/setup'));
     var csrf = $('meta[name="csrf-token"]').attr('content') || @json(csrf_token());
     var yearName = @json($year);
+    var reserves = @json((object) ($reserves ?? []));
     var groups = @json($groups);
     var examTypes = @json($types);
     function examType() { return $('#examType').val() || 'mcs'; }
@@ -352,7 +357,7 @@ $(function () {
     function vivaName(n) { return 'Viva ' + String.fromCharCode(64 + Math.min(26, Math.max(1, n))) + ' (' + n + ')'; }
     function stationFormat() { return isFcsExam() ? ($('#stationFormat').val() || 'clinical') : ''; }
     function isFcsExam() { return ['mcs', 'gs'].indexOf(examType()) === -1; }   // the FCS specialties mark by cases (Clinical / Viva)
-    var manageId = null, manageData = null, groupEditId = null, stationEditId = null, showTest = false, showAll = false, showOthers = false;
+    var manageId = null, manageData = null, groupEditId = null, stationEditId = null, showTest = false, showAll = false;
 
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
     function say(msg, ok) {
@@ -451,34 +456,68 @@ $(function () {
             var actions = '<button class="btn btn-sm btn-light btn-manage" data-id="' + g.id + '"><i class="fas fa-users-cog mr-1"></i>Manage</button> ' +
                 (g.is_test ? '' : '<button class="btn btn-sm btn-light btn-rename" data-id="' + g.id + '" title="Rename"><i class="fas fa-pen"></i></button> ' +
                 '<button class="btn btn-sm btn-light btn-delgroup" data-id="' + g.id + '" title="Delete"><i class="fas fa-trash text-danger"></i></button>');
-            return '<tr><td><span class="es-name">' + esc(g.name) + '</span>' + test + '</td><td class="text-center">' + count((g.exam_counts || {})[et]) + '</td><td class="text-center text-muted">' + (g.candidates_mcs + g.candidates_fcs) +
+            return '<tr><td><span class="es-name">' + esc(g.name) + '</span>' + test + '</td><td class="text-center">' + candidateCount(g, et) + '</td><td class="text-center text-muted">' + (g.candidates_mcs + g.candidates_fcs) +
                    '</td><td class="text-center">' + examinerCount(g) + '</td><td class="es-actions">' + actions + '</td></tr>';
         });
         $('#groupsTable tbody').html(rows.join('') || '<tr><td colspan="5" class="text-muted p-3">' + (groups.length ? 'No group has ' + esc(examLabel()) + ' candidates yet.' : 'No groups yet.') + '</td></tr>');
-        // pointing at (or tabbing to) a number names the examiners
-        $('#groupsTable .es-who').each(function () {
-            var id = $(this).data('id'), g = groups.filter(function (x) { return x.id == id; })[0], mine = (g.examiner_list || []).filter(examines);
-            $(this).popover({ container: 'body', trigger: 'hover focus', placement: 'left', html: true, sanitize: false, boundary: 'viewport',
-                title: 'Group ' + esc(g.name) + ' · ' + mine.length + ' ' + (examType() === 'mcs' ? '' : esc(shortLabel()) + ' ') + 'examiner' + (mine.length === 1 ? '' : 's'), content: examinerNames(mine, (g.examiner_list || []).length - mine.length),
-                template: '<div class="popover es-pop" role="tooltip"><div class="arrow"></div><h3 class="popover-header"></h3><div class="popover-body"></div></div>' });
+        // this exam's examiners who have no group
+        var spare = (reserves || {})[et] || [];
+        $('#groupsReserves').toggleClass('d-none', !spare.length).html(spare.length ? '<strong class="mr-1">Reserves</strong> ' + who('es-res', 0, spare.length, spare.length + ' reserves: ' + spare.map(function (x) { return x.name; }).join(', ')) +
+            ' <span class="text-muted">' + esc(examLabel()) + ' examiner' + (spare.length === 1 ? '' : 's') + ' with no group. Add one to a group under Manage.</span>' : '');
+        // pointing at (or tabbing to) a number names the people: the candidates of this exam, the examiners, or the reserves
+        $('#groupsTable .es-who, #groupsReserves .es-who').each(function () {
+            if ($(this).hasClass('es-res')) return whoPopover($(this), 'Reserves · ' + spare.length, reserveNames(spare), 'right');
+            var cands = $(this).hasClass('es-cands'), id = $(this).data('id'), g = groups.filter(function (x) { return x.id == id; })[0];
+            var list = cands ? (g.exam_candidates || {})[et] || [] : g.examiner_list || [];
+            whoPopover($(this), 'Group ' + esc(g.name) + ' · ' + list.length + ' ' + (cands ? esc(examLabel()) + ' candidate' : 'examiner') + (list.length === 1 ? '' : 's'),
+                       cands ? candidateNames(list) : examinerNames(list), cands ? 'right' : 'left');
         });
     }
-    // A group's examiners are shared by every exam that sits in it: an FCS exam lists those of its own specialty,
-    // MCS (examined by every specialty) lists all of them.
-    function examines(x) { return examType() === 'mcs' || x.exam === examType(); }
-    function shortLabel() { return examLabel().replace(/^FCS /, ''); }
+    function who(kind, id, n, label) { return '<span class="es-who ' + kind + '" tabindex="0" data-id="' + id + '" aria-label="' + esc(label) + '">' + n + '</span>'; }
+    function candidateCount(g, et) {
+        var n = (g.exam_counts || {})[et] || 0, list = (g.exam_candidates || {})[et] || [];
+        return list.length ? who('es-cands', g.id, n, n + ' candidates: ' + list.map(function (c) { return c.number || c.name; }).join(', ')) : count(n);
+    }
     function examinerCount(g) {
-        var all = g.examiner_list || [], mine = all.filter(examines);
-        if (!all.length) return count(0);
-        return '<span class="es-who' + (mine.length ? '' : ' none') + '" tabindex="0" data-id="' + g.id + '" aria-label="' + mine.length + ' examiners: ' + esc(mine.map(function (x) { return x.name; }).join(', ')) + '">' + mine.length + '</span>';
+        var list = g.examiner_list || [];
+        return list.length ? who('es-exm', g.id, list.length, list.length + ' examiners: ' + list.map(function (x) { return x.name; }).join(', ')) : count(0);
     }
-    function examinerNames(list, others) {
-        var rows = list.map(function (x) {
-            return '<div class="es-pop-row"><span>' + esc(x.name) + '</span><small>' + esc([x.code, x.specialty].filter(Boolean).join(' · ')) + '</small></div>';
-        }).join('') || '<div class="es-pop-row">No ' + esc(shortLabel()) + ' examiner in this group yet.</div>';
-        return rows + (others ? '<div class="es-pop-others">' + others + ' examiner' + (others === 1 ? '' : 's') + ' of other specialties ' + (others === 1 ? 'is' : 'are') + ' also in this group.</div>' : '');
+    // the list stays open while the pointer is on the number or on the list itself, so a long one can be scrolled
+    function whoPopover(el, title, content, side) {
+        el.popover({ container: 'body', trigger: 'manual', placement: side, html: true, sanitize: false, boundary: 'viewport', title: title, content: content,
+            template: '<div class="popover es-pop" role="tooltip"><div class="arrow"></div><h3 class="popover-header"></h3><div class="popover-body"></div></div>' });
+        var timer, hide = function () { timer = setTimeout(function () { el.popover('hide'); }, 250); }, keep = function () { clearTimeout(timer); };
+        el.on('mouseenter focus', function () {
+            keep();
+            $('.es-who').not(el).popover('hide');
+            if (!$('#' + el.attr('aria-describedby')).length) el.popover('show');
+            $('#' + el.attr('aria-describedby')).off('.who').on('mouseenter.who', keep).on('mouseleave.who', hide);
+        }).on('mouseleave blur', hide).on('keydown', function (ev) { if (ev.key === 'Escape') el.popover('hide'); });
     }
-    function reloadGroups() { return api('GET', '/overview').done(function (r) { groups = r.groups; renderGroups(); }); }
+    function popRow(main, small) { return '<div class="es-pop-row"><span>' + esc(main) + '</span>' + (small ? '<small>' + esc(small) + '</small>' : '') + '</div>'; }
+    function popPart(heading, rows) { return (heading ? '<div class="es-pop-head">' + esc(heading) + '</div>' : '') + rows.join(''); }
+    // reserves, by the part they come for (those only invited so far say so)
+    function reserveNames(list) {
+        var roles = list.map(function (x) { return x.role || 'Examiner'; }).filter(function (r, i, all) { return all.indexOf(r) === i; }).sort();
+        return roles.map(function (role) {
+            return popPart(role, list.filter(function (x) { return (x.role || 'Examiner') === role; }).map(function (x) { return popRow(x.name, x.code); }));
+        }).join('');
+    }
+    // General Surgery is examined twice: the morning and the afternoon candidates of the group are listed apart
+    function candidateNames(list) {
+        return ['Morning', 'Afternoon', null].map(function (session) {
+            var rows = list.filter(function (c) { return (c.session || null) === session; });
+            return rows.length ? popPart(session, rows.map(function (c) { return '<div class="es-pop-cand"><strong>' + esc(c.number || '—') + '</strong><span>' + esc(c.name) + '</span></div>'; })) : '';
+        }).join('');
+    }
+    // General Surgery examiners are shown at the station they are placed at, as in the exam timetable
+    function examinerNames(list) {
+        var row = function (x) { return popRow(x.name, [x.code, x.specialty].filter(Boolean).join(' · ')); };
+        if (examType() !== 'gs' || !list.some(function (x) { return x.station; })) return list.map(row).join('');
+        var stations = list.map(function (x) { return +x.station || 99; }).filter(function (n, i, all) { return all.indexOf(n) === i; }).sort(function (a, b) { return a - b; });
+        return stations.map(function (n) { return popPart(n === 99 ? 'No station' : 'Station ' + n, list.filter(function (x) { return (+x.station || 99) === n; }).map(row)); }).join('');
+    }
+    function reloadGroups() { return api('GET', '/overview').done(function (r) { groups = r.groups; reserves = r.reserves; renderGroups(); }); }
     renderGroups();
     $('#showTestGroups').on('change', function () { showTest = this.checked; renderGroups(); });
     $('#showAllGroups').on('change', function () { showAll = this.checked; renderGroups(); });
@@ -506,21 +545,17 @@ $(function () {
         return api('GET', '/groups/' + manageId + q).done(function (r) {
             manageData = r;
             $('#mgName').text(r.group.name); $('#mgYear').text(r.year);
-            var mine = r.examiners.filter(examines), others = r.examiners.filter(function (e) { return !examines(e); });
-            $('#mgExCount').text(mine.length); $('#mgCandCount').text(r.candidates.length);
-            var row = function (e) {
+            $('#mgExCount').text(r.examiners.length); $('#mgCandCount').text(r.candidates.length);
+            $('#mgExTable tbody').html(r.examiners.map(function (e) {
                 if (examType() !== 'mcs') {   // placing an examiner at a station is an MCS feature
-                    return '<tr' + (examines(e) ? '' : ' class="mg-other' + (showOthers ? '' : ' d-none') + '"') + '><td>' + esc(e.name) + '<small class="text-muted d-block">' + esc(e.examiner_id || '') + (e.specialty ? ' · ' + esc(e.specialty) : '') + '</small></td><td></td>' +
+                    return '<tr><td>' + esc(e.name) + '<small class="text-muted d-block">' + esc(e.examiner_id || '') + (e.specialty ? ' · ' + esc(e.specialty) : '') + '</small></td><td></td>' +
                            '<td class="text-right"><button class="btn btn-sm btn-light btn-rmex" data-id="' + e.id + '" title="Remove"><i class="fas fa-times text-danger"></i></button></td></tr>';
                 }
                 var stOpts = '<option value="">Any station</option>' + (r.stations || []).map(function (s) { return '<option value="' + s.number + '"' + (String(e.station) === String(s.number) ? ' selected' : '') + '>' + esc(s.name || 'Station ' + s.number) + '</option>'; }).join('');
                 return '<tr><td>' + esc(e.name) + '<small class="text-muted d-block">' + esc(e.examiner_id || '') + (e.specialty ? ' · ' + esc(e.specialty) : '') + '</small></td>' +
                        '<td style="width:150px;"><select class="form-control form-control-sm mg-station" data-id="' + e.id + '" title="MCS station for this examiner in this group">' + stOpts + '</select></td>' +
                        '<td class="text-right"><button class="btn btn-sm btn-light btn-rmex" data-id="' + e.id + '" title="Remove"><i class="fas fa-times text-danger"></i></button></td></tr>';
-            };
-            var none = '<tr><td class="text-muted" colspan="3">' + (others.length ? 'No ' + esc(shortLabel()) + ' examiner in this group yet.' : 'No examiners yet.') + '</td></tr>';
-            var fold = others.length ? '<tr><td colspan="3"><button type="button" class="btn btn-sm btn-link p-0" id="mgOthers" data-count="' + others.length + '">' + othersLabel(others.length) + '</button></td></tr>' : '';
-            $('#mgExTable tbody').html((mine.map(row).join('') || none) + fold + others.map(row).join(''));
+            }).join('') || '<tr><td class="text-muted" colspan="3">No examiners yet.</td></tr>');
             renderAvail();
             $('#mgCandTable tbody').html(r.candidates.map(function (c) {
                 return '<tr><td><input type="checkbox" class="mg-cand" value="' + c.id + '"></td><td><strong>' + esc(c.number || '—') + '</strong></td><td>' + esc(c.entry_number || '') +
@@ -530,26 +565,19 @@ $(function () {
             $('#mgMoveTo').html('<option value="">Move to group…</option>' + r.other_groups.map(function (g) { return '<option value="' + g.id + '">Group ' + esc(g.name) + '</option>'; }).join(''));
         }).fail(fail);
     }
-    function othersLabel(n) { return (showOthers ? 'Hide' : 'Show') + ' ' + n + ' examiner' + (n === 1 ? '' : 's') + ' of other specialties in this group'; }
-    $('#mgExTable').on('click', '#mgOthers', function () { showOthers = !showOthers; $('#mgExTable .mg-other').toggleClass('d-none', !showOthers); $(this).text(othersLabel($(this).data('count'))); });
     function renderAvail() {
         var q = ($('#mgExSearch').val() || '').toLowerCase();
         $('#mgExAvail').html(manageData.available_examiners.filter(function (e) {
             return !q || (e.name || '').toLowerCase().indexOf(q) !== -1 || (e.examiner_id || '').toLowerCase().indexOf(q) !== -1;
         }).slice(0, 400).map(function (e) { return '<option value="' + e.id + '">' + esc(e.name) + ' (' + esc(e.examiner_id || '') + ')</option>'; }).join(''));
     }
-    $('#groupsTable').on('click', '.btn-manage', function () { manageId = $(this).data('id'); showOthers = false; loadManage().done(function () { $('#manageModal').modal('show'); }); });
+    $('#groupsTable').on('click', '.btn-manage', function () { manageId = $(this).data('id'); loadManage().done(function () { $('#manageModal').modal('show'); }); });
     $('#mgAllExams').on('change', function () { if (manageId) loadManage(); });
     $('#mgExSearch').on('input', function () { if (manageData) renderAvail(); });
     $('#btnAddExaminers').on('click', function () {
         var ids = $('#mgExAvail').val() || [];
         if (!ids.length) return say('Pick one or more examiners first.', false);
-        api('POST', '/groups/' + manageId + '/examiners', { examiner_ids: ids }).done(function (r) {
-            say(r.message);
-            // someone of another specialty was added: unfold that part, so they are seen in the list
-            loadManage().done(function (g) { if ((g.examiners || []).some(function (e) { return !examines(e) && ids.indexOf(String(e.id)) !== -1; }) && !showOthers) $('#mgOthers').trigger('click'); });
-            reloadGroups();
-        }).fail(fail);
+        api('POST', '/groups/' + manageId + '/examiners', { examiner_ids: ids }).done(function (r) { say(r.message); loadManage(); reloadGroups(); }).fail(fail);
     });
     $('#mgExTable').on('change', '.mg-station', function () {
         api('POST', '/groups/' + manageId + '/examiners/' + $(this).data('id') + '/station', { station_number: $(this).val() }).done(function (r) { say(r.message); }).fail(fail);

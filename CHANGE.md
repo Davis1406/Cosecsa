@@ -4,9 +4,13 @@
 
 ## [Unreleased]
 
-### Changed (2026-11-29) — Exams Settings: folded cards, a group's examiners by specialty
+### Changed (2026-11-29) — Exams Settings: groups show whoever is placed in them; candidates on hover
+- A group's **Examiners** are all those placed in it again (the list by specialty of earlier today is undone). For General Surgery they are shown **by station**.
+- General Surgery shows its **Reserves** under the groups: its examiners for the year who have no group, with names on hover.
+- Pointing at a **candidates** number lists those candidates (number and name), morning and afternoon apart for General Surgery. Both lists stay open while the pointer is on them. **Deploy cosecsa-api first.**
+
+### Changed (2026-11-29) — Exams Settings: folded cards
 - **Current exams** and **Start the exam** are closed until clicked; their title rows show what is ticked as current and what is started.
-- For an FCS exam, the **Examiners** number, its hover list and the **Manage** window show the examiners **of that specialty** (a group's examiners are shared by every exam that sits in it, so a Paediatric examiner in group A was listed under Urology too). The others are counted in a note, and in Manage can be unfolded and removed. MCS still lists all. Fixes Paediatric Orthopaedic examiners being highlighted as Paediatric.
 
 ### Added (2026-11-29) — Several current exams, start / lock several at once, an examiner's own exam first
 - **Examiner dashboard**: the exam list starts with the examiner's **own specialty's exam** ("your exam"), selected. When theirs is not a current exam (and not started) while a current one is started, such as MCS, that one is first and theirs second. `App\Services\ExaminerExams`.
