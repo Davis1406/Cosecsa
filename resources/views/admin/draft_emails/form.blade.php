@@ -15,7 +15,7 @@
                             <i class="fas {{ $draftEmail ? 'fa-edit' : 'fa-paper-plane' }} mr-2"></i>
                             {{ $draftEmail ? 'Edit Draft Email' : 'New Draft Email' }}
                         </h4>
-                        <div class="meta">Use <code>[Name]</code> to personalise (preview shows "Dr. Example") and <code>@{{number}}</code> for the pending-application count (preview shows "25"). On an Examiners draft, <code>@{{username}}</code>, <code>@{{username_label}}</code> (Fellowship No, Examiner ID or Email, whichever the username is) and <code>@{{password}}</code> put in the examiner login name and a new password (preview shows "0735", "Fellowship No" and "Kx7mP3"; Send Now then sets a real new password for every recipient). Emails are sent from your account, so replies come back to you.</div>
+                        <div class="meta">Use <code>[Name]</code> to personalise (preview shows "Dr. Example") and <code>@{{number}}</code> for the pending-application count (preview shows "25"). On an Examiners draft, <code>@{{username}}</code>, <code>@{{username_label}}</code> (Fellowship No, Examiner ID or Email, whichever the username is) and <code>@{{password}}</code> put in the examiner login name and a new password (preview shows "0735", "Fellowship No" and "Kx7mP3"; Send Now then sets a real new password for every recipient). Examiners drafts also take <code>@{{specialty}}</code> (their exam, e.g. FCS General Surgery), and text between <code>@{{#general_surgery}}</code> and <code>@{{/general_surgery}}</code>, or between <code>@{{#other_specialties}}</code> and <code>@{{/other_specialties}}</code>, reaches only those examiners. Emails are sent from your account, so replies come back to you.</div>
                     </div>
                     <a href="{{ url('admin/draft-emails') }}" class="btn btn-new">
                         <i class="fas fa-arrow-left mr-1"></i> Back to Draft Emails
@@ -272,11 +272,14 @@
 
  <div id="rvSelConfirm" class="mb-2"></div>
                     <div id="rvSelResult" class="mb-2"></div>
-                    <input type="search" id="rvSearch" class="form-control form-control-sm mb-2" placeholder="Search name, email, country or username&hellip;">
+                    <div class="d-flex flex-wrap" style="gap:.5rem;">
+                        <select id="rvSpec" class="form-control form-control-sm mb-2 d-none" style="max-width:320px;" aria-label="Specialty"></select>
+                        <input type="search" id="rvSearch" class="form-control form-control-sm mb-2" style="flex:1; min-width:220px;" placeholder="Search name, email, country or username&hellip;">
+                    </div>
                     <div class="table-responsive border rounded" style="max-height:340px; overflow:auto;">
                         <table class="table table-sm table-hover mb-0" id="rvTable">
                             <thead class="thead-light" style="position:sticky; top:0;">
-                                <tr><th style="width:34px;"><input type="checkbox" id="rvPickAll" title="Tick everyone shown"></th><th style="width:44px;">#</th><th>Name</th><th>Email</th><th>Country</th><th class="rv-cred d-none">Username</th><th class="rv-pw d-none">Password</th><th style="width:170px;">Status</th></tr>
+                                <tr><th style="width:34px;"><input type="checkbox" id="rvPickAll" title="Tick everyone shown"></th><th style="width:44px;">#</th><th>Name</th><th>Email</th><th>Country</th><th class="rv-spec d-none">Specialty</th><th class="rv-cred d-none">Username</th><th class="rv-pw d-none">Password</th><th style="width:170px;">Status</th></tr>
                             </thead>
                             <tbody></tbody>
                         </table>
@@ -538,13 +541,18 @@ $(function () {
     }
 
     function updatePreview() {
-        var subject = ($('#subjectInput').val() || '(no subject)').replace(/\[Name\]/g, 'Dr. Example');
+        var subject = ($('#subjectInput').val() || '(no subject)').replace(/\[Name\]/g, 'Dr. Example').replace(/\{\{specialty\}\}/gi, 'FCS General Surgery');
         var body = $('#bodyEditor').summernote('code')
                         .replace(/\[Name\]/g, '<strong>Dr. Example</strong>')
                         .replace(/\{\{number\}\}/g, '<strong>25</strong>')
                         .replace(/\{\{username_label\}\}/g, 'Fellowship No')
                         .replace(/\{\{username\}\}/g, '0735')
-                        .replace(/\{\{password\}\}/g, 'Kx7mP3');
+                        .replace(/\{\{password\}\}/g, 'Kx7mP3')
+                        .replace(/\{\{specialty\}\}/gi, '<strong>FCS General Surgery</strong>')
+                        // the preview shows both passages, each labelled with who gets it
+                        .replace(/\{\{#general_surgery\}\}/g, '<small style="color:#a02626;">[Only General Surgery examiners]</small>')
+                        .replace(/\{\{#other_specialties\}\}/g, '<small style="color:#a02626;">[Only examiners of other specialties]</small>')
+                        .replace(/\{\{\/(general_surgery|other_specialties)\}\}/g, '');
 
         var mailHead = `
           <div style="max-width:580px; margin:0 auto; background:#fff; border:1px solid #e6e6e6;
@@ -647,6 +655,13 @@ $(function () {
                 $('#rvRunning').addClass('d-none');
             }
 
+            // examiners drafts: a Specialty column and a filter, to send one specialty at a time
+            var specs = {};
+            d.recipients.forEach(function (r) { if (r.specialty !== undefined) specsOf(r.specialty).forEach(function (n) { specs[n] = (specs[n] || 0) + 1; }); });
+            var names = Object.keys(specs).sort(), chosen = $('#rvSpec').val() || '';
+            $('.rv-spec, #rvSpec').toggleClass('d-none', !names.length);
+            $('#rvSpec').html('<option value="">All specialties</option>' + names.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + ' (' + specs[n] + ')</option>'; }).join('')).val(specs[chosen] ? chosen : '');
+
             var rows = d.recipients.map(function (r, i) {
                 // who it has gone to, and when (any time, not only the last day)
                 var status = r.sent_at
@@ -663,8 +678,9 @@ $(function () {
                     pass = '<td>' + (!r.has_password ? '<span class="text-muted small">' + (r.sent ? 'not kept' : 'not prepared') + '</span>'
                         : (shown ? '<code class="rv-pwval">' + esc(shown) + '</code>' : '<span class="rv-pwdots">&bull;&bull;&bull;&bull;&bull;&bull;</span>')) + '</td>';
                 }
-                return '<tr data-s="' + esc((r.name + ' ' + r.email + ' ' + (r.country || '') + ' ' + (r.username || '')).toLowerCase()) + '">'
-                     + pick + '<td class="text-muted">' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.country || '') + '</td>'
+                var spec = names.length ? '<td>' + esc(r.specialty) + '</td>' : '';
+                return '<tr data-s="' + esc((r.name + ' ' + r.email + ' ' + (r.country || '') + ' ' + (r.username || '')).toLowerCase()) + '" data-spec="|' + esc(specsOf(r.specialty).join('|')) + '|">'
+                     + pick + '<td class="text-muted">' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.email) + '</td><td>' + esc(r.country || '') + '</td>' + spec
                      + user + pass + '<td class="rv-st">' + status + '</td>'
                      + '</tr>';
             });
@@ -687,6 +703,9 @@ $(function () {
             clearTimeout(timer);
             if (d.running && $('#reviewModal').hasClass('show')) { timer = setTimeout(load, 5000); }
         }
+
+        // someone on two exam lists comes as "A and B": they are counted and found under both
+        function specsOf(text) { return text ? String(text).split(' and ') : []; }
 
         function updatePicked() {
             var n = $('#rvTable .rv-pick:checked').length;
@@ -769,14 +788,15 @@ $(function () {
         }
 
         function filter() {
-            var q = ($('#rvSearch').val() || '').trim().toLowerCase(), shown = 0, total = 0;
+            var q = ($('#rvSearch').val() || '').trim().toLowerCase(), spec = $('#rvSpec').val() || '', shown = 0, total = 0;
             $('#rvTable tbody tr').each(function () {
                 total++;
-                var ok = !q || $(this).data('s').toString().indexOf(q) !== -1;
+                var ok = (!q || $(this).data('s').toString().indexOf(q) !== -1)
+                      && (!spec || String($(this).attr('data-spec')).indexOf('|' + spec + '|') !== -1);
                 $(this).toggle(ok);
                 if (ok) shown++;
             });
-            $('#rvShown').text(q ? ('Showing ' + shown + ' of ' + total) : (total + ' recipients'));
+            $('#rvShown').text(q || spec ? ('Showing ' + shown + ' of ' + total + '. To send only to these, tick them and use "Send to selected".') : (total + ' recipients'));
         }
 
         function load(done) {
@@ -841,6 +861,8 @@ $(function () {
             load(function () { $b.prop('disabled', false).find('i').removeClass('fa-spin'); });
         });
         $('#rvSearch').on('input', filter);
+        // changing the specialty clears the ticks, so nobody hidden is sent to by mistake
+        $('#rvSpec').on('change', function () { $('#rvTable .rv-pick, #rvPickAll').prop('checked', false); filter(); updatePicked(); });
         $('#reviewModal').on('hidden.bs.modal', function () { clearTimeout(timer); });
 
         $('#rvSendForm').on('submit', function () {

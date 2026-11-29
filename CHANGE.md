@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added (2026-11-29) — Examiner emails by specialty
+- Draft Emails (Examiners): `{{specialty}}` and the General Surgery / other-specialty passages are explained under the title and shown in the preview.
+- **Review & Send** has a **Specialty** column and filter: choose a specialty, tick everyone shown and use **Send to selected**. Needs the matching API change.
+
 ### Changed (2026-11-29) — Offline marking downloads far less
 - Saving a mark no longer downloads everything again: only that mark's View / Resubmit pages and the results page.
 - A full preparation runs when the dashboard is opened (or **Prepare now**), on the first page after the examiner's exam is started or on opening another exam's form, and otherwise at most every **30 minutes** (it was 2).
