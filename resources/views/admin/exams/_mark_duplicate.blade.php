@@ -7,7 +7,7 @@
 --}}
 @if (empty($simulation) && !empty($result->result_id) && !empty($result->can_duplicate) && empty($result->duplicated) && Auth::user()->hasPermission('examiners.manage'))
     <div class="d-flex flex-wrap align-items-center d-print-none mark-duplicate mt-2 mb-2" style="gap:.4rem;"
-         data-id="{{ $result->result_id }}" data-table="{{ $table }}" data-total="{{ $result->total }}" data-examiner="{{ $result->examiner_name }}">
+         data-id="{{ $result->result_id }}" data-table="{{ $table }}" data-total="{{ $result->counted_total ?? $result->total }}" data-examiner="{{ $result->examiner_name }}">
         <label class="small text-muted mb-0">Only one examiner marked this station?</label>
         <button type="button" class="btn btn-success btn-sm mark-duplicate-go"><i class="fas fa-clone"></i> Duplicate score</button>
     </div>

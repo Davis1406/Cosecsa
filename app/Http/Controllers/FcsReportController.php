@@ -13,7 +13,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 // (admin/exams prefix): GET needs view, POST needs manage.
 class FcsReportController extends Controller
 {
-    private const ACTIONS = ['pass-marks', 'scoring', 'absent', 'clear', 'group-stations', 'candidate-stations'];
+    private const ACTIONS = ['pass-marks', 'scoring', 'questions', 'absent', 'clear', 'group-stations', 'candidate-stations'];
 
     public function __construct(private ApiClient $api) {}
 
@@ -63,7 +63,7 @@ class FcsReportController extends Controller
     {
         abort_unless(in_array($action, self::ACTIONS, true), 404);
         $response = $this->api->post("exam-results/report/{$exam}/{$action}",
-            $request->only(['year_id', 'total_pass_mark', 'candidate_ids', 'absent', 'scope', 'station', 'group_id', 'dry_run', 'stations', 'mode', 'scoring']), 90);
+            $request->only(['year_id', 'total_pass_mark', 'candidate_ids', 'absent', 'scope', 'station', 'group_id', 'dry_run', 'stations', 'mode', 'scoring', 'clinical', 'viva']), 90);
 
         return response()->json($response->json() ?? ['message' => 'The change could not be saved.'], $response->status() ?: 502);
     }

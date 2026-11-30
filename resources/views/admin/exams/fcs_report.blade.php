@@ -9,6 +9,8 @@
     $num = fn ($v) => $v === null ? '–' : rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.');
     $base = url("admin/exams/fcs_report/{$exam}");
     $scoring = $scoring ?? null;
+    $questions = isset($questions) ? (array) $questions : null;
+    $entered = (array) ($question_counts ?? []);
     $singles = $scoring === 'sum' ? collect($rows)->sum(fn ($r) => collect($r['stations'])->filter(fn ($c) => $c['counted'] && count($c['examiners']) === 1)->count()) : 0;
 @endphp
 
@@ -31,6 +33,7 @@
             @include('_message')
             <div id="frMsg" role="status"></div>
 
+            @include('admin.exams._questions_note', ['questions' => $questions])
             <div class="row">
                 @foreach ([['Candidates', $a['candidates']], ['Marked', $a['marked']], ['Passed', $a['passed']], ['Failed', $a['failed']], ['Pass rate', $a['pass_rate'] === null ? '–' : $num($a['pass_rate']) . '%'], ['Average', $a['mean'] === null ? '–' : $num($a['mean']) . '%']] as [$label, $value])
                     <div class="col-6 col-md-2"><div class="card mb-2"><div class="card-body py-2 text-center">
@@ -68,6 +71,17 @@
                         @else
                             <span class="small text-muted">Station score: {{ ucfirst($scoring) }}</span>
                         @endif
+                    @endif
+                    @if ($questions !== null && $canManage)
+                        {{-- count each mark as X questions: the average of those answered × X; empty = as entered --}}
+                        <div class="d-flex flex-wrap align-items-center" style="gap:.35rem;">
+                            @foreach (array_merge(['clinical' => $hasViva ? 'Clinical' : 'Questions per mark'], $hasViva ? ['viva' => 'Viva'] : []) as $format => $label)
+                                @php $have = (array) ($entered[$format] ?? []); @endphp
+                                <label class="small text-muted mb-0" for="frQ{{ $format }}" title="{{ $have ? 'Entered: ' . collect($have)->map(fn ($n, $q) => "$n mark" . ($n == 1 ? '' : 's') . " with $q questions")->implode(', ') : 'No marks yet' }}">{{ $hasViva ? $label . ' questions' : $label }}</label>
+                                <input type="number" id="frQ{{ $format }}" class="form-control form-control-sm fr-questions" data-format="{{ $format }}" data-saved="{{ $questions[$format] ?? '' }}" value="{{ $questions[$format] ?? '' }}" min="1" max="12" step="1" placeholder="as entered" style="width:105px;">
+                            @endforeach
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="frQuestions"><i class="fas fa-calculator mr-1"></i> Apply</button>
+                        </div>
                     @endif
                     <span class="ml-auto"></span>
                     @if ($canManage)<a class="btn btn-sm btn-outline-primary" href="{{ url('admin/exams/missing_marks') }}"><i class="fas fa-envelope mr-1"></i> Missing marks reminder</a>@endif
@@ -287,6 +301,18 @@ $(function () {
             : "Score by Average? Each station is the average of the examiners who marked it, counted as two examiners' marks.";
         CosecsaAlert.confirm(ask + ' Percentages and Pass / Fail can change on this report, its Excel results and the printed report, for everyone.', { variant: 'question', confirmText: scoring === 'sum' ? 'Use Sum' : 'Use Average' })
             .then(function (ok) { if (ok) post('scoring', { scoring: scoring }).done(done).fail(failed); });
+    });
+    // what it would change is asked for first, and only then is it saved
+    $('#frQuestions').on('click', function () {
+        var data = { clinical: '', viva: '' }, changed = false;
+        $('.fr-questions').each(function () { data[$(this).data('format')] = this.value.trim(); if (this.value.trim() !== String($(this).data('saved'))) changed = true; });
+        if (!changed) return say('Type the number of questions each mark should count as, or empty the box to use the marks as entered.', 'warning');
+        var btn = $(this).prop('disabled', true);
+        post('questions', $.extend({ dry_run: 1 }, data)).done(function (r) {
+            var ask = (r.said || 'Marks count as entered') + '. ' + (r.said ? r.marks + ' saved mark' + (r.marks === 1 ? ' has' : 's have') + ' a different number of questions. ' : '')
+                + 'Scores change for ' + r.scores + ' candidate' + (r.scores === 1 ? '' : 's') + ' (' + r.to_pass + ' to Pass, ' + r.to_fail + ' to Fail). This applies to the results pages, this report, its Excel results and the printed report, for everyone. Saved marks are unchanged.';
+            CosecsaAlert.confirm(ask, { variant: 'question', confirmText: 'Apply' }).then(function (ok) { if (ok) post('questions', data).done(done).fail(failed); });
+        }).fail(failed).always(function () { btn.prop('disabled', false); });
     });
     $('#frSavePass').on('click', function () { post('pass-marks', { total_pass_mark: $('#frPass').val() }).done(done).fail(failed); });
     function setAbsent(absent) {

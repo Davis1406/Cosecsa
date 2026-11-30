@@ -71,6 +71,7 @@
                                     </div>
                                     @endif
 
+                                    @include('admin.exams._questions_note')
                                     <table id="fcsresultstable" class="table table-bordered table-striped">
                                         <thead>
                                         <tr>

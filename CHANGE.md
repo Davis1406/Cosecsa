@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added - Count each mark as X questions (2026-11-30)
+- FCS Reports: **Questions per mark** (staff who manage examiners), per exam, year and format. Each mark counts as the
+  average of its answered questions × X on the results pages, report, Excel, printed report and station pages; saved marks
+  are unchanged and emptying the box restores them. Shows what would change before saving. Needs the matching API change.
+
 ### Added - FCS Reports: search by examiner (2026-11-30)
 - The report's search also matches examiner names (suggested while typing; accents and capitals ignored): it lists the
   candidates they marked and highlights the station scores they gave. File: `admin/exams/fcs_report`.

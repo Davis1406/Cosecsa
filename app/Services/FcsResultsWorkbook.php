@@ -29,6 +29,8 @@ class FcsResultsWorkbook
         $sheet->setTitle($data['exam'] === 'gs' ? 'GS' : mb_substr(trim(str_replace(['FCS ', '(ENT)'], '', $data['name'])), 0, 31));
         $rows = array_values($data['rows']);
         $sumScoring = ($data['scoring'] ?? 'average') === 'sum';
+        // "count each mark as X questions" per format: the sheet keeps every question as entered and works it out
+        $counted = array_filter((array) ($data['questions'] ?? []));
         $stations = array_values($data['stations']);
         $col = fn (int $n) => Coordinate::stringFromColumnIndex($n);
         $text = fn (string $cell, $value) => $sheet->setCellValueExplicit($cell, (string) $value, DataType::TYPE_STRING);
@@ -122,7 +124,7 @@ class FcsResultsWorkbook
         $viva = (bool) array_filter($stations, fn ($s) => $s['format'] === 'viva');
         $finals = array_merge(['Total Clinical'], $viva ? ['Total Viva'] : [], ['Total', '%', 'Grade', 'Grade']);
         $finalStart = $c;
-        $head($col($c) . '1:' . $col($c + count($finals) - 1) . '2', $sumScoring ? 'Final (sum of marks)' : 'Final', '00B050', 24);
+        $head($col($c) . '1:' . $col($c + count($finals) - 1) . '2', ($sumScoring ? 'Final (sum of marks)' : 'Final') . ($counted ? ', ' . implode(', ', array_map(fn ($format, $q) => "$format as $q questions", array_keys($counted), $counted)) : ''), '00B050', $counted ? 14 : 24);
         $colour = ['Total Clinical' => '8EAADB', 'Total Viva' => '8EAADB', 'Total' => 'BDD7EE', '%' => 'AEABAB', 'Grade' => '00B050'];
         $at = [];
         foreach ($finals as $k => $label) {
@@ -168,9 +170,16 @@ class FcsResultsWorkbook
                     $means = implode('+', array_map(fn ($x) => 'IFERROR(AVERAGE(' . $col($x[0]) . $r . ':' . $col($x[1]) . $r . '),0)', $block['ranges']));
                     // the highest mark of a question, as the form that was marked offers it
                     $first = $cell['examiners'][0];
-                    $scale = $first['max'] / max(1, count($first['marks']));
-                    $sheet->setCellValue($block['points'] . $r, $sumScoring ? "=SUM($all)" : "=IF(($present)=0,0,($means)/($present)*(COUNT($all)/($present))*2)");
-                    $sheet->setCellValue($block['max'] . $r, $sumScoring ? "=IF(($present)=0,0,COUNT($all)/($present)*$scale*MAX(2,$present))" : "=IF(($present)=0,0,COUNT($all)/($present)*$scale*2)");
+                    $x = $counted[$station['format']] ?? null;
+                    $scale = $first['max'] / max(1, $x ?: count($first['marks']));
+                    if ($x) {
+                        // each examiner counts the average of their questions × X
+                        $sheet->setCellValue($block['points'] . $r, $sumScoring ? "=($means)*$x" : "=IF(($present)=0,0,($means)/($present)*$x*2)");
+                        $sheet->setCellValue($block['max'] . $r, "=IF(($present)=0,0,$x*$scale*" . ($sumScoring ? "MAX(2,$present)" : '2') . ')');
+                    } else {
+                        $sheet->setCellValue($block['points'] . $r, $sumScoring ? "=SUM($all)" : "=IF(($present)=0,0,($means)/($present)*(COUNT($all)/($present))*2)");
+                        $sheet->setCellValue($block['max'] . $r, $sumScoring ? "=IF(($present)=0,0,COUNT($all)/($present)*$scale*MAX(2,$present))" : "=IF(($present)=0,0,COUNT($all)/($present)*$scale*2)");
+                    }
                 } else {
                     $sheet->setCellValue($block['points'] . $r, 0);
                     $sheet->setCellValue($block['max'] . $r, 0);

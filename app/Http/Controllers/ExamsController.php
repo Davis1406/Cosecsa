@@ -848,6 +848,7 @@ class ExamsController extends Controller
             'allYears'         => collect($d->all_years ?? []),
             'selectedYearId'   => $d->selected_year_id ?? 0,
             'selectedYearName' => $d->selected_year_name ?? date('Y'),
+            'questions'        => (array) ($d->questions ?? []),
             // One row per candidate with station marks, total and result, the stations, the pass mark set for the
             // year and the analysis behind the charts (see cosecsa-api ExamResultsController::mcsReport).
             'rows'             => $j['rows'] ?? [],
@@ -976,6 +977,7 @@ class ExamsController extends Controller
             'allYears'         => collect($d->all_years ?? []),
             'selectedYearId'   => $d->selected_year_id ?? 0,
             'selectedYearName' => $d->selected_year_name ?? date('Y'),
+            'questions'        => (array) ($d->questions ?? []),
         ]);
     }
 
@@ -991,6 +993,7 @@ class ExamsController extends Controller
             'allYears'         => collect($d->all_years ?? []),
             'selectedYearId'   => $d->selected_year_id ?? 0,
             'selectedYearName' => $d->selected_year_name ?? date('Y'),
+            'questions'        => (array) ($d->questions ?? []),
         ]);
     }
 
@@ -1006,6 +1009,7 @@ class ExamsController extends Controller
             'allYears'         => collect($d->all_years ?? []),
             'selectedYearId'   => $d->selected_year_id ?? 0,
             'selectedYearName' => $d->selected_year_name ?? date('Y'),
+            'questions'        => (array) ($d->questions ?? []),
         ]);
     }
 
@@ -1021,6 +1025,7 @@ class ExamsController extends Controller
             'allYears'         => collect($d->all_years ?? []),
             'selectedYearId'   => $d->selected_year_id ?? 0,
             'selectedYearName' => $d->selected_year_name ?? date('Y'),
+            'questions'        => (array) ($d->questions ?? []),
         ]);
     }
 
@@ -1036,6 +1041,7 @@ class ExamsController extends Controller
             'allYears'         => collect($d->all_years ?? []),
             'selectedYearId'   => $d->selected_year_id ?? 0,
             'selectedYearName' => $d->selected_year_name ?? date('Y'),
+            'questions'        => (array) ($d->questions ?? []),
         ]);
     }
 
@@ -1051,6 +1057,7 @@ class ExamsController extends Controller
             'allYears'         => collect($d->all_years ?? []),
             'selectedYearId'   => $d->selected_year_id ?? 0,
             'selectedYearName' => $d->selected_year_name ?? date('Y'),
+            'questions'        => (array) ($d->questions ?? []),
         ]);
     }
 
@@ -1066,6 +1073,7 @@ class ExamsController extends Controller
             'allYears'         => collect($d->all_years ?? []),
             'selectedYearId'   => $d->selected_year_id ?? 0,
             'selectedYearName' => $d->selected_year_name ?? date('Y'),
+            'questions'        => (array) ($d->questions ?? []),
         ]);
     }
 
@@ -1081,6 +1089,7 @@ class ExamsController extends Controller
             'allYears'         => collect($d->all_years ?? []),
             'selectedYearId'   => $d->selected_year_id ?? 0,
             'selectedYearName' => $d->selected_year_name ?? date('Y'),
+            'questions'        => (array) ($d->questions ?? []),
         ]);
     }
 
@@ -1096,6 +1105,7 @@ class ExamsController extends Controller
             'allYears'         => collect($d->all_years ?? []),
             'selectedYearId'   => $d->selected_year_id ?? 0,
             'selectedYearName' => $d->selected_year_name ?? date('Y'),
+            'questions'        => (array) ($d->questions ?? []),
         ]);
     }
 

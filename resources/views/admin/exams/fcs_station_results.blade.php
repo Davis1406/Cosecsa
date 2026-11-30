@@ -124,8 +124,9 @@
                                                 <div class="info-box-content">
                                                     <span class="info-box-text">Total Marks</span>
                                                     <span class="info-box-number" style="font-size: 2rem; color: {{ $candidateResult->exam_format == 'clinical' ? '#a02626' : '#FEC503' }};">
-                                                    {{ $result->total }}
+                                                    {{ $result->counted_total ?? $result->total }}
                                                 </span>
+                                                    @if (!empty($result->counted_as))<span class="small text-muted counted-note">Counted as {{ $result->counted_as }} questions: the average of {{ count($marks) }} &times; {{ $result->counted_as }}. Entered total {{ $result->total }}.</span>@endif
                                                 </div>
                                             </div>
 

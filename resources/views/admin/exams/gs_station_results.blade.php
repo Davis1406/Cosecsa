@@ -54,7 +54,7 @@
                                 </tr>
                                 <tr>
                                     <th>Total Marks</th>
-                                    <td>{{ $result->total }}</td>
+                                    <td>{{ $result->counted_total ?? $result->total }}@if (!empty($result->counted_as)) <small class="text-muted counted-note">counted as {{ $result->counted_as }} questions; entered total {{ $result->total }}</small>@endif</td>
                                 </tr>
                                 @php
                                     $marks = json_decode($result->question_mark, true);
