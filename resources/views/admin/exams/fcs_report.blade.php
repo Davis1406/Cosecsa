@@ -10,7 +10,6 @@
     $base = url("admin/exams/fcs_report/{$exam}");
     $scoring = $scoring ?? null;
     $questions = isset($questions) ? (array) $questions : null;
-    $entered = (array) ($question_counts ?? []);
     $singles = $scoring === 'sum' ? collect($rows)->sum(fn ($r) => collect($r['stations'])->filter(fn ($c) => $c['counted'] && count($c['examiners']) === 1)->count()) : 0;
 @endphp
 
@@ -72,17 +71,6 @@
                             <span class="small text-muted">Station score: {{ ucfirst($scoring) }}</span>
                         @endif
                     @endif
-                    @if ($questions !== null && $canManage)
-                        {{-- count each mark as X questions: the average of those answered × X; empty = as entered --}}
-                        <div class="d-flex flex-wrap align-items-center" style="gap:.35rem;">
-                            @foreach (array_merge(['clinical' => $hasViva ? 'Clinical' : 'Questions per mark'], $hasViva ? ['viva' => 'Viva'] : []) as $format => $label)
-                                @php $have = (array) ($entered[$format] ?? []); @endphp
-                                <label class="small text-muted mb-0" for="frQ{{ $format }}" title="{{ $have ? 'Entered: ' . collect($have)->map(fn ($n, $q) => "$n mark" . ($n == 1 ? '' : 's') . " with $q questions")->implode(', ') : 'No marks yet' }}">{{ $hasViva ? $label . ' questions' : $label }}</label>
-                                <input type="number" id="frQ{{ $format }}" class="form-control form-control-sm fr-questions" data-format="{{ $format }}" data-saved="{{ $questions[$format] ?? '' }}" value="{{ $questions[$format] ?? '' }}" min="1" max="12" step="1" placeholder="as entered" style="width:105px;">
-                            @endforeach
-                            <button type="button" class="btn btn-sm btn-outline-primary" id="frQuestions"><i class="fas fa-calculator mr-1"></i> Apply</button>
-                        </div>
-                    @endif
                     <span class="ml-auto"></span>
                     @if ($canManage)<a class="btn btn-sm btn-outline-primary" href="{{ url('admin/exams/missing_marks') }}"><i class="fas fa-envelope mr-1"></i> Missing marks reminder</a>@endif
                     @include('admin.exams._names_toggle')
@@ -101,6 +89,17 @@
                     <select id="frResult" class="form-control form-control-sm" style="width:auto;" aria-label="Result">
                         <option value="">All results</option><option>Pass</option><option>Fail</option><option>Incomplete</option><option>Absent</option>
                     </select>
+                    {{-- General Surgery sat twice: a candidate is found under either of their groups --}}
+                    <select id="frGroupOnly" class="form-control form-control-sm" style="width:auto;" aria-label="Group">
+                        <option value="">All groups</option>
+                        @foreach (collect($rows)->flatMap(fn ($r) => [$r['group'], $r['afternoon_group']])->filter()->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE) as $group)<option value="{{ $group }}">Group {{ $group }}</option>@endforeach
+                    </select>
+                    <select id="frMarking" class="form-control form-control-sm" style="width:auto;" aria-label="Marking">
+                        <option value="">Any marking</option><option value="missing">A station with no mark</option><option value="short">A station with one examiner</option><option value="extra">A station with three or more</option>
+                    </select>
+                    <input type="number" id="frMin" class="form-control form-control-sm" style="width:90px;" min="0" max="100" step="any" placeholder="Min %" aria-label="Lowest percentage">
+                    <input type="number" id="frMax" class="form-control form-control-sm" style="width:90px;" min="0" max="100" step="any" placeholder="Max %" aria-label="Highest percentage">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="frReset" title="Clear the filters and the sorting"><i class="fas fa-times mr-1"></i>Clear</button>
                     <small class="text-muted" id="frShown"></small>
                     <small class="text-muted ml-auto">{{ $scoring === 'sum' ? "A station adds up the marks entered, out of two examiners' marks." : "A station counts as two examiners' marks (the average of those who marked)." }} Grade = % &divide; 10.</small>
                 </div>
@@ -120,10 +119,15 @@
                         </thead>
                         <tbody>
                         @forelse ($rows as $r)
-                            <tr data-id="{{ $r['id'] }}" data-result="{{ $r['result'] }}" data-text="{{ $r['number'] . ' ' . $r['name'] . ' group ' . $r['group'] . ' ' . $r['afternoon_group'] . ' | ' . collect($r['stations'])->flatMap(fn ($c) => collect($c['examiners'])->pluck('name'))->unique()->implode(' | ') }}" data-number="{{ $r['number'] }}">
+                            @php
+                                $counted = collect($r['stations'])->filter(fn ($c) => $c['counted']);
+                                $marking = array_keys(array_filter(['missing' => ! $r['absent'] && $r['marked'] < $r['expected'],
+                                    'short' => $counted->contains(fn ($c) => count($c['examiners']) === 1), 'extra' => $counted->contains(fn ($c) => count($c['examiners']) > 2)]));
+                            @endphp
+                            <tr data-id="{{ $r['id'] }}" data-groups="|{{ $r['group'] }}|{{ $r['afternoon_group'] }}|" data-percent="{{ $r['percent'] }}" data-marking="{{ implode(' ', $marking) }}" data-result="{{ $r['result'] }}" data-text="{{ $r['number'] . ' ' . $r['name'] . ' group ' . $r['group'] . ' ' . $r['afternoon_group'] . ' | ' . collect($r['stations'])->flatMap(fn ($c) => collect($c['examiners'])->pluck('name'))->unique()->implode(' | ') }}" data-number="{{ $r['number'] }}">
                                 @if ($canManage)<td><input type="checkbox" class="fr-pick" aria-label="Tick {{ $r['number'] }}"></td>@endif
-                                <td class="text-left text-nowrap"><strong>{{ $r['number'] }}</strong><div class="small text-muted cand-name">{{ $r['name'] }}</div></td>
-                                <td class="text-nowrap">{{ $r['group'] ?? '–' }}{{ $r['afternoon_group'] ? ' / ' . $r['afternoon_group'] : '' }}</td>
+                                <td class="text-left text-nowrap" data-sort="{{ $r['number'] }}"><strong>{{ $r['number'] }}</strong><div class="small text-muted cand-name">{{ $r['name'] }}</div></td>
+                                <td class="text-nowrap" data-sort="{{ $r['group'] }} {{ $r['afternoon_group'] }}">{{ $r['group'] ?? '–' }}{{ $r['afternoon_group'] ? ' / ' . $r['afternoon_group'] : '' }}</td>
                                 @foreach ($stations as $s)
                                     @php $cell = $r['stations'][$s['key']] ?? null; $wanted = in_array($s['key'], $r['required'], true); @endphp
                                     @if ($cell)
@@ -133,18 +137,18 @@
                                                 . '?from=report&year_id=' . $year_id;
                                             $who = collect($cell['examiners'])->map(fn ($m) => ['name' => $m['name'], 'total' => $m['total'], 'max' => $m['max']])->values();
                                         @endphp
-                                        <td class="{{ $cell['counted'] ? '' : 'fr-off' }}" data-who="{{ $who->pluck('name')->implode(' | ') }}"><a href="{{ $open }}" class="fr-open ex-tip" data-examiners="{{ $who->toJson() }}" @if (! $cell['counted']) data-note="Not counted in the total" @endif aria-label="Open {{ $r['number'] }}, {{ $s['name'] }}: {{ $num($cell['points']) }}">{{ $num($cell['points']) }}@if (count($cell['examiners']) !== 2)<sup class="text-warning">{{ count($cell['examiners']) }}</sup>@endif</a></td>
+                                        <td class="{{ $cell['counted'] ? '' : 'fr-off' }}" data-sort="{{ $cell['points'] }}" data-who="{{ $who->pluck('name')->implode(' | ') }}"><a href="{{ $open }}" class="fr-open ex-tip" data-examiners="{{ $who->toJson() }}" @if (! $cell['counted']) data-note="Not counted in the total" @endif aria-label="Open {{ $r['number'] }}, {{ $s['name'] }}: {{ $num($cell['points']) }}">{{ $num($cell['points']) }}@if (count($cell['examiners']) !== 2)<sup class="text-warning">{{ count($cell['examiners']) }}</sup>@endif</a></td>
                                     @else
-                                        <td class="{{ $wanted ? 'text-muted' : 'fr-off' }}">–</td>
+                                        <td class="{{ $wanted ? 'text-muted' : 'fr-off' }}" data-sort="">–</td>
                                     @endif
                                 @endforeach
-                                @if ($hasViva)<td>{{ $num($r['clinical']) }}</td><td>{{ $num($r['viva']) }}</td>@endif
-                                <td><strong>{{ $r['percent'] === null ? '–' : $num($r['points']) }}</strong></td>
-                                <td>{{ $r['percent'] === null ? '–' : $num($r['out_of']) }}</td>
-                                <td>{{ $num($r['percent']) }}</td>
-                                <td>{{ $num($r['grade']) }}</td>
-                                <td>@if ($r['result'])<span class="fr-res {{ $r['result'] }}">{{ $r['result'] }}</span>@endif</td>
-                                <td class="text-nowrap {{ $r['percent'] !== null && $r['marked'] < $r['expected'] ? 'text-warning font-weight-bold' : '' }}">{{ $r['marked'] }}/{{ $r['expected'] }}
+                                @if ($hasViva)<td data-sort="{{ $r['percent'] === null ? '' : $r['clinical'] }}">{{ $num($r['clinical']) }}</td><td data-sort="{{ $r['percent'] === null ? '' : $r['viva'] }}">{{ $num($r['viva']) }}</td>@endif
+                                <td data-sort="{{ $r['percent'] === null ? '' : $r['points'] }}"><strong>{{ $r['percent'] === null ? '–' : $num($r['points']) }}</strong></td>
+                                <td data-sort="{{ $r['percent'] === null ? '' : $r['out_of'] }}">{{ $r['percent'] === null ? '–' : $num($r['out_of']) }}</td>
+                                <td data-sort="{{ $r['percent'] }}">{{ $num($r['percent']) }}</td>
+                                <td data-sort="{{ $r['grade'] }}">{{ $num($r['grade']) }}</td>
+                                <td data-sort="{{ $r['result'] }}">@if ($r['result'])<span class="fr-res {{ $r['result'] }}">{{ $r['result'] }}</span>@endif</td>
+                                <td class="text-nowrap {{ $r['percent'] !== null && $r['marked'] < $r['expected'] ? 'text-warning font-weight-bold' : '' }}" data-sort="{{ $r['marked'] }}">{{ $r['marked'] }}/{{ $r['expected'] }}
                                     @if ($r['restricted'])<i class="fas fa-filter text-info" title="Judged on fewer stations (set for the {{ $r['restricted'] }})"></i>@endif</td>
                             </tr>
                         @empty
@@ -154,7 +158,7 @@
                     </table>
                 </div>
                 <div class="card-footer small text-muted">
-                    A small number beside a station score shows it was marked by that many examiners instead of two. Point at a score to see each examiner's mark; click it to open the station. Searching an examiner's name highlights the scores they gave.
+                    A small number beside a station score shows it was marked by that many examiners instead of two. Point at a score to see each examiner's mark; click it to open the station. Searching an examiner's name highlights the scores they gave. Click a column heading to sort by it, and again to reverse.
                 </div>
             </div>
         </div>
@@ -225,6 +229,11 @@
     .fr-table td.text-left { text-align: left !important; }
     .fr-table thead th { position: sticky; top: 0; z-index: 2; background: #f4f6f9; }
     .fr-table td.fr-off { background: #e9ecef; color: #8a8f95; }
+    .fr-table th.fr-sort { cursor: pointer; user-select: none; white-space: nowrap; }
+    .fr-table th.fr-sort:hover, .fr-table th.fr-sort:focus { color: #a02626; }
+    .fr-table th.fr-sort::after { content: '\2195'; font-size: .7em; margin-left: 3px; opacity: .35; }
+    .fr-table th.fr-sort[aria-sort="ascending"]::after { content: '\25B2'; opacity: 1; }
+    .fr-table th.fr-sort[aria-sort="descending"]::after { content: '\25BC'; opacity: 1; }
     .fr-table td.fr-hit { background: #FEC503; color: #1f2430; font-weight: 700; }
     .fr-table a.fr-open { display: block; color: inherit; border-radius: 4px; }
     .fr-table a.fr-open:hover, .fr-table a.fr-open:focus { background: rgba(160, 38, 38, .12); }
@@ -248,29 +257,69 @@ $(function () {
     // as typed or not: accents, capitals and double spaces make no difference
     function plain(t) { return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
     function filter() {
-        var q = plain($('#frSearch').val()), res = $('#frResult').val(), shown = 0, rows = $('.fr-table tbody tr[data-id]');
+        var q = plain($('#frSearch').val()), res = $('#frResult').val(), group = $('#frGroupOnly').val(), marking = $('#frMarking').val(),
+            min = parseFloat($('#frMin').val()), max = parseFloat($('#frMax').val()), shown = 0, rows = $('.fr-table tbody tr[data-id]');
         rows.each(function () {
             var row = $(this), text = row.data('plain');
             if (text === undefined) { text = plain(row.attr('data-text')); row.data('plain', text); }
-            var ok = (!q || text.indexOf(q) !== -1) && (!res || row.data('result') === res);
+            var percent = parseFloat(row.attr('data-percent'));   // none: not marked yet, so outside any range
+            var ok = (!q || text.indexOf(q) !== -1) && (!res || row.data('result') === res)
+                && (!group || row.attr('data-groups').indexOf('|' + group + '|') !== -1)
+                && (!marking || (' ' + row.attr('data-marking') + ' ').indexOf(' ' + marking + ' ') !== -1)
+                && (isNaN(min) || percent >= min) && (isNaN(max) || percent <= max);
             row.toggle(ok); if (ok) shown++;
         });
         // the station scores an examiner found by the search gave
         $('.fr-table td[data-who]').each(function () { $(this).toggleClass('fr-hit', q.length >= 3 && plain($(this).attr('data-who')).indexOf(q) !== -1); });
-        $('#frShown').text(q || res ? shown + ' of ' + rows.length : rows.length + ' candidates');
+        $('#frShown').text(q || res || group || marking || ! isNaN(min) || ! isNaN(max) ? shown + ' of ' + rows.length : rows.length + ' candidates');
     }
-    $('#frSearch').on('input', filter); $('#frResult').on('change', filter); filter();
+    $('#frSearch, #frMin, #frMax').on('input', filter); $('#frResult, #frGroupOnly, #frMarking').on('change', filter); filter();
+
+    // sorting: click a heading (or press Enter on it), again to reverse. Candidates without a value stay at the bottom.
+    var headings = $('.fr-table thead th').filter(function () { return !$(this).find('input').length; }), sorted = null;
+    var asNumbers = function (th) { return ['Candidate', 'Group', 'Result'].indexOf(th.text().trim()) === -1; };
+    $('.fr-table tbody tr[data-id]').each(function (i) { $(this).data('at', i); });
+    function sortBy(column, up) {
+        var th = headings.filter(function () { return this.cellIndex === column; }), numbers = asNumbers(th), body = $('.fr-table tbody');
+        var rows = body.children('tr[data-id]').get();
+        rows.sort(function (a, b) {
+            var x = String($(a.cells[column]).attr('data-sort') || '').trim(), y = String($(b.cells[column]).attr('data-sort') || '').trim();
+            if (x === '' || y === '') return (x === '') - (y === '') || $(a).data('at') - $(b).data('at');
+            var order = numbers ? parseFloat(x) - parseFloat(y) : x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' });
+            return (up ? order : -order) || $(a).data('at') - $(b).data('at');
+        });
+        body.append(rows);
+        headings.attr('aria-sort', 'none');
+        th.attr('aria-sort', up ? 'ascending' : 'descending');
+        sorted = { column: column, up: up };
+    }
+    headings.addClass('fr-sort').attr({ tabindex: 0, 'aria-sort': 'none' }).on('click keydown', function (e) {
+        if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        var column = this.cellIndex;
+        // numbers start with the highest, names and groups from A
+        sortBy(column, sorted && sorted.column === column ? !sorted.up : !asNumbers($(this)));
+    });
+    $('#frReset').on('click', function () {
+        $('#frSearch, #frMin, #frMax').val(''); $('#frResult, #frGroupOnly, #frMarking').val('');
+        var body = $('.fr-table tbody');
+        body.append(body.children('tr[data-id]').get().sort(function (a, b) { return $(a).data('at') - $(b).data('at'); }));
+        headings.attr('aria-sort', 'none'); sorted = null;
+        $('.fr-pick, #frAll').prop('checked', false);
+        filter();
+    });
     // opening a station remembers the search, the filter and the place, for "Back to Report"
     var viewKey = 'cosecsa.fcsReport:' + base + ':' + year;
     $('.fr-table').on('click', '.fr-open', function () {
         var box = $('.fr-scroll');
-        try { sessionStorage.setItem(viewKey, JSON.stringify({ q: $('#frSearch').val(), result: $('#frResult').val(), top: box.scrollTop(), left: box.scrollLeft(), page: window.scrollY })); } catch (e) {}
+        try { sessionStorage.setItem(viewKey, JSON.stringify({ q: $('#frSearch').val(), result: $('#frResult').val(), group: $('#frGroupOnly').val(), marking: $('#frMarking').val(), min: $('#frMin').val(), max: $('#frMax').val(), sort: sorted, top: box.scrollTop(), left: box.scrollLeft(), page: window.scrollY })); } catch (e) {}
     });
     if (location.hash === '#back') {
         var was = null;
         try { was = JSON.parse(sessionStorage.getItem(viewKey)); } catch (e) {}
         if (was) {
-            $('#frSearch').val(was.q); $('#frResult').val(was.result); filter();
+            $('#frSearch').val(was.q); $('#frResult').val(was.result); $('#frGroupOnly').val(was.group || ''); $('#frMarking').val(was.marking || ''); $('#frMin').val(was.min || ''); $('#frMax').val(was.max || ''); filter();
+            if (was.sort) sortBy(was.sort.column, was.sort.up);
             $('.fr-scroll').scrollTop(was.top).scrollLeft(was.left); window.scrollTo(0, was.page);
         }
     }
@@ -291,7 +340,7 @@ $(function () {
 
     // only the candidates in view are ticked together, so nobody hidden by a search is changed
     $('#frAll').on('change', function () { var on = this.checked; $('.fr-table tbody tr:visible .fr-pick').prop('checked', on); });
-    $('#frSearch, #frResult').on('input change', function () { $('.fr-pick, #frAll').prop('checked', false); });
+    $('#frSearch, #frResult, #frGroupOnly, #frMarking, #frMin, #frMax').on('input change', function () { $('.fr-pick, #frAll').prop('checked', false); });
 
     $('.fr-scoring').on('click', function () {
         var scoring = $(this).data('scoring');
@@ -301,18 +350,6 @@ $(function () {
             : "Score by Average? Each station is the average of the examiners who marked it, counted as two examiners' marks.";
         CosecsaAlert.confirm(ask + ' Percentages and Pass / Fail can change on this report, its Excel results and the printed report, for everyone.', { variant: 'question', confirmText: scoring === 'sum' ? 'Use Sum' : 'Use Average' })
             .then(function (ok) { if (ok) post('scoring', { scoring: scoring }).done(done).fail(failed); });
-    });
-    // what it would change is asked for first, and only then is it saved
-    $('#frQuestions').on('click', function () {
-        var data = { clinical: '', viva: '' }, changed = false;
-        $('.fr-questions').each(function () { data[$(this).data('format')] = this.value.trim(); if (this.value.trim() !== String($(this).data('saved'))) changed = true; });
-        if (!changed) return say('Type the number of questions each mark should count as, or empty the box to use the marks as entered.', 'warning');
-        var btn = $(this).prop('disabled', true);
-        post('questions', $.extend({ dry_run: 1 }, data)).done(function (r) {
-            var ask = (r.said || 'Marks count as entered') + '. ' + (r.said ? r.marks + ' saved mark' + (r.marks === 1 ? ' has' : 's have') + ' a different number of questions. ' : '')
-                + 'Scores change for ' + r.scores + ' candidate' + (r.scores === 1 ? '' : 's') + ' (' + r.to_pass + ' to Pass, ' + r.to_fail + ' to Fail). This applies to the results pages, this report, its Excel results and the printed report, for everyone. Saved marks are unchanged.';
-            CosecsaAlert.confirm(ask, { variant: 'question', confirmText: 'Apply' }).then(function (ok) { if (ok) post('questions', data).done(done).fail(failed); });
-        }).fail(failed).always(function () { btn.prop('disabled', false); });
     });
     $('#frSavePass').on('click', function () { post('pass-marks', { total_pass_mark: $('#frPass').val() }).done(done).fail(failed); });
     function setAbsent(absent) {

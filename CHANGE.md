@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added - FCS Reports: sorting and more filters (2026-11-30)
+- Click a column heading to sort the report table (again to reverse; blanks stay last). New filters: group, marking (a
+  station with no mark, one examiner, three or more), lowest and highest %, and **Clear**. Kept on **Back to Report**.
+
+### Removed - Questions per mark controls (2026-11-30)
+- FCS Reports no longer shows the **Clinical questions / Viva questions** boxes. No exam had the setting saved, so no score
+  changes.
+
 ### Added - Remove one question from a mark (2026-11-30)
 - General Surgery and FCS station pages: a bin beside each question (staff who manage examiners) removes it from that
   examiner's mark after a confirmation; the total is recalculated, a copy is kept and the review log notes it. Needs the API
