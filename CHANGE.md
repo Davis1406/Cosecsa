@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added (2026-11-30) — Move a mark to another candidate
+- On the single station view (MCS, General Surgery and FCS), **Marked the wrong candidate?** moves one examiner's mark to another candidate, for staff who manage examiners. If that examiner already has a mark for the other candidate at that station it offers to swap the two; General Surgery re-files the station by the new candidate's session after asking. A copy is kept. Needs the matching API change.
+- The FCS station page's **Back to Results** opens that specialty's results page afresh, so a move shows at once.
+
 ### Added (2026-11-30) — Hide / show candidates' names on the results pages
 - A **Hide names** button on the General Surgery, FCS, MCS and Overall results pages, the FCS station view, FCS Reports (and the printable report) and the GS Rotation. Remembered in that browser. While hidden, the results tables' copies and downloads and the MCS CSV leave the names out (the Excel results sheet carries candidate numbers only). It hides what is on screen; it is not access control.
 

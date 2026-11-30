@@ -7,7 +7,9 @@
             <div class="container-fluid">
                 <div class="row mb-2">
                     <div class="col-sm-6" style="text-align: left">
-                        <a href="javascript:history.back()" class="btn btn-outline-secondary">
+                        {{-- the results page loaded afresh (going "back" could show it as it was before a move) --}}
+                        @php $resultsPage = !empty($simulation) ? $simulation['results'] : (!empty($table) ? url('admin/exams/fcs_' . (['orthopaedic_results' => 'orthopaedics_results', 'paediatric_orthopaedics_results' => 'paediatric_ortho_results'][$table] ?? $table)) : null); @endphp
+                        <a href="{{ $resultsPage ?? 'javascript:history.back()' }}" class="btn btn-outline-secondary">
                             <span class="fas fa-arrow-left"></span> Back to Results
                         </a>
                         @include('admin.exams._names_toggle')
@@ -83,6 +85,7 @@
                                 </div>
                                 <div class="card-body">
                                     @include('admin.exams._mark_move', ['result' => $result, 'stations' => $stations ?? [], 'table' => $table ?? ''])
+                                    @include('admin.exams._mark_candidate', ['resultId' => $result->result_id ?? null, 'table' => $table ?? '', 'station' => $result->s_id ?? 0, 'examiner' => $result->examiner_name, 'candidates' => $candidates ?? []])
                                     <div class="row">
                                         <div class="col-md-6">
                                             <h6 class="font-weight-bold">Group: {{ $result->g_name }}</h6>
@@ -145,6 +148,7 @@
             @endif
         </section>
     </div>
+    @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_candidate_script', ['stationUrl' => url('admin/exams/fcs-station-results/__CAND__/__STATION__/' . ($format ?? 'clinical') . '/' . ($table ?? ''))])
     @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/fcs-station-results/' . ($candidateRef ?? '') . '/__TO__/' . ($format ?? 'clinical') . '/' . ($table ?? ''))])
 @endsection
 

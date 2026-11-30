@@ -1113,7 +1113,17 @@ class ExamsController extends Controller
         $candidateRef    = (int) $candidate_id;
         $format          = $exam_format === 'viva' ? 'viva' : 'clinical';
 
-        return view('admin.exams.fcs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'format'));
+        $candidates      = collect($d->candidates ?? []);
+
+        return view('admin.exams.fcs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'format', 'candidates'));
+    }
+
+    // An examiner marked the wrong candidate (MCS, General Surgery or FCS): the mark goes to the right one.
+    public function moveMarkCandidate(Request $request)
+    {
+        $response = $this->api->post('exam-results/marks/candidate', $request->only(['table', 'result_ids', 'to_candidate_id', 'confirm', 'swap']));
+
+        return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
 
     // A General Surgery / FCS mark filed at the wrong station, or one that should not count (cosecsa-api keeps a copy).
@@ -1149,7 +1159,9 @@ class ExamsController extends Controller
         $header_title    = 'Station Results';
         $stations        = collect($d->stations ?? []);
 
-        return view('admin.exams.station_results', compact('candidateResult', 'allResults', 'header_title', 'stations'));
+        $candidates      = collect($d->candidates ?? []);
+
+        return view('admin.exams.station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'candidates'));
     }
 
     public function viewGsStationResult($candidate_id, $station_id)
@@ -1164,7 +1176,9 @@ class ExamsController extends Controller
         $table           = 'gs_results';
         $candidateRef    = (int) $candidate_id;
 
-        return view('admin.exams.gs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef'));
+        $candidates      = collect($d->candidates ?? []);
+
+        return view('admin.exams.gs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'candidates'));
     }
 
     // Function to change password

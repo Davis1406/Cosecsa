@@ -32,6 +32,7 @@
                         </div>
                         <div class="card-body">
                             @include('admin.exams._mark_move', ['result' => $result, 'stations' => $stations ?? [], 'table' => $table ?? ''])
+                            @include('admin.exams._mark_candidate', ['resultId' => $result->result_id ?? null, 'table' => $table ?? '', 'station' => $result->s_id ?? 0, 'examiner' => $result->examiner_name, 'candidates' => $candidates ?? []])
                             <table class="table table-bordered">
                                 <tr>
                                     <th>Examiner ID</th>
@@ -84,5 +85,6 @@
     </section>
 </div>
 @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/gs_station_results/' . ($candidateRef ?? '') . '/__TO__')])
+@includeWhen(empty($simulation), 'admin.exams._mark_candidate_script', ['stationUrl' => url('admin/exams/gs_station_results/__CAND__/__STATION__')])
 
 @endsection

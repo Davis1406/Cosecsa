@@ -73,6 +73,7 @@
                                 </div>
                             @endif
                         </div>
+                        @include('admin.exams._mark_candidate', ['resultId' => $result->result_id ?? null, 'table' => 'mcs_results', 'station' => $result->station_id ?? 0, 'examiner' => $result->examiner_name, 'candidates' => $candidates ?? []])
                         <table class="table table-bordered mb-3" style="width:100%;">
                             @php $marks = json_decode($result->question_mark, true); @endphp
                             @if(is_array($marks))
@@ -109,6 +110,8 @@
 </div>
 
 @endsection
+
+@includeWhen(empty($simulation), 'admin.exams._mark_candidate_script', ['stationUrl' => url('admin/exams/station_results/__CAND__/__STATION__')])
 
 @push('scripts')
 <script>
