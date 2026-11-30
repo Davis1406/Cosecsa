@@ -652,6 +652,7 @@ Route::post('admin/exams/marks/duplicate', [ExamsController::class, 'duplicateMa
 Route::get('admin/exams/missing_marks', [\App\Http\Controllers\ExamMissingMarksController::class, 'index']);
 Route::post('admin/exams/missing_marks/preview', [\App\Http\Controllers\ExamMissingMarksController::class, 'preview']);
 Route::post('admin/exams/missing_marks/send', [\App\Http\Controllers\ExamMissingMarksController::class, 'send']);
+Route::post('admin/exams/missing_marks/unavailable', [\App\Http\Controllers\ExamMissingMarksController::class, 'unavailable']);
 Route::get('admin/exams/station_results/{candidate_id}/{station_id}', [ExamsController::class, 'viewCandidateStationResult']);
 Route::get('admin/exams/gs_station_results/{candidate_id}/{station_id}', [ExamsController::class, 'viewGsStationResult']);
 // FCS Programme Results

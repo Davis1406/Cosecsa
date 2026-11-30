@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed - Missing marks reminder: Not available (2026-11-30)
+- **Not available** leaves an examiner off the reminder list for the year (and **Put back** returns them); stations whose one
+  mark has a Second Entry are no longer listed. Needs the API endpoint `exam-results/missing-marks/unavailable`.
+
 ### Added - Missing marks reminder (2026-11-30)
 - `admin/exams/missing_marks` (buttons on Examiners and FCS Reports): examiners whose FCS marks are not showing, with the
   stations and candidates; staff who manage examiners tick who to e-mail, edit and preview the message, and send. Needs the

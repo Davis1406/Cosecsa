@@ -32,9 +32,15 @@ class ExamMissingMarksController extends Controller
         return $this->forward('send', $request);
     }
 
+    // an examiner who is not examining: off the reminder list, or back on it
+    public function unavailable(Request $request)
+    {
+        return $this->forward('unavailable', $request);
+    }
+
     private function forward(string $action, Request $request)
     {
-        $response = $this->api->post("exam-results/missing-marks/{$action}", $request->only(['examiner_id', 'exam', 'subject', 'body', 'again']), 90);
+        $response = $this->api->post("exam-results/missing-marks/{$action}", $request->only(['examiner_id', 'exam', 'subject', 'body', 'again', 'unavailable']), 90);
 
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status() ?: 502);
     }

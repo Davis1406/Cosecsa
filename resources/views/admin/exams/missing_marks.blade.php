@@ -74,7 +74,8 @@
                                 </td>
                                 <td class="text-center">{{ $r['received'] }}</td>
                                 <td class="small text-nowrap mm-last">{{ $r['last_reminded_at'] ? \Illuminate\Support\Carbon::parse($r['last_reminded_at'])->format('d M, H:i') . ' UTC' : '–' }}</td>
-                                @if ($canManage)<td class="text-nowrap"><button type="button" class="btn btn-sm btn-outline-secondary mm-preview" @disabled(! $r['email'])><i class="fas fa-eye"></i> Preview</button></td>@endif
+                                @if ($canManage)<td class="text-nowrap"><button type="button" class="btn btn-sm btn-outline-secondary mm-preview" @disabled(! $r['email'])><i class="fas fa-eye"></i> Preview</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary mm-away" data-id="{{ $r['examiner_id'] }}" data-name="{{ $r['name'] }}" data-away="1" title="Not examining: leave off this list"><i class="fas fa-user-slash"></i> Not available</button></td>@endif
                             </tr>
                         @empty
                             <tr><td colspan="8" class="text-muted p-3">No marks are missing.</td></tr>
@@ -83,10 +84,22 @@
                     </table>
                 </div>
                 <div class="card-footer small text-muted">
-                    A station is listed when fewer than two marks are showing, {{ $grace }} minutes or more after the first one, so check again for the latest.
+                    A station is listed when fewer than two marks are showing, {{ $grace }} minutes or more after the first one, so check again for the latest. Stations with a Second Entry are left out.
                     General Surgery goes by the stations examiners are assigned to; other exams by who usually marks with the examiner whose mark is there.
                 </div>
             </div>
+
+            @if (!empty($unavailable))
+            <div class="card">
+                <div class="card-header py-2"><b>Marked not available ({{ count($unavailable) }})</b> <small class="text-muted ml-2">Left off the list above and not written to.</small></div>
+                <div class="card-body py-2 d-flex flex-wrap" style="gap:.5rem;">
+                    @foreach ($unavailable as $e)
+                        <span class="border rounded px-2 py-1 small d-inline-flex align-items-center" style="gap:.5rem;">{{ $e['name'] }} <span class="text-muted">{{ $e['code'] }}</span>
+                            @if ($canManage)<button type="button" class="btn btn-xs btn-outline-secondary mm-away" data-id="{{ $e['examiner_id'] }}" data-name="{{ $e['name'] }}" data-away="0">Put back</button>@endif</span>
+                    @endforeach
+                </div>
+            </div>
+            @endif
 
             @if (count($unknown))
             <div class="card collapsed-card">
@@ -173,6 +186,18 @@ $(function () {
             data: { examiner_id: row.data('id'), exam: row.data('exam'), subject: $('#mmSubject').val(), body: $('#mmBody').val() } });
     }
     function why(x) { return (x.responseJSON && x.responseJSON.message) || 'Something went wrong.'; }
+
+    $('.mm-away').on('click', function () {
+        var btn = $(this), away = String(btn.data('away')) === '1', name = btn.data('name');
+        CosecsaAlert.confirm(away ? name + ' is not available? They are left off this list and no reminder can be sent to them, until you put them back. Their account and saved marks are not changed.' : 'Put ' + name + ' back on the reminder list?',
+            { variant: 'question', confirmText: away ? 'Not available' : 'Put back' }).then(function (ok) {
+            if (!ok) return;
+            btn.prop('disabled', true);
+            $.ajax({ method: 'POST', url: base + '/unavailable', dataType: 'json', headers: { 'X-CSRF-TOKEN': token }, data: { examiner_id: btn.data('id'), unavailable: away ? 1 : 0 } })
+                .done(function () { location.reload(); })
+                .fail(function (x) { btn.prop('disabled', false); say(esc(why(x)), 'warning'); });
+        });
+    });
 
     $('.mm-preview').on('click', function () {
         var btn = $(this).prop('disabled', true);
