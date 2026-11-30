@@ -61,7 +61,7 @@ class MarkRevisions
                     unset($before['overall'], $after['overall']);
                 }
 
-                return ['before' => $before, 'after' => $after, 'changed' => $before !== $after, 'reviewed_at' => (string) $r->created_at];
+                return ['before' => $before, 'after' => $after, 'changed' => $before !== $after, 'reviewed_at' => (string) $r->created_at, 'source' => $r->source ?? null];
             })->values()->all())->all();
     }
 

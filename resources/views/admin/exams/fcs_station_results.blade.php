@@ -107,7 +107,7 @@
                                                 <tbody>
                                                 @foreach ($marks as $qIndex => $mark)
                                                     <tr>
-                                                        <td>Question {{ $qIndex + 1 }}</td>
+                                                        <td>Question {{ $qIndex + 1 }} @include('admin.exams._question_remove', ['result' => $result, 'table' => $table ?? '', 'marks' => $marks, 'index' => $qIndex])</td>
                                                         <td><b>{{ $mark }}</b></td>
                                                     </tr>
                                                 @endforeach
@@ -153,6 +153,7 @@
         </section>
     </div>
     @includeWhen(empty($simulation), 'admin.exams._mark_duplicate_script')
+    @includeWhen(empty($simulation), 'admin.exams._question_remove_script')
     @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_candidate_script', ['stationUrl' => url('admin/exams/fcs-station-results/__CAND__/__STATION__/' . ($format ?? 'clinical') . '/' . ($table ?? ''))])
     @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/fcs-station-results/' . ($candidateRef ?? '') . '/__TO__/' . ($format ?? 'clinical') . '/' . ($table ?? ''))])
 @endsection

@@ -63,7 +63,7 @@
                                     @foreach($marks as $index => $mark)
                                         <tr>
                                             <th>Question {{ $index + 1 }}</th>
-                                            <td>{{ $mark }}</td>
+                                            <td>{{ $mark }} @include('admin.exams._question_remove', ['result' => $result, 'table' => $table ?? '', 'marks' => $marks, 'index' => $index])</td>
                                         </tr>
                                     @endforeach
                                 @else
@@ -89,6 +89,7 @@
 </div>
 @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/gs_station_results/' . ($candidateRef ?? '') . '/__TO__')])
 @includeWhen(empty($simulation), 'admin.exams._mark_duplicate_script')
+@includeWhen(empty($simulation), 'admin.exams._question_remove_script')
 @includeWhen(empty($simulation), 'admin.exams._mark_candidate_script', ['stationUrl' => url('admin/exams/gs_station_results/__CAND__/__STATION__')])
 
 @endsection

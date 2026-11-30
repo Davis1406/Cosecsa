@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added - Remove one question from a mark (2026-11-30)
+- General Surgery and FCS station pages: a bin beside each question (staff who manage examiners) removes it from that
+  examiner's mark after a confirmation; the total is recalculated, a copy is kept and the review log notes it. Needs the API
+  endpoint `exam-results/marks/question`. Files: `_question_remove`, `_question_remove_script`, station views, `_mark_log`.
+
 ### Added - Count each mark as X questions (2026-11-30)
 - FCS Reports: **Questions per mark** (staff who manage examiners), per exam, year and format. Each mark counts as the
   average of its answered questions × X on the results pages, report, Excel, printed report and station pages; saved marks

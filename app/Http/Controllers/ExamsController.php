@@ -1136,6 +1136,14 @@ class ExamsController extends Controller
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
 
+    // One question taken out of a General Surgery / FCS examiner's saved mark (cosecsa-api keeps a copy).
+    public function removeMarkQuestion(Request $request)
+    {
+        $response = $this->api->post('exam-results/marks/question', $request->only(['table', 'result_ids', 'question', 'expect']));
+
+        return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
+    }
+
     // A General Surgery / FCS station only one examiner marked: count that mark twice, or once again.
     public function duplicateMark(Request $request)
     {
