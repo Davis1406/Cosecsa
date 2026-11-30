@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added - Duplicate score (2026-11-30)
+- General Surgery and FCS station pages: where one examiner marked the station, **Duplicate score** gives that examiner a
+  **Second Entry**, counted on the results page and shown beside the mark; **Remove second entry** takes it back (staff who manage examiners). Needs the API
+  endpoint `exam-results/marks/duplicate`. Files: `_mark_duplicate`, `_mark_duplicate_script`, `_mark_second_entry`, station views, `ExamsController`, `routes/web.php`.
+
 ### Added (2026-11-30) — Move a mark to another candidate
 - On the single station view (MCS, General Surgery and FCS), **Marked the wrong candidate?** moves one examiner's mark to another candidate, for staff who manage examiners. If that examiner already has a mark for the other candidate at that station it offers to swap the two; General Surgery re-files the station by the new candidate's session after asking. A copy is kept. Needs the matching API change.
 - The FCS station page's **Back to Results** opens that specialty's results page afresh, so a move shows at once.

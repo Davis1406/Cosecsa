@@ -31,6 +31,7 @@
                             <h3 class="card-title">Examiner: {{ $result->examiner_name }}</h3>
                         </div>
                         <div class="card-body">
+                            @include('admin.exams._mark_duplicate', ['result' => $result, 'table' => $table ?? ''])
                             @include('admin.exams._mark_move', ['result' => $result, 'stations' => $stations ?? [], 'table' => $table ?? ''])
                             @include('admin.exams._mark_candidate', ['resultId' => $result->result_id ?? null, 'table' => $table ?? '', 'station' => $result->s_id ?? 0, 'examiner' => $result->examiner_name, 'candidates' => $candidates ?? []])
                             <table class="table table-bordered">
@@ -77,6 +78,7 @@
                             @include('_mark_log', ['revisions' => $result->revisions ?? [], 'submitted' => $result->created_at ?? null])
                         </div>
                     </div>
+                    @include('admin.exams._mark_second_entry', ['result' => $result, 'table' => $table ?? '', 'style' => 'width: 48%; margin-bottom: 20px;'])
                 @endforeach
             @else
                 <p>No results available for other examiners on this station.</p>
@@ -85,6 +87,7 @@
     </section>
 </div>
 @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/gs_station_results/' . ($candidateRef ?? '') . '/__TO__')])
+@includeWhen(empty($simulation), 'admin.exams._mark_duplicate_script')
 @includeWhen(empty($simulation), 'admin.exams._mark_candidate_script', ['stationUrl' => url('admin/exams/gs_station_results/__CAND__/__STATION__')])
 
 @endsection

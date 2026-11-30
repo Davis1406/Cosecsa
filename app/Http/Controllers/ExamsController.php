@@ -1126,6 +1126,14 @@ class ExamsController extends Controller
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
 
+    // A General Surgery / FCS station only one examiner marked: count that mark twice, or once again.
+    public function duplicateMark(Request $request)
+    {
+        $response = $this->api->post('exam-results/marks/duplicate', $request->only(['table', 'result_ids', 'undo']));
+
+        return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
+    }
+
     // A General Surgery / FCS mark filed at the wrong station, or one that should not count (cosecsa-api keeps a copy).
     public function moveFcsMarks(Request $request)
     {
