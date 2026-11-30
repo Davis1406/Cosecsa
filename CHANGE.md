@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Added - Open stations from FCS Reports; examiners on hover (2026-11-30)
+- A station score on **FCS Reports** opens the station page; **Back to Report** returns to the same search, filter and place.
+- Pointing at a station score on the report and on the General Surgery / FCS results pages lists the examiners and their
+  marks (a Second Entry included). Results pages need the matching API change. Files: `_examiner_hover`, the three pages,
+  station views, move scripts.
+
+### Added - General Surgery results: Morning / Afternoon filter (2026-11-30)
+- **Session** on the GS results page: Morning shows Stations 1-4, Afternoon 5-8, with that session's total; only candidates
+  with a mark in it are listed, the minimum score applies to it, and Copy / CSV / Excel / PDF follow. Files:
+  `admin/exams/gs_results`, `public/dist/js/custom.js`.
+
 ### Changed - Hide names removes the name column (2026-11-30)
 - **Hide names** on the results pages now removes the whole name column (and e-mail on Overall results), the name line on
   FCS Reports and the name row on the station page, instead of writing "Hidden" in each cell.

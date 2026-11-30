@@ -1076,9 +1076,10 @@ $(function () {
         }).buttons().container().appendTo('#adminresultstable_wrapper .col-md-6:eq(0)');
     }
 
-    // exports of the results tables leave the candidates' names out while they are hidden on screen
+    // exports of the results tables leave the candidates' names out while they are hidden on screen, and the stations
+    // of the other session while one General Surgery session is chosen
     var resultButtons = ["copy", "csv", "excel", "pdf"].map(function (type) {
-        return { extend: type, exportOptions: { columns: function (index, data, node) { return !(document.body.classList.contains("names-hidden") && $(node).hasClass("cand-name")); } } };
+        return { extend: type, exportOptions: { columns: function (index, data, node) { return !$(node).hasClass("session-off") && !(document.body.classList.contains("names-hidden") && $(node).hasClass("cand-name")); } } };
     }).concat(["colvis"]);
 
     if ($("#gsresultstable").length) {

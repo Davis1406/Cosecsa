@@ -9,8 +9,9 @@
                     <div class="col-sm-6" style="text-align: left">
                         {{-- the results page loaded afresh (going "back" could show it as it was before a move) --}}
                         @php $resultsPage = !empty($simulation) ? $simulation['results'] : (!empty($table) ? url('admin/exams/fcs_' . (['orthopaedic_results' => 'orthopaedics_results', 'paediatric_orthopaedics_results' => 'paediatric_ortho_results'][$table] ?? $table)) : null); @endphp
-                        <a href="{{ $resultsPage ?? 'javascript:history.back()' }}" class="btn btn-outline-secondary">
-                            <span class="fas fa-arrow-left"></span> Back to Results
+                        @php $reportPage = empty($simulation) && request('from') === 'report' && !empty($table) ? url('admin/exams/fcs_report/' . preg_replace('/_results$/', '', $table)) . '?year_id=' . (int) request('year_id') . '#back' : null; @endphp
+                        <a href="{{ $reportPage ?? $resultsPage ?? 'javascript:history.back()' }}" class="btn btn-outline-secondary">
+                            <span class="fas fa-arrow-left"></span> {{ $reportPage ? 'Back to Report' : 'Back to Results' }}
                         </a>
                         @include('admin.exams._names_toggle')
                     </div>

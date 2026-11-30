@@ -38,7 +38,14 @@
                             </div>
 
                             <div class="card-body">
-                                <div class="mb-3 d-flex align-items-center" style="gap:.5rem;">
+                                <div class="mb-3 d-flex flex-wrap align-items-center" style="gap:.5rem;">
+                                    {{-- Stations 1-4 are the morning session, 5-8 the afternoon one --}}
+                                    <span class="small font-weight-bold text-muted">Session:</span>
+                                    <div class="btn-group btn-group-sm mr-3" role="group" aria-label="Session">
+                                        @foreach (['all' => 'All', 'am' => 'Morning (1-4)', 'pm' => 'Afternoon (5-8)'] as $key => $label)
+                                            <button type="button" class="btn gs-session {{ $key === 'all' ? 'btn-primary active' : 'btn-outline-primary' }}" data-session="{{ $key }}" aria-pressed="{{ $key === 'all' ? 'true' : 'false' }}">{{ $label }}</button>
+                                        @endforeach
+                                    </div>
                                     <label class="mb-0 small font-weight-bold text-muted">Min Total Score:</label>
                                     <input type="number" id="gsMinScore" class="form-control form-control-sm"
                                            min="0" placeholder="e.g. 150" style="width:110px;">
@@ -60,8 +67,14 @@
                                     </thead>
                                     <tbody>
                                         @foreach ($getResults as $value)
-                                        @php $gsTotal = collect($value->stations)->sum('total_sum'); @endphp
-                                        <tr data-total="{{ $gsTotal }}">
+                                        @php
+                                            $all = collect($value->stations);
+                                            $gsTotal = $all->sum('total_sum');
+                                            // each session's total; empty when the candidate has no mark in it
+                                            $morning = $all->filter(fn ($s) => $s->station_id <= 4);
+                                            $afternoon = $all->filter(fn ($s) => $s->station_id > 4);
+                                        @endphp
+                                        <tr data-total="{{ $gsTotal }}" data-am="{{ $morning->isEmpty() ? '' : $morning->sum('total_sum') }}" data-pm="{{ $afternoon->isEmpty() ? '' : $afternoon->sum('total_sum') }}">
                                             <td>{{ $value->candidate_id }}</td>
                                             <td class="cand-name">{{ $value->fullname }}</td>
                                             @for ($i = 1; $i <= 8; $i++)
@@ -71,7 +84,7 @@
                                                     @endphp
                                                     @if ($station)
                                                         <a href="{{ (!empty($simulation) ? $simulation['station'] : url('admin/exams/gs_station_results')) . '/' . $value->cnd_id . '/' . $station->station_id }}"
-                                                           style="color: inherit; text-decoration: none;">
+                                                           class="ex-tip" data-examiners="{{ json_encode($station->examiners ?? []) }}" style="color: inherit; text-decoration: none;">
                                                            {{ $station->total_sum }}
                                                         </a>
                                                     @else
@@ -95,11 +108,38 @@
     </div>
 </div>
 
+    @include('admin.exams._examiner_hover')
 @endsection
 
 @push('scripts')
 <script>
 $(document).ready(function () {
+    // all | am | pm, remembered in this browser, as the table remembers which columns it hid
+    var SESSION_KEY = 'cosecsa.gsResultsSession', session = 'all';
+    try { session = localStorage.getItem(SESSION_KEY) || 'all'; } catch (e) {}
+    if (session !== 'am' && session !== 'pm') session = 'all';
+
+    // the stations of the other session are hidden and left out of the exports; the total is the session's own
+    function showSession() {
+        var dt = $('#gsresultstable').DataTable();
+        for (var station = 1; station <= 8; station++) {
+            var column = dt.column(station + 1), shown = session === 'all' || (session === 'am') === (station <= 4);
+            $(column.header()).toggleClass('session-off', !shown);
+            column.visible(shown, false);
+        }
+        dt.rows().every(function () {
+            var total = $(this.node()).attr(session === 'all' ? 'data-total' : 'data-' + session);
+            dt.cell(this.index(), 10).data('<b>' + (total === '' ? '' : total) + '</b>');
+        });
+        var label = session === 'am' ? 'Morning Total' : (session === 'pm' ? 'Afternoon Total' : 'Total Marks');
+        $(dt.column(10).header()).text(label);
+        dt.settings()[0].aoColumns[10].sTitle = label;   // the label of the row shown under a candidate on narrow screens
+        $('.gs-session').removeClass('btn-primary active').addClass('btn-outline-primary').attr('aria-pressed', 'false');
+        $('.gs-session[data-session="' + session + '"]').removeClass('btn-outline-primary').addClass('btn-primary active').attr('aria-pressed', 'true');
+        dt.columns.adjust();
+        if (dt.responsive && dt.responsive.recalc) dt.responsive.recalc();
+        redraw();
+    }
 
     function redraw() {
         var dt   = $('#gsresultstable').DataTable();
@@ -113,10 +153,17 @@ $(document).ready(function () {
 
     $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
         if (settings.nTable.id !== 'gsresultstable') return true;
-        var min = parseInt($('#gsMinScore').val(), 10);
-        if (isNaN(min)) return true;
         var $row = $($(settings.nTable).DataTable().row(dataIndex).node());
-        return parseInt($row.data('total'), 10) >= min;
+        var total = $row.attr(session === 'all' ? 'data-total' : 'data-' + session);
+        if (session !== 'all' && total === '') return false;   // no mark in this session
+        var min = parseInt($('#gsMinScore').val(), 10);
+        return isNaN(min) || parseInt(total, 10) >= min;
+    });
+
+    $('.gs-session').on('click', function () {
+        session = $(this).data('session');
+        try { localStorage.setItem(SESSION_KEY, session); } catch (e) {}
+        showSession();
     });
 
     $('#gsMinScore').on('input', redraw);
@@ -127,6 +174,9 @@ $(document).ready(function () {
     });
 
     $('[data-toggle="popover"]').popover();
+
+    // "All" is what the page arrives as, so the table is only touched for a chosen session
+    if (session !== 'all' && $.fn.dataTable.isDataTable('#gsresultstable')) showSession();
 });
 </script>
 @endpush

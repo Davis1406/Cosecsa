@@ -89,7 +89,7 @@
                 @if ($singles)
                     <div class="alert alert-warning rounded-0 mb-0 py-2 small"><i class="fas fa-exclamation-triangle mr-1"></i> {{ $singles }} station score{{ $singles === 1 ? ' has' : 's have' }} only one entry, so the second counts as zero (marked <sup>1</sup> below). Where no second examiner marked, use <b>Duplicate score</b> on the station page.</div>
                 @endif
-                <div class="card-body p-0 table-responsive" style="max-height:70vh;">
+                <div class="card-body p-0 table-responsive fr-scroll" style="max-height:70vh;">
                     <table class="table table-sm table-bordered table-hover mb-0 fr-table">
                         <thead>
                             <tr>
@@ -109,7 +109,13 @@
                                 @foreach ($stations as $s)
                                     @php $cell = $r['stations'][$s['key']] ?? null; $wanted = in_array($s['key'], $r['required'], true); @endphp
                                     @if ($cell)
-                                        <td class="{{ $cell['counted'] ? '' : 'fr-off' }}" title="{{ collect($cell['examiners'])->map(fn ($m) => $m['name'] . ': ' . $num($m['total']) . ' / ' . $num($m['max']))->implode('&#10;') }}{{ $cell['counted'] ? '' : ' (not counted)' }}">{{ $num($cell['points']) }}@if (count($cell['examiners']) !== 2)<sup class="text-warning">{{ count($cell['examiners']) }}</sup>@endif</td>
+                                        @php
+                                            // the single station view, which brings the admin back here
+                                            $open = url($exam === 'gs' ? "admin/exams/gs_station_results/{$r['id']}/{$s['number']}" : "admin/exams/fcs-station-results/{$r['id']}/{$s['number']}/{$s['format']}/{$exam}_results")
+                                                . '?from=report&year_id=' . $year_id;
+                                            $who = collect($cell['examiners'])->map(fn ($m) => ['name' => $m['name'], 'total' => $m['total'], 'max' => $m['max']])->values();
+                                        @endphp
+                                        <td class="{{ $cell['counted'] ? '' : 'fr-off' }}"><a href="{{ $open }}" class="fr-open ex-tip" data-examiners="{{ $who->toJson() }}" @if (! $cell['counted']) data-note="Not counted in the total" @endif aria-label="Open {{ $r['number'] }}, {{ $s['name'] }}: {{ $num($cell['points']) }}">{{ $num($cell['points']) }}@if (count($cell['examiners']) !== 2)<sup class="text-warning">{{ count($cell['examiners']) }}</sup>@endif</a></td>
                                     @else
                                         <td class="{{ $wanted ? 'text-muted' : 'fr-off' }}">–</td>
                                     @endif
@@ -130,12 +136,14 @@
                     </table>
                 </div>
                 <div class="card-footer small text-muted">
-                    A small number beside a station score shows it was marked by that many examiners instead of two. Point at a score to see each examiner's mark.
+                    A small number beside a station score shows it was marked by that many examiners instead of two. Point at a score to see each examiner's mark; click it to open the station.
                 </div>
             </div>
         </div>
     </section>
 </div>
+
+@include('admin.exams._examiner_hover')
 
 @if ($canManage)
 {{-- Candidate stations --}}
@@ -199,6 +207,8 @@
     .fr-table td.text-left { text-align: left !important; }
     .fr-table thead th { position: sticky; top: 0; z-index: 2; background: #f4f6f9; }
     .fr-table td.fr-off { background: #e9ecef; color: #8a8f95; }
+    .fr-table a.fr-open { display: block; color: inherit; border-radius: 4px; }
+    .fr-table a.fr-open:hover, .fr-table a.fr-open:focus { background: rgba(160, 38, 38, .12); }
     .fr-res { padding: 2px 8px; border-radius: 10px; font-weight: 600; font-size: .75rem; }
     .fr-res.Pass { background: #dcfce7; color: #166534; } .fr-res.Fail { background: #fee2e2; color: #991b1b; }
     .fr-res.Incomplete { background: #fef3c7; color: #92400e; } .fr-res.Absent { background: #e5e7eb; color: #374151; }
@@ -223,6 +233,20 @@ $(function () {
         $('#frShown').text(q || res ? shown + ' of ' + rows.length : rows.length + ' candidates');
     }
     $('#frSearch').on('input', filter); $('#frResult').on('change', filter); filter();
+    // opening a station remembers the search, the filter and the place, for "Back to Report"
+    var viewKey = 'cosecsa.fcsReport:' + base + ':' + year;
+    $('.fr-table').on('click', '.fr-open', function () {
+        var box = $('.fr-scroll');
+        try { sessionStorage.setItem(viewKey, JSON.stringify({ q: $('#frSearch').val(), result: $('#frResult').val(), top: box.scrollTop(), left: box.scrollLeft(), page: window.scrollY })); } catch (e) {}
+    });
+    if (location.hash === '#back') {
+        var was = null;
+        try { was = JSON.parse(sessionStorage.getItem(viewKey)); } catch (e) {}
+        if (was) {
+            $('#frSearch').val(was.q); $('#frResult').val(was.result); filter();
+            $('.fr-scroll').scrollTop(was.top).scrollLeft(was.left); window.scrollTo(0, was.page);
+        }
+    }
     $('#frExam').on('change', function () { location.href = base.replace(/[a-z_]+$/, this.value) + '?year_id=' + year; });
     $('#frYear').on('change', function () { location.href = base + '?year_id=' + this.value; });
 

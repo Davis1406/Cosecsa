@@ -110,6 +110,7 @@
                                                     <td style="background-color: #ffe6e6;">
                                                         @if(isset($clinicalStations[$i]))
                                                             <a href="{{ !empty($simulation) ? $simulation['station'] . '/' . $value->cnd_id . '/' . $i . '/clinical' : url('admin/exams/fcs-station-results/' . $value->cnd_id . '/' . $i . '/clinical/' . $tableRoute) }}"
+                                                               class="ex-tip" data-examiners="{{ json_encode(((array) ($value->clinical_examiners ?? []))[$i] ?? []) }}"
                                                                style="color: inherit; text-decoration: none;">
                                                                 {{ $clinicalStations[$i] }}
                                                             </a>
@@ -124,6 +125,7 @@
                                                     <td style="background-color: #fff9e6;">
                                                         @if(isset($vivaStations[$i]))
                                                             <a href="{{ !empty($simulation) ? $simulation['station'] . '/' . $value->cnd_id . '/' . $i . '/viva' : url('admin/exams/fcs-station-results/' . $value->cnd_id . '/' . $i . '/viva/' . $tableRoute) }}"
+                                                               class="ex-tip" data-examiners="{{ json_encode(((array) ($value->viva_examiners ?? []))[$i] ?? []) }}"
                                                                style="color: inherit; text-decoration: none;">
                                                                 {{ $vivaStations[$i] }}
                                                             </a>
@@ -148,6 +150,7 @@
             </section>
         </div>
     </div>
+    @include('admin.exams._examiner_hover')
 
 @endsection
 

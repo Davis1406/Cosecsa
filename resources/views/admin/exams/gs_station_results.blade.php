@@ -8,8 +8,9 @@
         <div class="container-fluid">
             <div class="row mb-2">
                 <div class="col-sm-6" style="text-align: left">
-                    <a href="{{ $simulation['results'] ?? url('admin/exams/gs_results') }}" class="btn btn-outline-secondary">
-                        <span class="fas fa-arrow-left"></span> Back to Results List
+                    @php $reportPage = empty($simulation) && request('from') === 'report' ? url('admin/exams/fcs_report/gs') . '?year_id=' . (int) request('year_id') . '#back' : null; @endphp
+                    <a href="{{ $reportPage ?? $simulation['results'] ?? url('admin/exams/gs_results') }}" class="btn btn-outline-secondary">
+                        <span class="fas fa-arrow-left"></span> {{ $reportPage ? 'Back to Report' : 'Back to Results List' }}
                     </a>
                 </div>
                 <div class="col-sm-6" style="text-align: right">

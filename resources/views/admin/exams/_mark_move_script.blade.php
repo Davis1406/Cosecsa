@@ -16,7 +16,7 @@ $(function () {
         function send(confirm) {
             btn.prop('disabled', true);
             post(moveUrl, { table: box.data('table'), result_ids: [box.data('id')], to_station: to, confirm: confirm })
-                .done(function (r) { CosecsaAlert.alert(r.message, { variant: 'success' }).then(function () { window.location.href = stationUrl.replace('__TO__', to); }); })
+                .done(function (r) { CosecsaAlert.alert(r.message, { variant: 'success' }).then(function () { window.location.href = stationUrl.replace('__TO__', to) + window.location.search; }); })
                 .fail(function (x) {
                     btn.prop('disabled', false);
                     if (x.status === 409 && x.responseJSON && x.responseJSON.needs_confirm) {

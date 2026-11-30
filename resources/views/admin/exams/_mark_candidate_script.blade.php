@@ -15,7 +15,7 @@ $(function () {
             btn.prop('disabled', true);
             $.ajax({ url: url, method: 'POST', dataType: 'json', contentType: 'application/json', headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' },
                      data: JSON.stringify($.extend({ table: box.data('table'), result_ids: [box.data('id')], to_candidate_id: to }, answers)) })
-                .done(function (r) { CosecsaAlert.alert(r.message, { variant: 'success' }).then(function () { window.location.href = stationUrl.replace('__CAND__', r.to_candidate_id).replace('__STATION__', r.to_station); }); })
+                .done(function (r) { CosecsaAlert.alert(r.message, { variant: 'success' }).then(function () { window.location.href = stationUrl.replace('__CAND__', r.to_candidate_id).replace('__STATION__', r.to_station) + window.location.search; }); })
                 .fail(function (x) {
                     btn.prop('disabled', false);
                     var ask = x.status === 409 && x.responseJSON && (x.responseJSON.needs_swap ? 'swap' : x.responseJSON.needs_confirm ? 'confirm' : null);
