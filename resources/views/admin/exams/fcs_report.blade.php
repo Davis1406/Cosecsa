@@ -79,7 +79,11 @@
 
             <div class="card">
                 <div class="card-header d-flex flex-wrap align-items-center" style="gap:.5rem;">
-                    <input type="search" id="frSearch" class="form-control form-control-sm" style="max-width:260px;" placeholder="Search number, name or group">
+                    <input type="search" id="frSearch" class="form-control form-control-sm" style="max-width:300px;" placeholder="Search number, name, group or examiner" list="frExaminers" autocomplete="off">
+                    {{-- the examiners of this report, offered while typing --}}
+                    <datalist id="frExaminers">
+                        @foreach (collect($rows)->flatMap(fn ($r) => collect($r['stations'])->flatMap(fn ($c) => collect($c['examiners'])->reject(fn ($m) => ! empty($m['second']))->pluck('name')))->unique()->sort(SORT_NATURAL | SORT_FLAG_CASE) as $examiner)<option value="{{ $examiner }}"></option>@endforeach
+                    </datalist>
                     <select id="frResult" class="form-control form-control-sm" style="width:auto;" aria-label="Result">
                         <option value="">All results</option><option>Pass</option><option>Fail</option><option>Incomplete</option><option>Absent</option>
                     </select>
@@ -102,7 +106,7 @@
                         </thead>
                         <tbody>
                         @forelse ($rows as $r)
-                            <tr data-id="{{ $r['id'] }}" data-result="{{ $r['result'] }}" data-text="{{ strtolower($r['number'] . ' ' . $r['name'] . ' group ' . $r['group'] . ' ' . $r['afternoon_group']) }}" data-number="{{ $r['number'] }}">
+                            <tr data-id="{{ $r['id'] }}" data-result="{{ $r['result'] }}" data-text="{{ $r['number'] . ' ' . $r['name'] . ' group ' . $r['group'] . ' ' . $r['afternoon_group'] . ' | ' . collect($r['stations'])->flatMap(fn ($c) => collect($c['examiners'])->pluck('name'))->unique()->implode(' | ') }}" data-number="{{ $r['number'] }}">
                                 @if ($canManage)<td><input type="checkbox" class="fr-pick" aria-label="Tick {{ $r['number'] }}"></td>@endif
                                 <td class="text-left text-nowrap"><strong>{{ $r['number'] }}</strong><div class="small text-muted cand-name">{{ $r['name'] }}</div></td>
                                 <td class="text-nowrap">{{ $r['group'] ?? '–' }}{{ $r['afternoon_group'] ? ' / ' . $r['afternoon_group'] : '' }}</td>
@@ -115,7 +119,7 @@
                                                 . '?from=report&year_id=' . $year_id;
                                             $who = collect($cell['examiners'])->map(fn ($m) => ['name' => $m['name'], 'total' => $m['total'], 'max' => $m['max']])->values();
                                         @endphp
-                                        <td class="{{ $cell['counted'] ? '' : 'fr-off' }}"><a href="{{ $open }}" class="fr-open ex-tip" data-examiners="{{ $who->toJson() }}" @if (! $cell['counted']) data-note="Not counted in the total" @endif aria-label="Open {{ $r['number'] }}, {{ $s['name'] }}: {{ $num($cell['points']) }}">{{ $num($cell['points']) }}@if (count($cell['examiners']) !== 2)<sup class="text-warning">{{ count($cell['examiners']) }}</sup>@endif</a></td>
+                                        <td class="{{ $cell['counted'] ? '' : 'fr-off' }}" data-who="{{ $who->pluck('name')->implode(' | ') }}"><a href="{{ $open }}" class="fr-open ex-tip" data-examiners="{{ $who->toJson() }}" @if (! $cell['counted']) data-note="Not counted in the total" @endif aria-label="Open {{ $r['number'] }}, {{ $s['name'] }}: {{ $num($cell['points']) }}">{{ $num($cell['points']) }}@if (count($cell['examiners']) !== 2)<sup class="text-warning">{{ count($cell['examiners']) }}</sup>@endif</a></td>
                                     @else
                                         <td class="{{ $wanted ? 'text-muted' : 'fr-off' }}">–</td>
                                     @endif
@@ -136,7 +140,7 @@
                     </table>
                 </div>
                 <div class="card-footer small text-muted">
-                    A small number beside a station score shows it was marked by that many examiners instead of two. Point at a score to see each examiner's mark; click it to open the station.
+                    A small number beside a station score shows it was marked by that many examiners instead of two. Point at a score to see each examiner's mark; click it to open the station. Searching an examiner's name highlights the scores they gave.
                 </div>
             </div>
         </div>
@@ -207,6 +211,7 @@
     .fr-table td.text-left { text-align: left !important; }
     .fr-table thead th { position: sticky; top: 0; z-index: 2; background: #f4f6f9; }
     .fr-table td.fr-off { background: #e9ecef; color: #8a8f95; }
+    .fr-table td.fr-hit { background: #FEC503; color: #1f2430; font-weight: 700; }
     .fr-table a.fr-open { display: block; color: inherit; border-radius: 4px; }
     .fr-table a.fr-open:hover, .fr-table a.fr-open:focus { background: rgba(160, 38, 38, .12); }
     .fr-res { padding: 2px 8px; border-radius: 10px; font-weight: 600; font-size: .75rem; }
@@ -215,6 +220,8 @@
     .fr-ticks label { width: 33%; font-weight: normal; margin-bottom: .35rem; }
     body.dark-mode .fr-table thead th { background: #2d3748; }
     body.dark-mode .fr-table td.fr-off { background: #3a4458; color: #b8c0cc; }
+    body.dark-mode .fr-table td.fr-hit { background: #FEC503; color: #1f2430; }
+    body.dark-mode .fr-table td.fr-hit a { color: #1f2430; }
 </style>
 @endpush
 
@@ -224,12 +231,18 @@ $(function () {
     var base = @json($base), year = {{ (int) $year_id }}, token = @json(csrf_token());
     var esc = function (t) { return $('<div>').text(t == null ? '' : t).html(); };
 
+    // as typed or not: accents, capitals and double spaces make no difference
+    function plain(t) { return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
     function filter() {
-        var q = $('#frSearch').val().trim().toLowerCase(), res = $('#frResult').val(), shown = 0, rows = $('.fr-table tbody tr[data-id]');
+        var q = plain($('#frSearch').val()), res = $('#frResult').val(), shown = 0, rows = $('.fr-table tbody tr[data-id]');
         rows.each(function () {
-            var ok = (!q || String($(this).data('text')).indexOf(q) !== -1) && (!res || $(this).data('result') === res);
-            $(this).toggle(ok); if (ok) shown++;
+            var row = $(this), text = row.data('plain');
+            if (text === undefined) { text = plain(row.attr('data-text')); row.data('plain', text); }
+            var ok = (!q || text.indexOf(q) !== -1) && (!res || row.data('result') === res);
+            row.toggle(ok); if (ok) shown++;
         });
+        // the station scores an examiner found by the search gave
+        $('.fr-table td[data-who]').each(function () { $(this).toggleClass('fr-hit', q.length >= 3 && plain($(this).attr('data-who')).indexOf(q) !== -1); });
         $('#frShown').text(q || res ? shown + ' of ' + rows.length : rows.length + ' candidates');
     }
     $('#frSearch').on('input', filter); $('#frResult').on('change', filter); filter();

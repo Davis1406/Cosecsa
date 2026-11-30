@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added - FCS Reports: search by examiner (2026-11-30)
+- The report's search also matches examiner names (suggested while typing; accents and capitals ignored): it lists the
+  candidates they marked and highlights the station scores they gave. File: `admin/exams/fcs_report`.
+
 ### Removed - Overall Grade column on General Surgery results (2026-11-30)
 - The examiner's General Surgery results table no longer shows **Overall Grade**: the GS form never asks for it, so it only
   showed the stored default. MCS keeps the column.
