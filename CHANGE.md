@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added (2026-11-30) — Move or delete a General Surgery / FCS mark
+- On the single station view (General Surgery and FCS results), staff who manage examiners can **Move** an examiner's mark to another station or **Delete score**, as on the MCS page. A copy is kept; moving onto another examiner's station, or between the General Surgery morning and afternoon, asks first; an examiner's own mark is never overwritten. Needs the matching API change.
+
 ### Fixed (2026-11-30) — Marks carrying from one candidate to another on the marking forms
 - Marks, total, grade, remarks and added questions entered but not submitted stayed on the form when the examiner chose another candidate or station. Choosing another now starts a blank form (with a note saying whose unsent marks were cleared); going back to the same candidate keeps them. The offline Resubmit page of a waiting MCS mark no longer keeps extra questions from the saved page it is built on.
 

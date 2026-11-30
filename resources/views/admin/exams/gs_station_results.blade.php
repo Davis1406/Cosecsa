@@ -31,6 +31,7 @@
                             <h3 class="card-title">Examiner: {{ $result->examiner_name }}</h3>
                         </div>
                         <div class="card-body">
+                            @include('admin.exams._mark_move', ['result' => $result, 'stations' => $stations ?? [], 'table' => $table ?? ''])
                             <table class="table table-bordered">
                                 <tr>
                                     <th>Examiner ID</th>
@@ -82,5 +83,6 @@
         </div>
     </section>
 </div>
+@includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/gs_station_results/' . ($candidateRef ?? '') . '/__TO__')])
 
 @endsection

@@ -16,6 +16,9 @@
         </section>
 
         <section class="content">
+            @if (!$candidateResult)
+                <div class="alert alert-warning mx-3"><i class="fas fa-exclamation-triangle mr-2"></i>There are no marks at this station.</div>
+            @else
             <div class="card">
                 <div class="card-header" style="background-color: {{ $candidateResult->exam_format == 'clinical' ? '#a02626' : '#FEC503' }}; color: {{ $candidateResult->exam_format == 'clinical' ? 'white' : '#a02626' }};">
                     <h3 class="card-title">
@@ -78,6 +81,7 @@
                                     </h5>
                                 </div>
                                 <div class="card-body">
+                                    @include('admin.exams._mark_move', ['result' => $result, 'stations' => $stations ?? [], 'table' => $table ?? ''])
                                     <div class="row">
                                         <div class="col-md-6">
                                             <h6 class="font-weight-bold">Group: {{ $result->g_name }}</h6>
@@ -137,8 +141,10 @@
                     @endif
                 </div>
             </div>
+            @endif
         </section>
     </div>
+    @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/fcs-station-results/' . ($candidateRef ?? '') . '/__TO__/' . ($format ?? 'clinical') . '/' . ($table ?? ''))])
 @endsection
 
 @section('scripts')

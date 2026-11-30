@@ -644,6 +644,8 @@ Route::post('admin/exams/test_results/{specialty}/{id}/destroy', [ExamsControlle
 Route::post('admin/exams/test_results/destroy', [ExamsController::class, 'destroyAllTestResults'])->name('test_results.destroy.all');
 Route::post('admin/exams/station_results/move', [ExamsController::class, 'moveMcsMarks']);
 Route::post('admin/exams/station_results/delete', [ExamsController::class, 'deleteMcsMarkScores']);
+Route::post('admin/exams/marks/move', [ExamsController::class, 'moveFcsMarks']);
+Route::post('admin/exams/marks/delete', [ExamsController::class, 'deleteFcsMarks']);
 Route::get('admin/exams/station_results/{candidate_id}/{station_id}', [ExamsController::class, 'viewCandidateStationResult']);
 Route::get('admin/exams/gs_station_results/{candidate_id}/{station_id}', [ExamsController::class, 'viewGsStationResult']);
 // FCS Programme Results
