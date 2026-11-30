@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Fixed (2026-11-30) — Marks carrying from one candidate to another on the marking forms
+- Marks, total, grade, remarks and added questions entered but not submitted stayed on the form when the examiner chose another candidate or station. Choosing another now starts a blank form (with a note saying whose unsent marks were cleared); going back to the same candidate keeps them. The offline Resubmit page of a waiting MCS mark no longer keeps extra questions from the saved page it is built on.
+
 ### Added (2026-11-30) — Exam Access: revoke and restore examiner sign-in
 - **Examinations → Examiners → Exam Access** (staff who manage examiners): filter to people who are not one of the year's examiners, observers, or those sent a login; tick them and **Revoke access** or **Restore access**, with the names and warnings shown first. A revoked examiner cannot sign in to, or use, the examiner pages; records, groups, marks and other roles are untouched. Needs the matching API change and its migration.
 

@@ -14,7 +14,7 @@
                     </div>
                 @endif
                 <section class="multi_step_form">
-                    <form id="msform" @if (empty($sim)) data-offline-submit @endif data-candidates-url="{{ $sim['candidates'] ?? url('get-mcs-candidates') }}/" method="POST" action="{{ $sim['mark'] ?? route('examiner.add') }}" enctype="multipart/form-data">
+                    <form id="msform" autocomplete="off" @if (empty($sim)) data-offline-submit @endif data-candidates-url="{{ $sim['candidates'] ?? url('get-mcs-candidates') }}/" method="POST" action="{{ $sim['mark'] ?? route('examiner.add') }}" enctype="multipart/form-data">
                         {{ csrf_field() }}
 
                         <div class="tittle">

@@ -180,7 +180,7 @@
     var GROUP_KEY = 'cosecsa.flow.group.' + CFG.userId + '.' + CFG.kind + (CFG.format || '');
     var STATION_KEY = 'cosecsa.flow.station.' + CFG.userId + '.' + CFG.kind + (CFG.format || '');
     var NOW_KEY = 'cosecsa.flow.now.' + CFG.userId + '.' + CFG.kind + (CFG.format || '');   // the station of this visit
-    var S = { step: 'group', list: [], marks: {}, flags: 'none', filter: 'all', q: '', view: 'tiles', cand: null, loading: false, allGroups: false, lastStation: null, showAllStations: false, allCands: false, full: [], reveal: false };
+    var S = { step: 'group', list: [], marks: {}, flags: 'none', filter: 'all', q: '', view: 'tiles', cand: null, loading: false, allGroups: false, lastStation: null, showAllStations: false, allCands: false, full: [], reveal: false, marksFor: null };
     try { S.view = localStorage.getItem(CFG.storeKey) === 'list' ? 'list' : 'tiles'; } catch (e) {}
     try { S.lastStation = parseInt(localStorage.getItem(STATION_KEY), 10) || null; } catch (e) {}
 
@@ -197,6 +197,36 @@
         if (el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE') gated.push(el);
     }
     function gate(on) { gated.forEach(function (el) { el.classList.toggle('mf-gated', on); }); }
+
+    // Marks belong to one candidate at one station: choosing another starts a blank form, so nothing entered for one
+    // candidate is ever left on (and submitted for) the next. Coming back to the same one keeps what was entered.
+    var markForm = groupSel.closest('form');
+    var lists = Array.prototype.slice.call(markForm.querySelectorAll('#question-fields, [id^="case-container-"]'));   // examiners add questions to these
+    var blankLists = lists.map(function (box) { return box.innerHTML; });
+    function markFields() {
+        return Array.prototype.filter.call(markForm.elements, function (f) {
+            return f !== groupSel && f !== candSel && f !== stationSel && !mount.contains(f) && ['hidden', 'submit', 'button', 'fieldset', 'file'].indexOf(f.type) === -1;
+        });
+    }
+    function defaultIndex(select) { for (var i = 0; i < select.options.length; i++) if (select.options[i].defaultSelected) return i; return 0; }
+    function marksEntered() {
+        return markFields().some(function (f) {
+            if (f.id === 'total_marks') return false;
+            if (f.tagName === 'SELECT') return f.selectedIndex !== defaultIndex(f);
+            if (f.type === 'checkbox' || f.type === 'radio') return f.checked !== f.defaultChecked;
+            return String(f.value).trim() !== String(f.defaultValue || '').trim();
+        });
+    }
+    function clearMarks() {
+        lists.forEach(function (box, i) { if (box.innerHTML !== blankLists[i]) box.innerHTML = blankLists[i]; });
+        markFields().forEach(function (f) {
+            if (f.tagName === 'SELECT') f.selectedIndex = defaultIndex(f);
+            else if (f.type === 'checkbox' || f.type === 'radio') f.checked = f.defaultChecked;
+            else f.value = f.defaultValue;
+        });
+        if (typeof window.toggleAddButton === 'function') lists.forEach(function (box) { var m = /^case-container-(\d+)$/.exec(box.id); if (m) window.toggleAddButton(parseInt(m[1], 10)); });
+        if (typeof window.updateTotalMarks === 'function') window.updateTotalMarks();
+    }
 
     function groupOptions() {
         return Array.prototype.filter.call(groupSel.options, function (o) { return o.value; }).map(function (o) { return { id: o.value, name: o.text.trim() }; });
@@ -491,7 +521,15 @@
             var at = actualFor(picked, station());
             if (String(stationSel.value) !== String(at)) { stationSel.value = at; stationSel.dispatchEvent(new Event('change', { bubbles: true })); }
             candSel.value = String(S.cand.candidates_id); candSel.dispatchEvent(new Event('change', { bubbles: true }));
-            return forward('mark');
+            var key = picked.candidates_id + '|' + stationSel.value, lost = '';
+            if (!S.marksFor || S.marksFor.key !== key) {   // also on the first choice: a browser may have refilled the boxes
+                if (S.marksFor && marksEntered()) lost = 'The marks entered for ' + S.marksFor.label + ' were not submitted, so they have been cleared.';
+                clearMarks();
+            }
+            S.marksFor = { key: key, label: number(picked) + ' (' + stationSel.options[stationSel.selectedIndex].text.trim() + ')' };
+            forward('mark');
+            $('mfWarn').textContent = lost;
+            return;
         }
         if (e.target.closest('#mfAllCands')) { S.allCands = !S.allCands; fillCandidates(); return render(); }
         if (e.target.closest('#mfAllStations')) { S.showAllStations = true; return render(); }
@@ -532,6 +570,7 @@
     // and station, not to the group choice, so the next candidate is one tap away.
     if (form) form.addEventListener('reset', function () {
         setTimeout(function () {
+            S.marksFor = null; clearMarks();   // saved: the next candidate starts blank, with the form's usual questions
             var g = null, n = null; try { g = sessionStorage.getItem(GROUP_KEY); n = sessionStorage.getItem(NOW_KEY); } catch (x) {}
             if (!g || !S.full.length) return backTo('group');
             groupSel.value = g; candSel.value = ''; stationSel.value = ''; S.cand = null; S.allCands = false;

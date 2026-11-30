@@ -7,7 +7,7 @@
                 @include('_message')
                 @includeWhen(!empty($sim), 'admin.exams._sim_banner', ['note' => $sim['note'] ?? '', 'results' => $sim['results'] ?? null])
                 <section class="multi_step_form">
-                    <form id="msform" @if (empty($sim)) data-offline-submit @endif data-candidates-url="{{ $sim['candidates'] ?? url('get-gs-candidates') }}/" method="POST" action="{{ $sim['mark'] ?? route('gs.add') }}" enctype="multipart/form-data">
+                    <form id="msform" autocomplete="off" @if (empty($sim)) data-offline-submit @endif data-candidates-url="{{ $sim['candidates'] ?? url('get-gs-candidates') }}/" method="POST" action="{{ $sim['mark'] ?? route('gs.add') }}" enctype="multipart/form-data">
                         {{ csrf_field() }}
 
                         <div class="tittle">

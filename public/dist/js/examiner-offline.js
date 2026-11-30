@@ -1173,6 +1173,12 @@
       var marks = item.fields.filter(function (p) { return p[0] === 'question_marks[]'; }).map(function (p) { return p[1]; });
       var count = function () { return form.querySelectorAll('[name="question_marks[]"]').length; };
       while (count() < marks.length && typeof window.addQuestionField === 'function') window.addQuestionField();
+      // The saved page belongs to another candidate: questions it has beyond this mark's go, or their marks would be saved here.
+      Array.prototype.slice.call(form.querySelectorAll('[name="question_marks[]"]'), marks.length).forEach(function (input) {
+        var label = input.id ? form.querySelector('label[for="' + input.id + '"]') : null;
+        if (label) label.remove();
+        (input.closest('.input-group') || input).remove();
+      });
       Array.prototype.forEach.call(form.querySelectorAll('[name="question_marks[]"]'), function (input, i) {
         if (marks[i] == null) return;
         input.value = marks[i];
