@@ -39,6 +39,9 @@
                         <i class="fas fa-plus mr-1"></i> Full Examiner Form
                     </a>
                     @if(Auth::user()->hasPermission('examiners.manage'))
+                    <a href="{{ url('admin/exams/missing_marks') }}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-envelope mr-1"></i> Missing Marks Reminder
+                    </a>
                     <a href="{{ url('admin/exams/access') }}" class="btn btn-sm btn-outline-danger">
                         <i class="fas fa-user-lock mr-1"></i> Exam Access
                     </a>

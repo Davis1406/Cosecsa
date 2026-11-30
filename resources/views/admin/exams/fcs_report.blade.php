@@ -70,6 +70,7 @@
                         @endif
                     @endif
                     <span class="ml-auto"></span>
+                    @if ($canManage)<a class="btn btn-sm btn-outline-primary" href="{{ url('admin/exams/missing_marks') }}"><i class="fas fa-envelope mr-1"></i> Missing marks reminder</a>@endif
                     @include('admin.exams._names_toggle')
                     <a class="btn btn-sm btn-success" href="{{ $base }}/excel?year_id={{ $year_id }}"><i class="fas fa-file-excel mr-1"></i> Excel results</a>
                     <a class="btn btn-sm btn-outline-primary" href="{{ $base }}/print?year_id={{ $year_id }}" target="_blank"><i class="fas fa-print mr-1"></i> Exam report</a>

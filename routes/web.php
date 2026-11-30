@@ -648,6 +648,10 @@ Route::post('admin/exams/marks/move', [ExamsController::class, 'moveFcsMarks']);
 Route::post('admin/exams/marks/delete', [ExamsController::class, 'deleteFcsMarks']);
 Route::post('admin/exams/marks/candidate', [ExamsController::class, 'moveMarkCandidate']);
 Route::post('admin/exams/marks/duplicate', [ExamsController::class, 'duplicateMark']);
+// examiners whose marks are not showing, and the reminder e-mail to the ones picked
+Route::get('admin/exams/missing_marks', [\App\Http\Controllers\ExamMissingMarksController::class, 'index']);
+Route::post('admin/exams/missing_marks/preview', [\App\Http\Controllers\ExamMissingMarksController::class, 'preview']);
+Route::post('admin/exams/missing_marks/send', [\App\Http\Controllers\ExamMissingMarksController::class, 'send']);
 Route::get('admin/exams/station_results/{candidate_id}/{station_id}', [ExamsController::class, 'viewCandidateStationResult']);
 Route::get('admin/exams/gs_station_results/{candidate_id}/{station_id}', [ExamsController::class, 'viewGsStationResult']);
 // FCS Programme Results

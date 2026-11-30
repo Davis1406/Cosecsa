@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added - Missing marks reminder (2026-11-30)
+- `admin/exams/missing_marks` (buttons on Examiners and FCS Reports): examiners whose FCS marks are not showing, with the
+  stations and candidates; staff who manage examiners tick who to e-mail, edit and preview the message, and send. Needs the
+  API endpoints `exam-results/missing-marks`. Files: `ExamMissingMarksController`, `admin/exams/missing_marks`.
+
 ### Added - Report scoring: Average or Sum (2026-11-30)
 - FCS Reports: **Station score** switch (staff who manage examiners), saved per exam and year, used by the report page, the
   Excel results and the printed report. Average (default) is unchanged. Sum adds up the marks entered, out of two
