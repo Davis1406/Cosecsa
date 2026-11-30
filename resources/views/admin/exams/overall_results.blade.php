@@ -50,6 +50,7 @@
                 {{-- Hero --}}
                 <div class="or-hero">
                     <h4><i class="fas fa-chart-bar mr-2"></i>Overall Exam Results</h4>
+                    @include('admin.exams._names_toggle')
                     <div style="font-size:.85rem;opacity:.85;">Historical pass/fail records from Capsule CRM — {{ $results->count() }} records</div>
                 </div>
 
@@ -216,8 +217,8 @@
                                     <thead>
                                         <tr>
                                             <th>#</th>
-                                            <th>Name</th>
-                                            <th>Email</th>
+                                            <th class="cand-name">Name</th>
+                                            <th class="cand-name">Email</th>
                                             <th>Programme</th>
                                             <th>Year</th>
                                             <th class="text-center">Part I (%)</th>
@@ -268,11 +269,11 @@ $(document).ready(function () {
             { data: 'n' },
             // Search also covers the name on the result itself (contact), which
             // the global search links with (?q=) and can differ from the trainee name.
-            { data: 'name', render: function (d, type, r) {
+            { data: 'name', className: 'cand-name', render: function (d, type, r) {
                 if (type === 'filter') return (d || '') + ' ' + (r.contact || '');
                 return txt(d, type);
             } },
-            { data: 'email', render: txt },
+            { data: 'email', className: 'cand-name', render: txt },
             { data: 'prog', render: txt },
             { data: 'year', render: txt },
             { data: 'p1', className: 'text-center', render: score },

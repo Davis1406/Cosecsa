@@ -10,6 +10,7 @@
                         <a href="javascript:history.back()" class="btn btn-outline-secondary">
                             <span class="fas fa-arrow-left"></span> Back to Results
                         </a>
+                        @include('admin.exams._names_toggle')
                     </div>
                 </div>
             </div>
@@ -38,7 +39,7 @@
                                     </tr>
                                     <tr>
                                         <th>Candidate Name</th>
-                                        <td>{{ $candidateResult->fullname }}</td>
+                                        <td class="cand-name">{{ $candidateResult->fullname }}</td>
                                     </tr>
                                     <tr>
                                         <th>Group Name</th>

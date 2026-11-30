@@ -54,6 +54,7 @@
                         <span class="small text-muted">Pass mark: {{ $pass_mark === null ? 'not set' : $num($pass_mark) . '%' }}</span>
                     @endif
                     <span class="ml-auto"></span>
+                    @include('admin.exams._names_toggle')
                     <a class="btn btn-sm btn-success" href="{{ $base }}/excel?year_id={{ $year_id }}"><i class="fas fa-file-excel mr-1"></i> Excel results</a>
                     <a class="btn btn-sm btn-outline-primary" href="{{ $base }}/print?year_id={{ $year_id }}" target="_blank"><i class="fas fa-print mr-1"></i> Exam report</a>
                 </div>
@@ -83,7 +84,7 @@
                         @forelse ($rows as $r)
                             <tr data-id="{{ $r['id'] }}" data-result="{{ $r['result'] }}" data-text="{{ strtolower($r['number'] . ' ' . $r['name'] . ' group ' . $r['group'] . ' ' . $r['afternoon_group']) }}" data-number="{{ $r['number'] }}">
                                 @if ($canManage)<td><input type="checkbox" class="fr-pick" aria-label="Tick {{ $r['number'] }}"></td>@endif
-                                <td class="text-left text-nowrap"><strong>{{ $r['number'] }}</strong><div class="small text-muted">{{ $r['name'] }}</div></td>
+                                <td class="text-left text-nowrap"><strong>{{ $r['number'] }}</strong><div class="small text-muted cand-name">{{ $r['name'] }}</div></td>
                                 <td class="text-nowrap">{{ $r['group'] ?? '–' }}{{ $r['afternoon_group'] ? ' / ' . $r['afternoon_group'] : '' }}</td>
                                 @foreach ($stations as $s)
                                     @php $cell = $r['stations'][$s['key']] ?? null; $wanted = in_array($s['key'], $r['required'], true); @endphp

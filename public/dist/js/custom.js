@@ -1076,12 +1076,17 @@ $(function () {
         }).buttons().container().appendTo('#adminresultstable_wrapper .col-md-6:eq(0)');
     }
 
+    // exports of the results tables leave the candidates' names out while they are hidden on screen
+    var resultButtons = ["copy", "csv", "excel", "pdf"].map(function (type) {
+        return { extend: type, exportOptions: { columns: function (index, data, node) { return !(document.body.classList.contains("names-hidden") && $(node).hasClass("cand-name")); } } };
+    }).concat(["colvis"]);
+
     if ($("#gsresultstable").length) {
         showLoader("gsresultstable");
         $("#gsresultstable").DataTable({
             "responsive": true, "lengthChange": true, "autoWidth": false,
             "stateSave": true, "paging": true,
-            "buttons": ["copy", "csv", "excel", "pdf", "colvis"],
+            "buttons": resultButtons,
             "columns": [{visible:true},{visible:true},{visible:true},{visible:true},{visible:true},
                         {visible:true},{visible:true},{visible:true},{visible:true},{visible:true},{visible:true}],
             "initComplete": function () { hideLoader("gsresultstable"); }
@@ -1093,7 +1098,7 @@ $(function () {
         $("#fcsresultstable").DataTable({
             "responsive": true, "lengthChange": true, "autoWidth": false,
             "stateSave": true, "paging": true, "pageLength": 25,
-            "buttons": ["copy", "csv", "excel", "pdf", "colvis"],
+            "buttons": resultButtons,
             "columns": Array(22).fill({ "visible": true }),
             "initComplete": function () { hideLoader("fcsresultstable"); }
         }).buttons().container().appendTo('#fcsresultstable_wrapper .col-md-6:eq(0)');

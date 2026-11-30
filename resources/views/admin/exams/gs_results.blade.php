@@ -19,6 +19,7 @@
                         <div class="card">
                             <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem;">
                                 <h3 class="card-title mb-0 mr-auto">GS Results — {{ $selectedYearName }}</h3>
+                                @include('admin.exams._names_toggle')
                                 @if (empty($simulation))
                                 <a class="btn btn-sm btn-success" href="{{ url('admin/exams/fcs_report/gs') }}?year_id={{ $selectedYearId }}"><i class="fas fa-file-excel mr-1"></i> Settings &amp; reports</a>
                                 <form method="GET" action="{{ url('admin/exams/gs_results') }}" class="d-flex align-items-center flex-shrink-0" style="gap:.4rem;">
@@ -50,7 +51,7 @@
                                     <thead>
                                         <tr>
                                             <th>Candidate ID</th>
-                                            <th>Name</th>
+                                            <th class="cand-name">Name</th>
                                             @for ($i = 1; $i <= 8; $i++)
                                                 <th>Station {{ $i }}</th>
                                             @endfor
@@ -62,7 +63,7 @@
                                         @php $gsTotal = collect($value->stations)->sum('total_sum'); @endphp
                                         <tr data-total="{{ $gsTotal }}">
                                             <td>{{ $value->candidate_id }}</td>
-                                            <td>{{ $value->fullname }}</td>
+                                            <td class="cand-name">{{ $value->fullname }}</td>
                                             @for ($i = 1; $i <= 8; $i++)
                                                 <td>
                                                     @php

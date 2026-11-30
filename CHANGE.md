@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added (2026-11-30) — Hide / show candidates' names on the results pages
+- A **Hide names** button on the General Surgery, FCS, MCS and Overall results pages, the FCS station view, FCS Reports (and the printable report) and the GS Rotation. Remembered in that browser. While hidden, the results tables' copies and downloads and the MCS CSV leave the names out (the Excel results sheet carries candidate numbers only). It hides what is on screen; it is not access control.
+
 ### Added (2026-11-30) — Move or delete a General Surgery / FCS mark
 - On the single station view (General Surgery and FCS results), staff who manage examiners can **Move** an examiner's mark to another station or **Delete score**, as on the MCS page. A copy is kept; moving onto another examiner's station, or between the General Surgery morning and afternoon, asks first; an examiner's own mark is never overwritten. Needs the matching API change.
 

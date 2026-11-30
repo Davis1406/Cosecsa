@@ -31,7 +31,9 @@
                         @foreach (array_keys($groups) as $g)<option value="{{ $g }}">Group {{ $g }}</option>@endforeach
                     </select>
                     <input type="search" id="rotFind" class="form-control form-control-sm" style="max-width:260px;" placeholder="Find a candidate, e.g. GS-012">
-                    <button type="button" class="btn btn-sm btn-outline-secondary ml-auto" onclick="window.print()"><i class="fas fa-print mr-1"></i> Print</button>
+                    <span class="ml-auto"></span>
+                    @include('admin.exams._names_toggle')
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="fas fa-print mr-1"></i> Print</button>
                     <div id="rotFound" class="w-100 small" role="status"></div>
                 </div>
             </div>
@@ -68,7 +70,7 @@
                                                     @foreach ($row['cells'] as $i => $code)
                                                         <td class="text-nowrap {{ str_starts_with(strtolower($times[$key]['columns'][$i] ?? ''), 'station') ? '' : 'rot-rest' }}"
                                                             data-code="{{ $code }}" data-time="{{ $row['time'] }}" data-place="{{ $times[$key]['columns'][$i] ?? '' }}"
-                                                            title="{{ $candidates[$code] ?? '' }}">{{ $code }}</td>
+                                                            data-cand-title="{{ $candidates[$code] ?? '' }}" title="{{ $candidates[$code] ?? '' }}">{{ $code }}</td>
                                                     @endforeach
                                                 </tr>
                                             @endforeach
@@ -116,7 +118,7 @@ $(function () {
             $('.rot-card').each(function () { $(this).toggle($(this).find('td.rot-hit').length > 0); });
             var seen = [];
             hits.closest('.rot-card').each(function () { seen.push((this.getAttribute('data-session') === 'morning' ? 'Morning' : 'Afternoon') + ', Group ' + this.getAttribute('data-group')); });
-            $('#rotFound').text(hits.length ? wanted + (names[wanted] ? ' ' + names[wanted] : '') + ': ' + seen.join(' · ') : wanted + ' is not in the rotation.');
+            $('#rotFound').text(hits.length ? wanted + (names[wanted] && !window.candidateNamesHidden() ? ' ' + names[wanted] : '') + ': ' + seen.join(' · ') : wanted + ' is not in the rotation.');
         } else {
             $('.rot-card').each(function () {
                 $(this).toggle(this.getAttribute('data-session') === session && (!group || this.getAttribute('data-group') === group));
@@ -131,6 +133,7 @@ $(function () {
     });
     $('#rotGroup').on('change', function () { $('#rotFind').val(''); show(); });
     $('#rotFind').on('input', show);
+    $(document).on('candidate-names-changed', show);
     show();
 });
 </script>

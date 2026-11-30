@@ -50,7 +50,7 @@
 </head>
 <body>
 <main>
-    <div class="tools"><button type="button" onclick="window.print()">Print / save as PDF</button></div>
+    <div class="tools">@include('admin.exams._names_toggle') <button type="button" onclick="window.print()">Print / save as PDF</button></div>
     <header>
         <div>COSECSA &middot; Examination results report</div>
         <h1>{{ $name }} {{ $year }}</h1>
@@ -121,14 +121,14 @@
     <section class="long">
         <h2>Candidate ranking</h2>
         <table>
-            <tr><th>Rank</th><th class="l">Candidate</th><th class="l">Name</th><th>Group</th><th>Total</th><th>%</th><th>Grade</th><th>Stations</th><th>Result</th></tr>
+            <tr><th>Rank</th><th class="l">Candidate</th><th class="l cand-name">Name</th><th>Group</th><th>Total</th><th>%</th><th>Grade</th><th>Stations</th><th>Result</th></tr>
             @php $rank = 0; $last = null; @endphp
             @foreach ($ranked as $i => $r)
                 @php if ($last === null || abs($last - $r['percent']) > 0.0001) { $rank = $i + 1; $last = $r['percent']; } @endphp
-                <tr><td>{{ $rank }}</td><td class="l">{{ $r['number'] }}</td><td class="l">{{ $r['name'] }}</td><td>{{ $r['group'] ?? '–' }}</td><td>{{ $num($r['points']) }} / {{ $num($r['out_of']) }}</td><td>{{ $pct($r['percent']) }}</td><td>{{ $num($r['grade']) }}</td><td>{{ $r['marked'] }}/{{ $r['expected'] }}</td><td>{{ $r['result'] ?? '–' }}</td></tr>
+                <tr><td>{{ $rank }}</td><td class="l">{{ $r['number'] }}</td><td class="l cand-name">{{ $r['name'] }}</td><td>{{ $r['group'] ?? '–' }}</td><td>{{ $num($r['points']) }} / {{ $num($r['out_of']) }}</td><td>{{ $pct($r['percent']) }}</td><td>{{ $num($r['grade']) }}</td><td>{{ $r['marked'] }}/{{ $r['expected'] }}</td><td>{{ $r['result'] ?? '–' }}</td></tr>
             @endforeach
             @foreach (collect($rows)->filter(fn ($r) => $r['absent'] || $r['percent'] === null) as $r)
-                <tr><td>–</td><td class="l">{{ $r['number'] }}</td><td class="l">{{ $r['name'] }}</td><td>{{ $r['group'] ?? '–' }}</td><td>–</td><td>–</td><td>–</td><td>0/{{ $r['expected'] }}</td><td>{{ $r['absent'] ? 'Absent' : 'Not marked' }}</td></tr>
+                <tr><td>–</td><td class="l">{{ $r['number'] }}</td><td class="l cand-name">{{ $r['name'] }}</td><td>{{ $r['group'] ?? '–' }}</td><td>–</td><td>–</td><td>–</td><td>0/{{ $r['expected'] }}</td><td>{{ $r['absent'] ? 'Absent' : 'Not marked' }}</td></tr>
             @endforeach
         </table>
     </section>

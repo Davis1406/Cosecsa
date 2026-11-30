@@ -38,6 +38,7 @@
                             @endif
                             @if (empty($simulation)) <button class="btn btn-sm btn-outline-secondary" id="btnPassMarks"><i class="fas fa-bullseye mr-1"></i> Pass marks</button> @endif
                             @if (empty($simulation)) <button class="btn btn-sm btn-outline-secondary" id="btnGroupStations" title="Choose the stations each group's results are based on"><i class="fas fa-layer-group mr-1"></i> Group stations</button> @endif
+                            @include('admin.exams._names_toggle')
                             <button class="btn btn-sm btn-outline-secondary" id="btnCsv"><i class="fas fa-file-csv mr-1"></i> Download CSV</button>
                             <button class="btn btn-sm btn-outline-secondary" id="btnPrint"><i class="fas fa-print mr-1"></i> Print report</button>
                             @if (empty($simulation)) <button class="btn btn-sm btn-outline-secondary" id="btnCandStations" title="Judge the ticked candidates on the stations they sat"><i class="fas fa-sliders-h mr-1"></i> Candidate stations</button> @endif
@@ -217,7 +218,7 @@
                                 <thead>
                                     <tr>
                                         <th class="rs-noprint" style="width:28px;"><input type="checkbox" id="rsAll"></th>
-                                        <th>Candidate ID</th><th>Name</th><th>Group</th><th>Session</th>
+                                        <th>Candidate ID</th><th class="cand-name">Name</th><th>Group</th><th>Session</th>
                                         @foreach($stations as $s)<th class="text-right" title="{{ $s['name'] }} (max {{ $s['max'] }})">S{{ $s['number'] }}</th>@endforeach
                                         <th class="text-right">Total</th><th class="text-right">%</th><th>Result</th><th class="rs-noprint"></th>
                                     </tr>
@@ -352,7 +353,7 @@ $(function () {
             columns: [].concat(
                 [{ data: null, orderable: false, className: 'rs-noprint', render: function (d, t, r) { return '<input type="checkbox" class="rs-pick" value="' + r.cnd_id + '">'; } },
                  { data: 'number', render: function (d, t, r) { return esc(d || r.pen || '—'); } },
-                 { data: 'name', render: function (d, t, r) { return t === 'display' ? '<a class="rs-name" href="' + candUrl + '/' + r.cnd_id + '" title="Show the candidate\'s information">' + esc(d) + '</a>' : d; } },
+                 { data: 'name', className: 'cand-name', render: function (d, t, r) { return t === 'display' ? '<a class="rs-name" href="' + candUrl + '/' + r.cnd_id + '" title="Show the candidate\'s information">' + esc(d) + '</a>' : d; } },
                  { data: 'group', defaultContent: '', render: function (d, t, r) { return esc(d || '') + (t === 'display' && r.required_stations ? ' <span class="badge badge-light border" title="Judged on stations ' + r.required_stations.join(', ') + ' only (' + (r.stations_scope === 'candidate' ? 'set for this candidate' : 'set for the group') + ')">' + r.required_stations.length + ' stn</span>' : ''); } },
                  { data: 'session', defaultContent: '', render: function (d) { return esc(d || ''); } }],
                 STATIONS.map(function (s, i) {
@@ -485,7 +486,7 @@ $(function () {
     $('#btnCsv').on('click', function () {
         var head = ['Candidate ID', 'PEN', 'Name', 'Group', 'Session', 'Country', 'Hospital'].concat(STATIONS.map(function (s) { return s.name; }), ['Stations marked', 'Total', 'Max', 'Percent', 'Result']);
         var lines = [head].concat(ROWS.map(function (r) {
-            return [r.number, r.pen, r.name, r.group, r.session, r.country, r.hospital].concat(STATIONS.map(function (s, i) { return r.stations[i] ? r.stations[i].mark : ''; }), [r.stations_marked, r.total, r.max, r.percent, r.result || '']);
+            return [r.number, r.pen, (window.candidateNamesHidden && window.candidateNamesHidden() ? '' : r.name), r.group, r.session, r.country, r.hospital].concat(STATIONS.map(function (s, i) { return r.stations[i] ? r.stations[i].mark : ''; }), [r.stations_marked, r.total, r.max, r.percent, r.result || '']);
         }));
         var csv = lines.map(function (l) { return l.map(function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\r\n');
         var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'MCS-results-' + YEAR + '.csv'; document.body.appendChild(a); a.click(); a.remove();
@@ -522,7 +523,7 @@ $(function () {
         $('#csCount').text(rows.length);
         $('#csList').html(rows.slice(0, 60).map(function (r) {
             var marked = STATIONS.filter(function (s, i) { return r.stations[i]; }).map(function (s) { return s.number; });
-            return '<div><strong>' + esc(r.number || '') + '</strong> ' + esc(r.name || '') + ' <span class="text-muted">— marked at ' + (marked.length ? marked.join(', ') : 'no station') + (r.required_stations ? ' · now judged on ' + r.required_stations.join(', ') : '') + '</span></div>';
+            return '<div><strong>' + esc(r.number || '') + '</strong> <span class="cand-name">' + esc(r.name || '') + '</span> <span class="text-muted">— marked at ' + (marked.length ? marked.join(', ') : 'no station') + (r.required_stations ? ' · now judged on ' + r.required_stations.join(', ') : '') + '</span></div>';
         }).join('') + (rows.length > 60 ? '<div class="text-muted">…and ' + (rows.length - 60) + ' more</div>' : ''));
         $('#csMarked').prop('checked', true); $('.cs-st').prop('checked', true);
         $('#csModal').modal('show');

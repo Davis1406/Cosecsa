@@ -18,6 +18,7 @@
                             <div class="card">
                                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem;">
                                     <h3 class="card-title mb-0 mr-auto">{{ $programmeName }} Results — {{ $selectedYearName }}</h3>
+                                    @include('admin.exams._names_toggle')
                                     @if (empty($simulation))
                                     <a class="btn btn-sm btn-success" href="{{ url('admin/exams/fcs_report/' . str_replace('_results', '', $tableRoute)) }}?year_id={{ $selectedYearId }}"><i class="fas fa-file-excel mr-1"></i> Settings &amp; reports</a>
                                     <form method="GET" action="{{ request()->url() }}" class="d-flex align-items-center flex-shrink-0" style="gap:.4rem;">
@@ -74,7 +75,7 @@
                                         <thead>
                                         <tr>
                                             <th rowspan="2">Candidate ID</th>
-                                            <th rowspan="2">Name</th>
+                                            <th rowspan="2" class="cand-name">Name</th>
                                             <th rowspan="2">Group</th>
                                             <th colspan="8" class="text-center" style="background-color: #a02626; color: white;">Clinical Stations</th>
                                             <th colspan="8" class="text-center" style="background-color: #FEC503; color: #a02626;">Viva Stations</th>
@@ -101,7 +102,7 @@
                                             @endphp
                                             <tr data-group="{{ $value->group_name ?? '' }}">
                                                 <td>{{ $value->candidate_id }}</td>
-                                                <td>{{ $value->fullname }}</td>
+                                                <td class="cand-name">{{ $value->fullname }}</td>
                                                 <td>{{ $value->group_name }}</td>
 
                                                 <!-- Clinical Stations -->
