@@ -15,8 +15,9 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
  * question; then the totals, %, Grade (% / 10) and Pass / Fail, worked out by formulas in the sheet.
  *
  * $data is the report of cosecsa-api App\Services\FcsReport. As there, a station is the average of its examiners and is
- * worth two examiners' marks (with two examiners: the plain sum). Each station's counted points and maximum are kept in
- * hidden columns at the right, which the totals add up.
+ * worth two examiners' marks (with two examiners: the plain sum), or, when the exam is switched to "sum", the marks
+ * entered added up out of two examiners' maximum (more when more marked). Each station's counted points and maximum are
+ * kept in hidden columns at the right, which the totals add up.
  */
 class FcsResultsWorkbook
 {
@@ -27,6 +28,7 @@ class FcsResultsWorkbook
         $sheet = $book->getActiveSheet();
         $sheet->setTitle($data['exam'] === 'gs' ? 'GS' : mb_substr(trim(str_replace(['FCS ', '(ENT)'], '', $data['name'])), 0, 31));
         $rows = array_values($data['rows']);
+        $sumScoring = ($data['scoring'] ?? 'average') === 'sum';
         $stations = array_values($data['stations']);
         $col = fn (int $n) => Coordinate::stringFromColumnIndex($n);
         $text = fn (string $cell, $value) => $sheet->setCellValueExplicit($cell, (string) $value, DataType::TYPE_STRING);
@@ -120,7 +122,7 @@ class FcsResultsWorkbook
         $viva = (bool) array_filter($stations, fn ($s) => $s['format'] === 'viva');
         $finals = array_merge(['Total Clinical'], $viva ? ['Total Viva'] : [], ['Total', '%', 'Grade', 'Grade']);
         $finalStart = $c;
-        $head($col($c) . '1:' . $col($c + count($finals) - 1) . '2', 'Final', '00B050', 24);
+        $head($col($c) . '1:' . $col($c + count($finals) - 1) . '2', $sumScoring ? 'Final (sum of marks)' : 'Final', '00B050', 24);
         $colour = ['Total Clinical' => '8EAADB', 'Total Viva' => '8EAADB', 'Total' => 'BDD7EE', '%' => 'AEABAB', 'Grade' => '00B050'];
         $at = [];
         foreach ($finals as $k => $label) {
@@ -167,8 +169,8 @@ class FcsResultsWorkbook
                     // the highest mark of a question, as the form that was marked offers it
                     $first = $cell['examiners'][0];
                     $scale = $first['max'] / max(1, count($first['marks']));
-                    $sheet->setCellValue($block['points'] . $r, "=IF(($present)=0,0,($means)/($present)*(COUNT($all)/($present))*2)");
-                    $sheet->setCellValue($block['max'] . $r, "=IF(($present)=0,0,COUNT($all)/($present)*$scale*2)");
+                    $sheet->setCellValue($block['points'] . $r, $sumScoring ? "=SUM($all)" : "=IF(($present)=0,0,($means)/($present)*(COUNT($all)/($present))*2)");
+                    $sheet->setCellValue($block['max'] . $r, $sumScoring ? "=IF(($present)=0,0,COUNT($all)/($present)*$scale*MAX(2,$present))" : "=IF(($present)=0,0,COUNT($all)/($present)*$scale*2)");
                 } else {
                     $sheet->setCellValue($block['points'] . $r, 0);
                     $sheet->setCellValue($block['max'] . $r, 0);

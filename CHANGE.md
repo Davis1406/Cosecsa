@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Added - Report scoring: Average or Sum (2026-11-30)
+- FCS Reports: **Station score** switch (staff who manage examiners), saved per exam and year, used by the report page, the
+  Excel results and the printed report. Average (default) is unchanged. Sum adds up the marks entered, out of two
+  examiners' marks (more when more marked); a duplicated score counts as a second entry. Needs the API endpoint
+  `exam-results/report/{exam}/scoring`.
+
 ### Added - Duplicate score (2026-11-30)
 - General Surgery and FCS station pages: where one examiner marked the station, **Duplicate score** gives that examiner a
   **Second Entry**, counted on the results page and shown beside the mark; **Remove second entry** takes it back (staff who manage examiners). Needs the API

@@ -8,6 +8,8 @@
     $hasViva = collect($stations)->contains(fn ($s) => $s['format'] === 'viva');
     $num = fn ($v) => $v === null ? '–' : rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.');
     $base = url("admin/exams/fcs_report/{$exam}");
+    $scoring = $scoring ?? null;
+    $singles = $scoring === 'sum' ? collect($rows)->sum(fn ($r) => collect($r['stations'])->filter(fn ($c) => $c['counted'] && count($c['examiners']) === 1)->count()) : 0;
 @endphp
 
 @section('content')
@@ -53,6 +55,20 @@
                     @else
                         <span class="small text-muted">Pass mark: {{ $pass_mark === null ? 'not set' : $num($pass_mark) . '%' }}</span>
                     @endif
+                    @if ($scoring)
+                        @if ($canManage)
+                            <div class="d-flex align-items-center" style="gap:.35rem;">
+                                <span class="small text-muted">Station score</span>
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Station score">
+                                    @foreach (['average' => 'Average', 'sum' => 'Sum'] as $key => $label)
+                                        <button type="button" class="btn fr-scoring {{ $scoring === $key ? 'btn-primary active' : 'btn-outline-primary' }}" data-scoring="{{ $key }}" aria-pressed="{{ $scoring === $key ? 'true' : 'false' }}">{{ $label }}</button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @else
+                            <span class="small text-muted">Station score: {{ ucfirst($scoring) }}</span>
+                        @endif
+                    @endif
                     <span class="ml-auto"></span>
                     @include('admin.exams._names_toggle')
                     <a class="btn btn-sm btn-success" href="{{ $base }}/excel?year_id={{ $year_id }}"><i class="fas fa-file-excel mr-1"></i> Excel results</a>
@@ -67,8 +83,11 @@
                         <option value="">All results</option><option>Pass</option><option>Fail</option><option>Incomplete</option><option>Absent</option>
                     </select>
                     <small class="text-muted" id="frShown"></small>
-                    <small class="text-muted ml-auto">A station counts as two examiners' marks (the average of those who marked). Grade = % &divide; 10.</small>
+                    <small class="text-muted ml-auto">{{ $scoring === 'sum' ? "A station adds up the marks entered, out of two examiners' marks." : "A station counts as two examiners' marks (the average of those who marked)." }} Grade = % &divide; 10.</small>
                 </div>
+                @if ($singles)
+                    <div class="alert alert-warning rounded-0 mb-0 py-2 small"><i class="fas fa-exclamation-triangle mr-1"></i> {{ $singles }} station score{{ $singles === 1 ? ' has' : 's have' }} only one entry, so the second counts as zero (marked <sup>1</sup> below). Where no second examiner marked, use <b>Duplicate score</b> on the station page.</div>
+                @endif
                 <div class="card-body p-0 table-responsive" style="max-height:70vh;">
                     <table class="table table-sm table-bordered table-hover mb-0 fr-table">
                         <thead>
@@ -222,6 +241,15 @@ $(function () {
     $('#frAll').on('change', function () { var on = this.checked; $('.fr-table tbody tr:visible .fr-pick').prop('checked', on); });
     $('#frSearch, #frResult').on('input change', function () { $('.fr-pick, #frAll').prop('checked', false); });
 
+    $('.fr-scoring').on('click', function () {
+        var scoring = $(this).data('scoring');
+        if ($(this).hasClass('active')) return;
+        var ask = scoring === 'sum'
+            ? "Score by Sum? Each station adds up the marks entered, out of two examiners' marks, so a station with one entry counts the other as zero."
+            : "Score by Average? Each station is the average of the examiners who marked it, counted as two examiners' marks.";
+        CosecsaAlert.confirm(ask + ' Percentages and Pass / Fail can change on this report, its Excel results and the printed report, for everyone.', { variant: 'question', confirmText: scoring === 'sum' ? 'Use Sum' : 'Use Average' })
+            .then(function (ok) { if (ok) post('scoring', { scoring: scoring }).done(done).fail(failed); });
+    });
     $('#frSavePass').on('click', function () { post('pass-marks', { total_pass_mark: $('#frPass').val() }).done(done).fail(failed); });
     function setAbsent(absent) {
         if (needTicks()) return;

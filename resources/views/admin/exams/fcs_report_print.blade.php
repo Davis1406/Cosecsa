@@ -54,7 +54,7 @@
     <header>
         <div>COSECSA &middot; Examination results report</div>
         <h1>{{ $name }} {{ $year }}</h1>
-        <div style="font-size:12px;opacity:.85;">Produced {{ now()->format('d M Y, H:i') }} &middot; Pass mark: {{ $pass_mark === null ? 'not set' : $num($pass_mark) . '%' }}</div>
+        <div style="font-size:12px;opacity:.85;">Produced {{ now()->format('d M Y, H:i') }} &middot; Pass mark: {{ $pass_mark === null ? 'not set' : $num($pass_mark) . '%' }} &middot; Station score: {{ ($scoring ?? 'average') === 'sum' ? 'Sum' : 'Average' }}</div>
     </header>
 
     <section>
@@ -134,7 +134,7 @@
     </section>
 
     <section>
-        <p class="muted" style="margin:0;">Scoring: a station is the average of the examiners who marked it and is worth two examiners' marks; the percentage is the total over the maximum of the stations marked; Grade = percentage ÷ 10.</p>
+        <p class="muted" style="margin:0;">Scoring: {{ ($scoring ?? 'average') === 'sum' ? "a station is the sum of the marks entered, out of two examiners' marks (more where more examiners marked); an examiner's duplicated score counts as a second entry" : "a station is the average of the examiners who marked it and is worth two examiners' marks" }}; the percentage is the total over the maximum of the stations marked; Grade = percentage ÷ 10.</p>
     </section>
 </main>
 </body>
