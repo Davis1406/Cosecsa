@@ -50,7 +50,7 @@
   var FLASH_KEY = 'examiner-offline-flash';
   // No floating status label on the pages where a result is recorded or looked at: the marking forms
   // (MCS, General Surgery, FCS Clinical / Viva) and the View / Resubmit pages of one specific result.
-  var NO_STATUS_PAGE = /^\/examiner\/(?:examiner_form|general_surgery|(?:cardiothoracic|neurosurgery|orthopaedic|ent|paediatric_orthopaedics|paediatric|plastic_surgery|urology)\/(?:clinical|viva)|(?:resubmit|view_results)\/\d+\/\d+|(?:fcs-resubmit|view_fcs_results)\/\d+(?:\/(?:clinical|viva))?)\/?$/;
+  var NO_STATUS_PAGE = /^\/examiner\/(?:examiner_form|general_surgery|(?:cardiothoracic|neurosurgery|orthopaedic|ent|paediatric_orthopaedics|paediatric|plastic_surgery|urology)\/(?:clinical|viva)|(?:resubmit|view_results)\/\d+\/\d+|(?:fcs-resubmit|view_fcs_results)\/\d+(?:\/(?:clinical|viva)(?:\/\d+)?)?)\/?$/;
 
   var state = { auth: false, syncing: false, warming: false, warmError: null };
   var ui = {};
@@ -474,7 +474,7 @@
     if (!candidate) return pages;
     if (fcsEdit || info.exam_type) {
       pages.push(base + 'fcs-resubmit/' + candidate, base + 'view_fcs_results/' + candidate);
-      if (format === 'clinical' || format === 'viva') pages.push(base + 'fcs-resubmit/' + candidate + '/' + format);
+      if ((format === 'clinical' || format === 'viva') && /^\d+$/.test(station)) pages.push(base + 'fcs-resubmit/' + candidate + '/' + format + '/' + station);
     } else if (station) {
       pages.push(base + 'resubmit/' + candidate + '/' + station, base + 'view_results/' + candidate + '/' + station);
     }
@@ -567,9 +567,9 @@
 
   // ── Results page: keep every linked View / Resubmit page ────────────────
 
-  var RESULT_PAGE = /^\/examiner\/(?:(?:resubmit|view_results)\/\d+\/\d+|(?:fcs-resubmit|view_fcs_results)\/\d+(?:\/(?:clinical|viva))?)\/?$/;
+  var RESULT_PAGE = /^\/examiner\/(?:(?:resubmit|view_results)\/\d+\/\d+|(?:fcs-resubmit|view_fcs_results)\/\d+(?:\/(?:clinical|viva)(?:\/\d+)?)?)\/?$/;
   var FCS_SELECTION = /^\/examiner\/fcs-resubmit\/\d+\/?$/;
-  var FCS_FORM_LINK = /\/examiner\/fcs-resubmit\/\d+\/(?:clinical|viva)/g;
+  var FCS_FORM_LINK = /\/examiner\/fcs-resubmit\/\d+\/(?:clinical|viva)(?:\/\d+)?/g;
 
   /** Links to result pages, including rows on other pages of the DataTable (not in the DOM). */
   function resultPageLinks() {
@@ -933,7 +933,8 @@
       var format = pendingField(item, 'form_type') || pendingField(item, 'exam_format');
       var exam = pendingField(item, 'exam_type');
       if (format !== 'clinical' && format !== 'viva') return null;
-      return '/examiner/fcs-resubmit/' + candidate + '/' + format + '?eo=' + encodeURIComponent(item.id) + '&type=fcs&exam=' + encodeURIComponent(exam) + '&format=' + format;
+      var at = pendingField(item, 'station_id');
+      return '/examiner/fcs-resubmit/' + candidate + '/' + format + (/^\d+$/.test(at) ? '/' + at : '') + '?eo=' + encodeURIComponent(item.id) + '&type=fcs&exam=' + encodeURIComponent(exam) + '&format=' + format;
     }
 
     var station = pendingField(item, 'station_id');
@@ -951,7 +952,7 @@
         return cache.match(window.location.origin + '/examiner/results');
       }).then(function (hit) { return !!hit; }).catch(function () { return false; });
     }
-    var pagePath = fcs ? /\/examiner\/fcs-resubmit\/\d+\/(?:clinical|viva)$/ : /\/examiner\/resubmit\/\d+\/\d+$/;
+    var pagePath = fcs ? /\/examiner\/fcs-resubmit\/\d+\/(?:clinical|viva)(?:\/\d+)?$/ : /\/examiner\/resubmit\/\d+\/\d+$/;
     return caches.open('examiner-pages-v1').then(function (cache) {
       return cache.keys().then(function (requests) {
         var pages = requests.filter(function (r) { return pagePath.test(new URL(r.url).pathname); });
@@ -1221,7 +1222,7 @@
     });
   }
 
-  var FCS_RESUBMIT_PAGE = /^\/examiner\/fcs-resubmit\/\d+\/(?:clinical|viva)\/?$/;
+  var FCS_RESUBMIT_PAGE = /^\/examiner\/fcs-resubmit\/\d+\/(?:clinical|viva)(?:\/\d+)?\/?$/;
 
   /**
    * The whole FCS Clinical / Viva Resubmit form for a waiting mark, laid out like the server's page
@@ -1478,7 +1479,8 @@
     var fcs = EDIT_FCS.exec(path);
     if (fcs) {
       var format = parseItem(item).info.format;
-      return path.replace(/\/$/, '') + (format === 'clinical' || format === 'viva' ? '/' + format : '');
+      var at = pendingField(item, 'station_id');
+      return path.replace(/\/$/, '') + (format === 'clinical' || format === 'viva' ? '/' + format + (/^\d+$/.test(at) ? '/' + at : '') : '');
     }
     return path;
   }
@@ -1536,7 +1538,8 @@
           if (plain) key = 'm:' + plain[1] + ':' + plain[2];
           else if (fcs) key = 'f:' + fcs[1];
         });
-        var edit = key && edits.filter(function (e) { return e.key === key; }).pop();
+        var waiting = key ? edits.filter(function (e) { return e.key === key; }) : [];
+        var edit = waiting[waiting.length - 1];
         if (!edit) return;
 
         var wide = cells.length >= 10;
@@ -1555,12 +1558,21 @@
           if (edit.parsed.info.gradeName) { remember(8); changes.push([8, edit.parsed.info.grade || '-']); }
         } else if (!wide && edit.key.charAt(0) === 'f') {
           // Candidate | Group | Clinical | Viva | Overall | Actions
-          var col = edit.parsed.info.format === 'viva' ? 3 : 2;
-          var clinical = col === 2 ? parseFloat(edit.parsed.info.total) || 0 : plainNumber(cells[2].textContent);
-          var viva = col === 3 ? parseFloat(edit.parsed.info.total) || 0 : plainNumber(cells[3].textContent);
-          remember(col); remember(4);
-          changes.push([col, '<b>' + formatMark(col === 2 ? clinical : viva) + '</b>']);
-          changes.push([4, '<b>' + formatMark(clinical + viva) + '</b>']);
+          // the row's saved marks by "format|station": each waiting edit replaces its own station's
+          var held = null;
+          try { held = JSON.parse(tr.getAttribute('data-fcs-marks')); } catch (e) { /* an older saved page */ }
+          var totals = { clinical: plainNumber(cells[2].textContent), viva: plainNumber(cells[3].textContent) };
+          if (held) {
+            waiting.forEach(function (one) { held[one.parsed.info.format + '|' + pendingField(one.item, 'station_id')] = parseFloat(one.parsed.info.total) || 0; });
+            totals = { clinical: 0, viva: 0 };
+            Object.keys(held).forEach(function (mark) { totals[mark.indexOf('viva|') === 0 ? 'viva' : 'clinical'] += Number(held[mark]) || 0; });
+          } else {
+            totals[edit.parsed.info.format === 'viva' ? 'viva' : 'clinical'] = parseFloat(edit.parsed.info.total) || 0;
+          }
+          remember(2); remember(3); remember(4);
+          changes.push([2, '<b>' + formatMark(totals.clinical) + '</b>']);
+          changes.push([3, '<b>' + formatMark(totals.viva) + '</b>']);
+          changes.push([4, '<b>' + formatMark(totals.clinical + totals.viva) + '</b>']);
         } else {
           return;
         }

@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Changed - Hide names removes the name column (2026-11-30)
+- **Hide names** on the results pages now removes the whole name column (and e-mail on Overall results), the name line on
+  FCS Reports and the name row on the station page, instead of writing "Hidden" in each cell.
+
+### Fixed - FCS resubmit always opened the first station (2026-11-30)
+- An examiner who marked a candidate at several stations now gets a **Resubmit** button per station (results page, chooser,
+  marking list "Review"); `examiner/fcs-resubmit/{candidate}/{format}/{station}`. Saving changes the mark of the station on
+  the form (before, always the first one) and never changes a mark's station. Offline pages, the service worker and the
+  results table's waiting-edit totals handle one mark per station.
+
 ### Changed - Missing marks reminder: Not available (2026-11-30)
 - **Not available** leaves an examiner off the reminder list for the year (and **Put back** returns them); stations whose one
   mark has a Second Entry are no longer listed. Needs the API endpoint `exam-results/missing-marks/unavailable`.

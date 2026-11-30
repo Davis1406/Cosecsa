@@ -410,8 +410,8 @@
     }
     function reviewHref(c, no) {
         // Review opens the editable form of the examiner's saved marks (Resubmit): MCS and General Surgery
-        // by station, the FCS forms by Clinical / Viva.
-        return CFG.reviewUrl + '/' + encodeURIComponent(c.candidates_id) + (CFG.reviewNeedsStation ? '/' + encodeURIComponent(no) : (CFG.format ? '/' + encodeURIComponent(CFG.format) : ''));
+        // by station, the FCS forms by Clinical / Viva and station.
+        return CFG.reviewUrl + '/' + encodeURIComponent(c.candidates_id) + (CFG.reviewNeedsStation ? '/' + encodeURIComponent(no) : (CFG.format ? '/' + encodeURIComponent(CFG.format) + '/' + encodeURIComponent(no) : ''));
     }
     function listed() { return S.allCands ? S.list : stationList(station()); }
     function visibleCands() {

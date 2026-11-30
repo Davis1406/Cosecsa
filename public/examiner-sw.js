@@ -40,7 +40,7 @@ const PAGE_PATTERNS = [
   /^\/examiner\/profile_settings\/?$/,
   /^\/examiner\/edit_info\/\d+\/?$/,
   /^\/examiner\/(resubmit|view_results)\/\d+\/\d+\/?$/,
-  /^\/examiner\/fcs-resubmit\/\d+(\/(clinical|viva))?\/?$/,
+  /^\/examiner\/fcs-resubmit\/\d+(\/(clinical|viva)(\/\d+)?)?\/?$/,
   /^\/examiner\/view_fcs_results\/\d+\/?$/,
   /^\/examiner\/(cardiothoracic|urology|paediatric|orthopaedic|ent|plastic_surgery|neurosurgery|paediatric_orthopaedics)(\/(clinical|viva))?\/?$/,
   /^\/get-(mcs|gs)-candidates\/\d+\/?$/,
@@ -128,7 +128,7 @@ async function networkFirst(request, url, event) {
   // ?eo=<id>: a Resubmit page for a mark that only exists on this device (not on the server yet).
   // The server cannot render it, so use a saved Resubmit page of the same kind; the page script
   // fills it with the waiting mark.
-  const waitingMark = url.searchParams.has('eo') && /^\/examiner\/(?:resubmit\/\d+\/\d+|fcs-resubmit\/\d+\/(?:clinical|viva)|view_results\/\d+\/\d+|view_fcs_results\/\d+)\/?$/.test(url.pathname);
+  const waitingMark = url.searchParams.has('eo') && /^\/examiner\/(?:resubmit\/\d+\/\d+|fcs-resubmit\/\d+\/(?:clinical|viva)(?:\/\d+)?|view_results\/\d+\/\d+|view_fcs_results\/\d+)\/?$/.test(url.pathname);
 
   try {
     const response = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
@@ -173,7 +173,7 @@ async function resubmitTemplate(cache, url) {
   const viewFcs = /^\/examiner\/view_fcs_results\//.test(url.pathname);
   const view = viewFcs || /^\/examiner\/view_results\//.test(url.pathname);
   const pagePath = view ? (viewFcs ? /^\/examiner\/view_fcs_results\/\d+$/ : /^\/examiner\/view_results\/\d+\/\d+$/)
-    : fcs ? /^\/examiner\/fcs-resubmit\/\d+\/(?:clinical|viva)$/ : /^\/examiner\/resubmit\/\d+\/\d+$/;
+    : fcs ? /^\/examiner\/fcs-resubmit\/\d+\/(?:clinical|viva)(?:\/\d+)?$/ : /^\/examiner\/resubmit\/\d+\/\d+$/;
 
   for (const req of await cache.keys()) {
     if (!pagePath.test(new URL(req.url).pathname)) continue;

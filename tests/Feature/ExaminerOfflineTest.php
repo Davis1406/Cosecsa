@@ -308,8 +308,8 @@ class ExaminerOfflineTest extends TestCase
             'fcsResults' => app(\App\Http\Controllers\CandidatesController::class)->results()->getData()['fcsResults'],
         ])->render();
 
-        $this->assertStringContainsString('examiner/fcs-resubmit/10/clinical', $html);
-        $this->assertStringContainsString('examiner/fcs-resubmit/10/viva', $html);
+        $this->assertStringContainsString('examiner/fcs-resubmit/10/clinical/1"', $html);
+        $this->assertStringContainsString('examiner/fcs-resubmit/10/viva/1"', $html);
         $this->assertStringNotContainsString('fcs-resubmit/10"', $html);   // not the generic choose-a-format page
     }
 
@@ -390,6 +390,45 @@ class ExaminerOfflineTest extends TestCase
         $this->assertSame('[3,4,5]', DB::table('cardiothoracic_results')->where('exam_format', 'clinical')->value('question_mark'));
     }
 
+    public function test_a_candidate_marked_at_two_stations_can_be_resubmitted_station_by_station(): void
+    {
+        $this->postJson('examiner/submit-exam', $this->fcsPayload('clinical', ['station_id' => 1]))->assertStatus(201);
+        $this->postJson('examiner/submit-exam', $this->fcsPayload('clinical', ['station_id' => 2]))->assertStatus(201);
+        $controller = app(\App\Http\Controllers\CandidatesController::class);
+        $marks = fn (int $station) => DB::table('cardiothoracic_results')->where('station_id', $station)->value('question_mark');
+
+        // the results page and the chooser offer each station
+        $row = $controller->results()->getData()['fcsResults']->first();
+        $this->assertSame([[1, 'clinical'], [2, 'clinical']], $row->saved->map(fn ($m) => [$m->station, $m->format])->all());
+        $this->assertSame([1, 2], $controller->showFcsResubmitSelection(10)->getData()['saved']->pluck('station')->all());
+
+        // each station opens its own mark; without a station, or with one not marked, the examiner is asked to choose
+        $this->assertSame(2, (int) $controller->showFcsResubmitForm(10, 'clinical', 2)->getData()['candidate']->station_id);
+        $this->assertSame(1, (int) $controller->showFcsResubmitForm(10, 'clinical', 1)->getData()['candidate']->station_id);
+        foreach ([null, 5] as $station) {
+            $this->assertStringEndsWith('examiner/fcs-resubmit/10', $controller->showFcsResubmitForm(10, 'clinical', $station)->getTargetUrl());
+        }
+
+        // saving the second station changes only the second
+        $edit = ['form_type' => 'clinical', 'group_id' => 3, 'question_marks' => [9, 9, 9], 'total_marks' => 27];
+        $this->postJson('examiner/fcs-resubmit/10', ['station_id' => 2] + $edit)->assertOk();
+        $this->assertSame(['[3,4,5]', '[9,9,9]'], [$marks(1), $marks(2)]);
+        // a station with no mark of theirs is refused when there are several to choose from
+        $this->postJson('examiner/fcs-resubmit/10', ['station_id' => 5] + $edit)->assertStatus(422);
+        $this->assertSame('[3,4,5]', $marks(1));
+        $this->assertSame([1, 2], DB::table('cardiothoracic_results')->orderBy('id')->pluck('station_id')->map(fn ($s) => (int) $s)->all());
+    }
+
+    public function test_resubmitting_never_moves_a_mark_back_to_the_station_it_was_moved_from(): void
+    {
+        $this->postJson('examiner/submit-exam', $this->fcsPayload('clinical', ['station_id' => 1]))->assertStatus(201);
+        DB::table('cardiothoracic_results')->update(['station_id' => 3]);   // moved by an admin while the form was open
+
+        $this->postJson('examiner/fcs-resubmit/10', ['form_type' => 'clinical', 'group_id' => 3, 'station_id' => 1, 'question_marks' => [2, 2, 2], 'total_marks' => 6])->assertOk();
+
+        $this->assertSame([3, '[2,2,2]'], [(int) DB::table('cardiothoracic_results')->value('station_id'), DB::table('cardiothoracic_results')->value('question_mark')]);
+    }
+
     public function test_fcs_edit_without_marks_or_without_an_existing_mark_is_rejected(): void
     {
         $this->postJson('examiner/fcs-resubmit/10', ['form_type' => 'viva', 'question_marks' => [1]])
@@ -409,12 +448,12 @@ class ExaminerOfflineTest extends TestCase
 
         foreach (['/examiner/profile_settings', '/examiner/edit_info/5',
                   '/examiner/resubmit/10/1', '/examiner/view_results/10/1',
-                  '/examiner/fcs-resubmit/10', '/examiner/fcs-resubmit/10/clinical', '/examiner/view_fcs_results/10'] as $path) {
+                  '/examiner/fcs-resubmit/10', '/examiner/fcs-resubmit/10/clinical/1', '/examiner/view_fcs_results/10'] as $path) {
             $this->assertContains($path, $pages);
         }
-        $this->assertNotContains('/examiner/fcs-resubmit/10/viva', $pages);   // no viva mark yet
+        $this->assertNotContains('/examiner/fcs-resubmit/10/viva/1', $pages);   // no viva mark yet
         $this->assertContains('/examiner/fcs-resubmit/11', $pages);           // sandbox marks can be edited too
-        $this->assertContains('/examiner/fcs-resubmit/11/clinical', $pages);
+        $this->assertContains('/examiner/fcs-resubmit/11/clinical/1', $pages);
         $this->assertSame(count($pages), count(array_unique($pages)));
     }
 

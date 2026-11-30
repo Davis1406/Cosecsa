@@ -172,7 +172,7 @@
 
                                             <tbody>
                                             @foreach ($fcsResults as $value)
-                                                <tr>
+                                                <tr data-fcs-marks='@json($value->saved->mapWithKeys(fn ($m) => ["{$m->format}|{$m->station}" => (float) $m->total]))'>
                                                     <td>{{ $value->candidate_name }}@if($value->is_test) <span class="badge badge-secondary" title="Saved for a TEST group (shown under Exams &gt; Test Results)">Test</span>@endif</td>
                                                     <td>{{ $value->group_name }}</td>
                                                     <td><b>{{ $value->clinical_total }}</b></td>
@@ -180,24 +180,18 @@
                                                     <td><b>{{ $value->overall_total }}</b></td>
                                                     <td data-order="{{ $value->submitted_at ? \Carbon\Carbon::parse($value->submitted_at)->timestamp : 0 }}" style="white-space:nowrap;">@include('_submitted_at', ['created' => $value->submitted_at ?? null, 'updated' => $value->updated_at ?? null])</td>
                                                     <td>
-                                                        <div class="btn-group">
+                                                        <div class="d-flex flex-wrap" style="gap:.3rem;">
                                                             <a class="btn btn-info btn-sm"
                                                                href="{{ url('examiner/view_fcs_results/' . $value->candidate_id) }}">
                                                                 View
                                                             </a>
-                                                            {{-- straight to the Clinical / Viva form of the marks this examiner saved --}}
-                                                            @if($value->formats->has('clinical'))
+                                                            {{-- one button for each station this examiner marked the candidate at --}}
+                                                            @foreach($value->saved as $m)
                                                                 <a class="btn btn-warning btn-sm"
-                                                                   href="{{ url('examiner/fcs-resubmit/' . $value->candidate_id . '/clinical') }}">
-                                                                    Resubmit Clinical
+                                                                   href="{{ url('examiner/fcs-resubmit/' . $value->candidate_id . '/' . $m->format . '/' . $m->station) }}">
+                                                                    Resubmit {{ $m->label }} ({{ $m->total }})
                                                                 </a>
-                                                            @endif
-                                                            @if($value->formats->has('viva'))
-                                                                <a class="btn btn-warning btn-sm"
-                                                                   href="{{ url('examiner/fcs-resubmit/' . $value->candidate_id . '/viva') }}">
-                                                                    Resubmit Viva
-                                                                </a>
-                                                            @endif
+                                                            @endforeach
                                                         </div>
                                                     </td>
                                                 </tr>

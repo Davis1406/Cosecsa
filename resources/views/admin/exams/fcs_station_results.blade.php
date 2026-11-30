@@ -39,7 +39,7 @@
                                         <th style="width: 40%">Candidate ID</th>
                                         <td>{{ $candidateResult->candidate_name }}</td>
                                     </tr>
-                                    <tr>
+                                    <tr class="cand-name-row">
                                         <th>Candidate Name</th>
                                         <td class="cand-name">{{ $candidateResult->fullname }}</td>
                                     </tr>

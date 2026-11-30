@@ -798,7 +798,7 @@ Route::group(['middleware' => 'examiner'], function(){
 
     // FCS Resubmit routes
     Route::get('examiner/fcs-resubmit/{candidate_id}', [CandidatesController::class, 'showFcsResubmitSelection'])->name('examiner.fcs.resubmit.selection');
-    Route::get('examiner/fcs-resubmit/{candidate_id}/{exam_format}', [CandidatesController::class, 'showFcsResubmitForm'])->name('examiner.fcs.resubmit.form');
+    Route::get('examiner/fcs-resubmit/{candidate_id}/{exam_format}/{station?}', [CandidatesController::class, 'showFcsResubmitForm'])->name('examiner.fcs.resubmit.form')->where('station', '[0-9]+');
     Route::post('examiner/fcs-resubmit/{candidate_id}', [CandidatesController::class, 'updateEvaluationFcs'])->name('examiner.update_evaluation.fcs');
 
     // Form submission routes

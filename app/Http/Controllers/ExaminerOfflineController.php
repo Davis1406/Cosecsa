@@ -157,17 +157,18 @@ class ExaminerOfflineController extends Controller
             if (! Schema::hasTable($table)) continue;
 
             $rows = DB::table($table)->where('examiner_id', $examinerId)->where('exam_year', $yearId)
-                ->select('candidate_id', 'exam_format')->distinct()->get();
+                ->select('candidate_id', 'exam_format', 'station_id')->distinct()->get();
             foreach ($rows as $row) {
                 $paths[] = "examiner/fcs-resubmit/{$row->candidate_id}";
                 $paths[] = "examiner/view_fcs_results/{$row->candidate_id}";
                 if (in_array($row->exam_format, ['clinical', 'viva'], true)) {
-                    $paths[] = "examiner/fcs-resubmit/{$row->candidate_id}/{$row->exam_format}";
+                    // one Resubmit page for each station marked
+                    $paths[] = "examiner/fcs-resubmit/{$row->candidate_id}/{$row->exam_format}/{$row->station_id}";
                 }
             }
         }
 
-        return $paths;
+        return array_values(array_unique($paths));
     }
 
     /**

@@ -774,6 +774,7 @@ class CandidatesController extends Controller
                         'group_name'     => $records->first()->group_name,
                         'station_id'     => $records->first()->station_id ?? 0,
                         'records'        => $records,
+                        'saved'          => $this->fcsSavedMarks($records),
                         'clinical_total' => $clinical->sum('total'),
                         'viva_total'     => $viva->sum('total'),
                         'overall_total'  => $records->sum('total'),
@@ -982,7 +983,8 @@ class CandidatesController extends Controller
         if (in_array($sourceTable, $fcsTablesWithFormat)) {
             $fullCandidate = DB::table('candidates')->where('id', $candidate_id)->first();
             $exam_name = DB::table('programmes')->where('id', $fullCandidate->programme_id)->value('programme_name') ?? 'Unknown Exam';
-            return view('examiner.fcs_resubmit_selection', ['candidate' => $fullCandidate, 'exam_name' => $exam_name, 'header_title' => 'Resubmit Clinical + Viva']);
+            $saved = $this->fcsSavedMarks($this->fcsMarksOf(DB::table('examiners')->where('user_id', Auth::id())->value('id'), $candidate_id));
+            return view('examiner.fcs_resubmit_selection', ['candidate' => $fullCandidate, 'exam_name' => $exam_name, 'saved' => $saved, 'header_title' => 'Resubmit Clinical + Viva']);
         }
 
         return redirect()->back()->with('error', 'Unknown exam type.');
@@ -1028,15 +1030,53 @@ class CandidatesController extends Controller
         return $this->submissionResponse($request, 'success', 'Evaluation updated successfully.', 200, url('examiner/results'));
     }
 
+    /**
+     * An examiner's saved FCS marks of one candidate, one entry per station (an examiner may mark a candidate at several),
+     * Clinical first: {format, station, label, total}. Each entry has its own Resubmit page.
+     */
+    private function fcsSavedMarks($records)
+    {
+        $names = [];
+        $hasNames = \Illuminate\Support\Facades\Schema::hasTable('exam_stations');
+        $byFormat = $hasNames && \Illuminate\Support\Facades\Schema::hasColumn('exam_stations', 'exam_format');
+
+        return collect($records)->map(function ($r) use (&$names, $hasNames, $byFormat) {
+            $format = ($r->exam_format ?? '') === 'viva' ? 'viva' : 'clinical';
+            $exam = preg_replace('/_results$/', '', (string) $this->baseTable($r->source_table ?? ''));
+            $names["$exam|$format"] ??= $hasNames
+                ? DB::table('exam_stations')->where('exam_type', $exam)->when($byFormat, fn ($q) => $q->where('exam_format', $format))->pluck('name', 'station_number')->all()
+                : [];
+
+            return (object) ['format' => $format, 'station' => (int) $r->station_id, 'total' => $r->total,
+                'label' => $names["$exam|$format"][$r->station_id] ?? (($format === 'viva' ? 'Viva ' : 'Station ') . $r->station_id)];
+        })->sortBy(fn ($m) => [$m->format === 'viva' ? 1 : 0, $m->station])->values();
+    }
+
+    /** This examiner's saved marks of a candidate for the current year, with the table each is in. */
+    private function fcsMarksOf($examinerId, $candidate_id)
+    {
+        $yearId = User::getCurrentYearId();
+        $rows = collect();
+        foreach ($this->withSandbox(['cardiothoracic_results','urology_results','paediatric_results','ent_results','plastic_surgery_results','neurosurgery_results','paediatric_orthopaedics_results','orthopaedic_results','fcs_results']) as $table) {
+            if (!\Schema::hasTable($table)) continue;
+            $rows = $rows->merge(DB::table($table)->where('candidate_id', $candidate_id)->where('examiner_id', $examinerId)->where('exam_year', $yearId)->orderBy('id')->get()
+                ->each(function ($r) use ($table) { $r->source_table = $table; }));
+        }
+
+        return $rows;
+    }
+
     public function showFcsResubmitSelection($candidate_id)
     {
         $candidate = DB::table('candidates')->where('id', $candidate_id)->first();
         if (!$candidate) return redirect()->back()->with('error', 'Candidate not found.');
         $programmeName = DB::table('programmes')->where('id', $candidate->programme_id)->value('name') ?? 'Unknown Exam';
-        return view('examiner.fcs_resubmit_selection', ['candidate' => $candidate, 'exam_name' => $programmeName, 'header_title' => 'Resubmit Evaluation']);
+        $examinerId = DB::table('examiners')->where('user_id', Auth::id())->value('id');
+        $saved = $examinerId ? $this->fcsSavedMarks($this->fcsMarksOf($examinerId, $candidate_id)) : collect();
+        return view('examiner.fcs_resubmit_selection', ['candidate' => $candidate, 'exam_name' => $programmeName, 'saved' => $saved, 'header_title' => 'Resubmit Evaluation']);
     }
 
-    public function showFcsResubmitForm($candidate_id, $exam_format)
+    public function showFcsResubmitForm($candidate_id, $exam_format, $station = null)
     {
         $examinerId = DB::table('examiners')->where('user_id', Auth::id())->value('id');
         if (!$examinerId) return redirect()->back()->with('error', 'Examiner data not found.');
@@ -1050,16 +1090,19 @@ class CandidatesController extends Controller
         $programmeToExamType = [1=>'cardiothoracic',3=>'neurosurgery',4=>'orthopaedic',5=>'ent',6=>'paediatric_orthopaedics',7=>'paediatric',8=>'plastic_surgery',9=>'urology',2=>'gs',10=>'mcs'];
         $exam_type = $programmeToExamType[$candidate->programme_id] ?? 'unknown';
 
-        $fcsTablesWithFormat = $this->withSandbox(['cardiothoracic_results','urology_results','paediatric_results','ent_results','plastic_surgery_results','neurosurgery_results','paediatric_orthopaedics_results','orthopaedic_results','fcs_results']);
+        $mine = $this->fcsMarksOf($examinerId, $candidate_id)->where('exam_format', $exam_format)->values();
+        if ($mine->isEmpty()) return redirect()->back()->with('error', 'No existing evaluation found for this exam format.');
 
-        $existingRecord = $foundTable = null;
-        foreach ($fcsTablesWithFormat as $table) {
-            if (!\Schema::hasTable($table)) continue;
-            $record = DB::table($table)->where('candidate_id', $candidate_id)->where('examiner_id', $examinerId)->where('exam_year', $currentYearId)->where('exam_format', $exam_format)->first();
-            if ($record) { $existingRecord = $record; $foundTable = $table; break; }
+        // the station asked for; without one, the only mark there is, else the examiner picks which
+        if ($station !== null) {
+            $existingRecord = $mine->first(fn ($r) => (int) $r->station_id === (int) $station);
+            if (!$existingRecord) return redirect()->route('examiner.fcs.resubmit.selection', ['candidate_id' => $candidate_id])->with('error', 'You have no saved mark at that station. Choose one of yours below.');
+        } elseif ($mine->count() > 1) {
+            return redirect()->route('examiner.fcs.resubmit.selection', ['candidate_id' => $candidate_id])->with('success', 'You marked this candidate at more than one station. Choose the one to resubmit.');
+        } else {
+            $existingRecord = $mine->first();
         }
-
-        if (!$existingRecord) return redirect()->back()->with('error', 'No existing evaluation found for this exam format.');
+        $foundTable = $existingRecord->source_table;
 
         // How the saved marks split into cases: the layout saved with them, else the way the forms always did (Clinical is two
         // cases for neurosurgery, plastic surgery and urology and one for the rest; Viva is two).
@@ -1106,9 +1149,15 @@ class CandidatesController extends Controller
         foreach ($this->withSandbox(array_keys($fcsTablesWithFormat)) as $table) {
             $settings = $fcsTablesWithFormat[$this->baseTable($table)];
             if (!\Schema::hasTable($table)) continue;
-            $record = DB::table($table)->where('candidate_id', $candidate_id)->where('examiner_id', $examinerId)->where('exam_format', $request->exam_format ?? $request->form_type)->where('exam_year', $currentYearId)->first();
-            if (!$record) continue;
-            $updateData = ['group_id' => $request->group_id ?? $record->group_id, 'station_id' => $request->station_id ?? $record->station_id, 'question_mark' => json_encode($questionMarks), 'total' => $request->total_marks ?? array_sum($questionMarks), 'remarks' => $request->remarks ?? $record->remarks, 'updated_at' => now()];
+            $mine = DB::table($table)->where('candidate_id', $candidate_id)->where('examiner_id', $examinerId)->where('exam_format', $request->exam_format ?? $request->form_type)->where('exam_year', $currentYearId)->orderBy('id')->get();
+            if ($mine->isEmpty()) continue;
+            // the mark of the station on the form: an examiner may hold one at each of several stations
+            $record = $mine->first(fn ($r) => (int) $r->station_id === (int) $request->station_id);
+            // moved to another station since the form was opened: with one mark there is no doubt which was meant
+            if (!$record && $mine->count() === 1) $record = $mine->first();
+            if (!$record) return $this->submissionResponse($request, 'invalid', 'You have no saved mark at that station any more. Open it again from your results.', 422);
+            // a resubmission never changes the station
+            $updateData = ['group_id' => $request->group_id ?? $record->group_id, 'question_mark' => json_encode($questionMarks), 'total' => $request->total_marks ?? array_sum($questionMarks), 'remarks' => $request->remarks ?? $record->remarks, 'updated_at' => now()];
             if ($settings['grade_field'] && isset($request->grade)) $updateData[$settings['grade_field']] = $request->grade;
             // the resubmit form reports how many questions each case now has
             $layout = json_decode((string) $request->input('case_layout'), true);

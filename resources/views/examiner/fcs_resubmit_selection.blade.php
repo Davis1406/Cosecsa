@@ -13,30 +13,49 @@
                             Resubmit FCS {{ $exam_name }}
                         </legend>
 
-                        <!-- Welcome Section -->
-                        <div class="text-center my-4">
-                            <h3>Select Examination Format for Resubmission</h3>
-                            <p class="text-muted">Please choose whether to resubmit Clinical or Viva examination for {{ $exam_name }}</p>
-                        </div>
-
-                        <!-- Exam Format Selection -->
-                        <div class="row justify-content-center mt-5">
-                            <div class="col-md-5 mb-3">
-                                <a href="{{ route('examiner.fcs.resubmit.form', ['candidate_id' => $candidate->id, 'exam_format' => 'clinical']) }}" class="btn btn-block exam-type-btn clinical-btn">
-                                    <i class="fas fa-stethoscope fa-3x mb-3"></i>
-                                    <h4>Clinical</h4>
-                                    <p class="mb-0">Resubmit Clinical cases</p>
-                                </a>
+                        @if (!empty($saved) && $saved->isNotEmpty())
+                            {{-- one button for each station this examiner marked the candidate at --}}
+                            <div class="text-center my-4">
+                                <h3>Choose the mark to resubmit</h3>
+                                <p class="text-muted">{{ $exam_name }}: the stations you marked this candidate at</p>
+                            </div>
+                            <div class="row justify-content-center mt-5">
+                                @foreach ($saved as $m)
+                                    <div class="col-md-5 mb-3">
+                                        <a href="{{ route('examiner.fcs.resubmit.form', ['candidate_id' => $candidate->id, 'exam_format' => $m->format, 'station' => $m->station]) }}" class="btn btn-block exam-type-btn {{ $m->format }}-btn">
+                                            <i class="fas {{ $m->format === 'viva' ? 'fa-comments' : 'fa-stethoscope' }} fa-3x mb-3"></i>
+                                            <h4>{{ $m->label }}</h4>
+                                            <p class="mb-0">{{ ucfirst($m->format) }} &middot; total {{ $m->total }}</p>
+                                        </a>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @else
+                            <!-- Welcome Section -->
+                            <div class="text-center my-4">
+                                <h3>Select Examination Format for Resubmission</h3>
+                                <p class="text-muted">Please choose whether to resubmit Clinical or Viva examination for {{ $exam_name }}</p>
                             </div>
 
-                            <div class="col-md-5 mb-3">
-                                <a href="{{ route('examiner.fcs.resubmit.form', ['candidate_id' => $candidate->id, 'exam_format' => 'viva']) }}" class="btn btn-block exam-type-btn viva-btn">
-                                    <i class="fas fa-comments fa-3x mb-3"></i>
-                                    <h4>Viva</h4>
-                                    <p class="mb-0">Resubmit Viva examination</p>
-                                </a>
+                            <!-- Exam Format Selection -->
+                            <div class="row justify-content-center mt-5">
+                                <div class="col-md-5 mb-3">
+                                    <a href="{{ route('examiner.fcs.resubmit.form', ['candidate_id' => $candidate->id, 'exam_format' => 'clinical']) }}" class="btn btn-block exam-type-btn clinical-btn">
+                                        <i class="fas fa-stethoscope fa-3x mb-3"></i>
+                                        <h4>Clinical</h4>
+                                        <p class="mb-0">Resubmit Clinical cases</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-5 mb-3">
+                                    <a href="{{ route('examiner.fcs.resubmit.form', ['candidate_id' => $candidate->id, 'exam_format' => 'viva']) }}" class="btn btn-block exam-type-btn viva-btn">
+                                        <i class="fas fa-comments fa-3x mb-3"></i>
+                                        <h4>Viva</h4>
+                                        <p class="mb-0">Resubmit Viva examination</p>
+                                    </a>
+                                </div>
                             </div>
-                        </div>
+                        @endif
 
                         <!-- Back Button -->
                         <div class="text-center mt-4">

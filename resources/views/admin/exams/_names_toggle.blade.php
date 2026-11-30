@@ -5,11 +5,10 @@
 <button type="button" class="btn btn-sm btn-outline-secondary names-toggle d-print-none" aria-pressed="false"><i class="fas fa-eye-slash mr-1"></i><span>Hide names</span></button>
 @once
 <style>
-    body.names-hidden .cand-name:not(th) { font-size: 0 !important; }
-    body.names-hidden .cand-name:not(th) > * { display: none !important; }
-    body.names-hidden .cand-name:not(th)::after { content: 'Hidden'; font-size: .82rem; font-style: italic; font-weight: 400; color: #9ca3af; }
+    /* the whole name column goes: its heading and every cell */
+    body.names-hidden .cand-name, body.names-hidden .cand-name-row { display: none !important; }
     /* narrow screens: DataTables moves columns into rows under the candidate */
-    body.names-hidden #gsresultstable li[data-dtr-index="1"] .dtr-data, body.names-hidden #fcsresultstable li[data-dtr-index="1"] .dtr-data { visibility: hidden; }
+    body.names-hidden #gsresultstable li[data-dtr-index="1"], body.names-hidden #fcsresultstable li[data-dtr-index="1"], body.names-hidden #mcsresultstable li[data-dtr-index="1"] { display: none !important; }
     @media print { .names-toggle { display: none !important; } }
 </style>
 <script>
@@ -27,11 +26,20 @@
         Array.prototype.forEach.call(document.querySelectorAll('[data-cand-title]'), function (n) { if (hidden) n.removeAttribute('title'); else n.setAttribute('title', n.getAttribute('data-cand-title')); });
     }
     window.candidateNamesHidden = function () { return hidden; };
+    // sortable tables measure their columns again, so the others take the space
+    function refit() {
+        var $ = window.jQuery;
+        if (!$ || !$.fn || !$.fn.dataTable) return;
+        var tables = $.fn.dataTable.tables({ api: true });
+        tables.columns.adjust();
+        if (tables.responsive && tables.responsive.recalc) tables.responsive.recalc();
+    }
     document.addEventListener('click', function (e) {
         if (!e.target.closest('.names-toggle')) return;
         hidden = !hidden;
         try { localStorage.setItem(KEY, hidden ? '1' : '0'); } catch (x) {}
         apply();
+        refit();
         document.dispatchEvent(new Event('candidate-names-changed'));
     });
     apply();
