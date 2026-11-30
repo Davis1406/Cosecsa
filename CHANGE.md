@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Removed - Overall Grade column on General Surgery results (2026-11-30)
+- The examiner's General Surgery results table no longer shows **Overall Grade**: the GS form never asks for it, so it only
+  showed the stored default. MCS keeps the column.
+
 ### Added - Open stations from FCS Reports; examiners on hover (2026-11-30)
 - A station score on **FCS Reports** opens the station page; **Back to Report** returns to the same search, filter and place.
 - Pointing at a station score on the report and on the General Surgery / FCS results pages lists the examiners and their

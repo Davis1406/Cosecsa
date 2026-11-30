@@ -101,7 +101,6 @@
                                                 <th>Question 4</th>
                                                 <th>Question 5</th>
                                                 <th>Total Marks</th>
-                                                <th>Overall Grade</th>
                                                 <th>Submitted</th>
                                                 <th>Actions</th>
                                             </tr>
@@ -122,7 +121,6 @@
                                                     @endfor
 
                                                     <td><b>{{ $value->total }}</b></td>
-                                                    <td>{{ $value->overall ?? '-' }}</td>
                                                     <td data-order="{{ $value->created_at ? \Carbon\Carbon::parse($value->created_at)->timestamp : 0 }}" style="white-space:nowrap;">@include('_submitted_at', ['created' => $value->created_at ?? null, 'updated' => $value->updated_at ?? null])</td>
 
                                                     <td>
@@ -240,7 +238,8 @@
         // Candidate, Actions, Total, Grade, Group, then the five question marks.
         var questionTable = { 0: 1, 10: 2, 7: 3, 8: 4, 9: 6, 1: 5, 2: 10, 3: 11, 4: 12, 5: 13, 6: 14 };
         @if($showMcs) initResultsTable('#mcsResultsTable', questionTable); @endif
-        @if($showGs) initResultsTable('#gsResultsTable', questionTable); @endif
+        // General Surgery has no Overall Grade column: Candidate, Actions, Total, Group, Submitted, then the question marks.
+        @if($showGs) initResultsTable('#gsResultsTable', { 0: 1, 9: 2, 7: 3, 1: 5, 8: 6, 2: 10, 3: 11, 4: 12, 5: 13, 6: 14 }); @endif
         @if($showFcs) initResultsTable('#fcsResultsTable', { 0: 1, 6: 2, 4: 3, 2: 4, 3: 5, 5: 6, 1: 7 }); @endif
     });
 </script>

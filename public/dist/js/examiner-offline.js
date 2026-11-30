@@ -1548,7 +1548,7 @@
         var remember = function (col) { original.push({ col: col, html: cells[col].innerHTML }); };
 
         if (wide && edit.key.charAt(0) === 'm') {
-          // Candidate | Group | Q1..Q5 | Total | Grade | Actions
+          // Candidate | Group | Q1..Q5 | Total | Grade (MCS only) | Submitted | Actions
           for (var q = 0; q < 5; q++) {
             remember(2 + q);
             var group = edit.parsed.groups[0];
