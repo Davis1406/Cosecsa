@@ -38,7 +38,6 @@
                             </div>
 
                             <div class="card-body">
-                                @include('admin.exams._questions_note')
                                 <div class="mb-3 d-flex flex-wrap align-items-center" style="gap:.5rem;">
                                     {{-- Stations 1-4 are the morning session, 5-8 the afternoon one --}}
                                     <span class="small font-weight-bold text-muted">Session:</span>
@@ -54,6 +53,7 @@
                                         <i class="fas fa-times mr-1"></i>Clear
                                     </button>
                                     <small class="text-muted ml-2" id="gsFilteredCount"></small>
+                                    <div class="ml-auto">@include('admin.exams._questions_note')</div>
                                 </div>
                                 <table id="gsresultstable" class="table table-bordered table-striped">
                                     <thead>

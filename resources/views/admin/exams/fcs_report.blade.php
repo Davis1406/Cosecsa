@@ -32,7 +32,6 @@
             @include('_message')
             <div id="frMsg" role="status"></div>
 
-            @include('admin.exams._questions_note', ['questions' => $questions])
             <div class="row">
                 @foreach ([['Candidates', $a['candidates']], ['Marked', $a['marked']], ['Passed', $a['passed']], ['Failed', $a['failed']], ['Pass rate', $a['pass_rate'] === null ? '–' : $num($a['pass_rate']) . '%'], ['Average', $a['mean'] === null ? '–' : $num($a['mean']) . '%']] as [$label, $value])
                     <div class="col-6 col-md-2"><div class="card mb-2"><div class="card-body py-2 text-center">
@@ -101,7 +100,10 @@
                     <input type="number" id="frMax" class="form-control form-control-sm" style="width:90px;" min="0" max="100" step="any" placeholder="Max %" aria-label="Highest percentage">
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="frReset" title="Clear the filters and the sorting"><i class="fas fa-times mr-1"></i>Clear</button>
                     <small class="text-muted" id="frShown"></small>
-                    <small class="text-muted ml-auto">{{ $scoring === 'sum' ? "A station adds up the marks entered, out of two examiners' marks." : "A station counts as two examiners' marks (the average of those who marked)." }} Grade = % &divide; 10.</small>
+                    <div class="d-flex align-items-center ml-auto" style="gap:.5rem;">
+                        <small class="text-muted">{{ $scoring === 'sum' ? "A station adds up the marks entered, out of two examiners' marks." : "A station counts as two examiners' marks (the average of those who marked)." }} Grade = % &divide; 10.</small>
+                        @include('admin.exams._questions_note', ['questions' => $questions])
+                    </div>
                 </div>
                 @if ($singles)
                     <div class="alert alert-warning rounded-0 mb-0 py-2 small"><i class="fas fa-exclamation-triangle mr-1"></i> {{ $singles }} station score{{ $singles === 1 ? ' has' : 's have' }} only one entry, so the second counts as zero (marked <sup>1</sup> below). Where no second examiner marked, use <b>Duplicate score</b> on the station page.</div>

@@ -71,7 +71,7 @@
                                     </div>
                                     @endif
 
-                                    @include('admin.exams._questions_note')
+                                    <div class="d-flex justify-content-end mb-2">@include('admin.exams._questions_note')</div>
                                     <table id="fcsresultstable" class="table table-bordered table-striped">
                                         <thead>
                                         <tr>

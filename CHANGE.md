@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed - The note on counted questions sits behind an "i" (2026-12-01)
+- Results report, FCS results and General Surgery results: where marks count as X questions, the explanation is now
+  behind an **i** button at the top right of the table instead of a banner.
+
 ### Fixed - No stray decimals where marks are counted as X questions (2026-12-01)
 - The Excel results work each such mark out to the nearest whole mark, as the report does (cosecsa-api).
 - Excel totals that are whole numbers no longer show a trailing point ("518.").
