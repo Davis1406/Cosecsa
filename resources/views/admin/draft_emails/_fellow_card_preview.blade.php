@@ -34,7 +34,7 @@ var sampleBlocks = {
                 <tr>
         <td style="padding:9px 0; color:#777777;">Payment status</td>
         <td style="padding:9px 0;">
-            <span style="display:inline-block; background:#15803d; color:#ffffff; font-weight:700; font-size:12px; letter-spacing:.5px; padding:4px 12px; border-radius:20px;">&#10003; PAID UP 2026</span>
+            <span style="display:inline-block; background:#15803d; color:#ffffff; font-weight:700; font-size:12px; letter-spacing:.5px; padding:4px 12px; border-radius:20px;">&#10003; PAID UP</span>
         </td>
     </tr>
 </table>
