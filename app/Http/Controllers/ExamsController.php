@@ -1125,8 +1125,10 @@ class ExamsController extends Controller
 
         $candidates      = collect($d->candidates ?? []);
         $markOptions     = (array) ($d->mark_options ?? []);
+        $formatStations  = (array) ($d->format_stations ?? []);
+        $secondExaminers = collect($d->second_examiners ?? []);
 
-        return view('admin.exams.fcs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'format', 'candidates', 'markOptions'));
+        return view('admin.exams.fcs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'format', 'candidates', 'markOptions', 'formatStations', 'secondExaminers'));
     }
 
     // An examiner marked the wrong candidate (MCS, General Surgery or FCS): the mark goes to the right one.
@@ -1141,7 +1143,7 @@ class ExamsController extends Controller
     // (cosecsa-api keeps a copy).
     public function editMark(Request $request)
     {
-        $response = $this->api->post('exam-results/marks/edit', $request->only(['table', 'result_ids', 'question', 'value', 'expect', 'remarks', 'expect_remarks']));
+        $response = $this->api->post('exam-results/marks/edit', $request->only(['table', 'result_ids', 'question', 'value', 'expect', 'remarks', 'expect_remarks', 'second']));
 
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
@@ -1149,7 +1151,7 @@ class ExamsController extends Controller
     // One question taken out of a General Surgery / FCS examiner's saved mark (cosecsa-api keeps a copy).
     public function removeMarkQuestion(Request $request)
     {
-        $response = $this->api->post('exam-results/marks/question', $request->only(['table', 'result_ids', 'question', 'expect']));
+        $response = $this->api->post('exam-results/marks/question', $request->only(['table', 'result_ids', 'question', 'expect', 'second']));
 
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
@@ -1157,7 +1159,15 @@ class ExamsController extends Controller
     // A General Surgery / FCS station only one examiner marked: count that mark twice, or once again.
     public function duplicateMark(Request $request)
     {
-        $response = $this->api->post('exam-results/marks/duplicate', $request->only(['table', 'result_ids', 'undo']));
+        $response = $this->api->post('exam-results/marks/duplicate', $request->only(['table', 'result_ids', 'undo', 'examiner_id']));
+
+        return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
+    }
+
+    // The examiner responsible for a second entry.
+    public function secondEntryExaminer(Request $request)
+    {
+        $response = $this->api->post('exam-results/marks/second-examiner', $request->only(['table', 'result_ids', 'examiner_id']));
 
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
@@ -1165,7 +1175,7 @@ class ExamsController extends Controller
     // A General Surgery / FCS mark filed at the wrong station, or one that should not count (cosecsa-api keeps a copy).
     public function moveFcsMarks(Request $request)
     {
-        $response = $this->api->post('exam-results/marks/move', $request->only(['table', 'result_ids', 'to_station', 'confirm']));
+        $response = $this->api->post('exam-results/marks/move', $request->only(['table', 'result_ids', 'to_station', 'to_format', 'confirm']));
 
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
@@ -1214,8 +1224,9 @@ class ExamsController extends Controller
 
         $candidates      = collect($d->candidates ?? []);
         $markOptions     = (array) ($d->mark_options ?? []);
+        $secondExaminers = collect($d->second_examiners ?? []);
 
-        return view('admin.exams.gs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'candidates', 'markOptions'));
+        return view('admin.exams.gs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'candidates', 'markOptions', 'secondExaminers'));
     }
 
     // Function to change password

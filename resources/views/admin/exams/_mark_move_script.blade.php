@@ -1,4 +1,5 @@
-{{-- The buttons of _mark_move. $stationUrl: this candidate's station page with __TO__ for the station number. --}}
+{{-- The buttons of _mark_move. $stationUrl: this candidate's station page with __TO__ for the station number (and
+     __FORMAT__ for Clinical / Viva, for an FCS specialty). --}}
 @push('scripts')
 <script>
 $(function () {
@@ -12,11 +13,15 @@ $(function () {
     $('.mark-move-go').on('click', function () {
         var box = $(this).closest('.mark-move'), btn = $(this), pick = box.find('.mark-move-to'), to = parseInt(pick.val(), 10);
         if (!to) { failed({ responseJSON: { message: 'Choose the station to move this mark to.' } }); return; }
-        var name = pick.find('option:selected').text();
+        var option = pick.find('option:selected'), name = option.text(), from = String(box.data('format') || ''), format = String(option.data('format') || '');
+        var cap = function (f) { return f.charAt(0).toUpperCase() + f.slice(1); };
+        var across = format && format !== from;
         function send(confirm) {
             btn.prop('disabled', true);
-            post(moveUrl, { table: box.data('table'), result_ids: [box.data('id')], to_station: to, confirm: confirm })
-                .done(function (r) { CosecsaAlert.alert(r.message, { variant: 'success' }).then(function () { window.location.href = stationUrl.replace('__TO__', to) + window.location.search; }); })
+            var data = { table: box.data('table'), result_ids: [box.data('id')], to_station: to, confirm: confirm };
+            if (format) data.to_format = format;
+            post(moveUrl, data)
+                .done(function (r) { CosecsaAlert.alert(r.message, { variant: 'success' }).then(function () { window.location.href = stationUrl.replace('__TO__', to).replace('__FORMAT__', format || from) + window.location.search; }); })
                 .fail(function (x) {
                     btn.prop('disabled', false);
                     if (x.status === 409 && x.responseJSON && x.responseJSON.needs_confirm) {
@@ -24,7 +29,7 @@ $(function () {
                     } else { failed(x); }
                 });
         }
-        CosecsaAlert.confirm('Move the marks of ' + box.data('examiner') + ' for this candidate from Station ' + box.data('from') + ' to ' + name + '? The marks themselves do not change, and a copy of how they were is kept.', { variant: 'question', confirmText: 'Move' })
+        CosecsaAlert.confirm('Move the marks of ' + box.data('examiner') + ' for this candidate from ' + (from ? cap(from) + ' ' : '') + 'Station ' + box.data('from') + ' to ' + (across ? cap(format) + ': ' : '') + name + '? The marks themselves do not change, and a copy of how they were is kept.', { variant: across ? 'warning' : 'question', confirmText: 'Move' })
             .then(function (ok) { if (ok) send(false); });
     });
 

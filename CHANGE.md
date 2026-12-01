@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Added - Edit a second entry, name its examiner, move marks between Clinical and Viva (2026-12-01)
+- Station pages: a **Second Entry** has its own pencils and bins (marks and remarks; the first mark is not touched) and a
+  **Responsible examiner** list, also offered beside **Duplicate score**.
+- FCS specialties: **Move to station** lists Clinical and Viva stations.
+- With a mouse, the pencil and bin show only on the row pointed at, in their same places.
+- Needs the API release with the second entry columns.
+
+### Added - Print a station's scores and comments (2026-12-01)
+- MCS, General Surgery and FCS station pages: **Print scores & comments** prints a clean sheet (candidate, station, each
+  examiner's marks, total and comments, a second entry among them) without menus or buttons. **Hide names** applies.
+
 ### Changed - GS Excel results: part marks share one examiner's columns (2026-12-01)
 - Where a candidate's General Surgery station has more than two examiners and two of them marked only part of the form
   (three questions each), their marks fill one examiner's six columns, with both names, instead of adding an Examiner 3.

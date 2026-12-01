@@ -15,6 +15,9 @@
                         </a>
                         @include('admin.exams._names_toggle')
                     </div>
+                    @if ($candidateResult)
+                        <div class="col-sm-6" style="text-align: right">@include('admin.exams._station_print_button')</div>
+                    @endif
                 </div>
             </div>
         </section>
@@ -85,8 +88,8 @@
                                     </h5>
                                 </div>
                                 <div class="card-body">
-                                    @include('admin.exams._mark_duplicate', ['result' => $result, 'table' => $table ?? ''])
-                                    @include('admin.exams._mark_move', ['result' => $result, 'stations' => $stations ?? [], 'table' => $table ?? ''])
+                                    @include('admin.exams._mark_duplicate', ['result' => $result, 'table' => $table ?? '', 'secondExaminers' => $secondExaminers ?? []])
+                                    @include('admin.exams._mark_move', ['result' => $result, 'stations' => $stations ?? [], 'formatStations' => $formatStations ?? [], 'format' => $format ?? 'clinical', 'table' => $table ?? ''])
                                     @include('admin.exams._mark_candidate', ['resultId' => $result->result_id ?? null, 'table' => $table ?? '', 'station' => $result->s_id ?? 0, 'examiner' => $result->examiner_name, 'candidates' => $candidates ?? []])
                                     <div class="row">
                                         <div class="col-md-6">
@@ -139,7 +142,7 @@
                                     @include('_mark_log', ['revisions' => $result->revisions ?? [], 'submitted' => $result->created_at ?? null])
                                 </div>
                             </div>
-                            @include('admin.exams._mark_second_entry', ['result' => $result, 'table' => $table ?? '', 'class' => 'mb-3'])
+                            @include('admin.exams._mark_second_entry', ['result' => $result, 'table' => $table ?? '', 'markOptions' => $markOptions ?? [], 'secondExaminers' => $secondExaminers ?? [], 'class' => 'mb-3'])
                         @endforeach
                     @else
                         <div class="alert alert-warning">
@@ -151,12 +154,19 @@
             </div>
             @endif
         </section>
+        @if ($candidateResult)
+            @php $examName = ['cardiothoracic' => 'Cardiothoracic Surgery', 'neurosurgery' => 'Neurosurgery', 'orthopaedic' => 'Orthopaedic Surgery', 'ent' => 'Otorhinolaryngology (ENT)',
+                'paediatric_orthopaedics' => 'Paediatric Orthopaedic Surgery', 'paediatric' => 'Paediatric Surgery', 'plastic_surgery' => 'Plastic Surgery', 'urology' => 'Urologic Surgery'][preg_replace('/_results$/', '', $table ?? '')] ?? null; @endphp
+            @include('admin.exams._station_print', ['results' => $allResults, 'exam' => trim('FCS ' . $examName), 'candidateName' => $candidateResult->fullname ?? null, 'grades' => false,
+                'facts' => ['Candidate number' => $candidateResult->candidate_name, 'Group' => $candidateResult->g_name,
+                    'Station' => ucfirst($candidateResult->exam_format) . ' station ' . $candidateResult->s_id, 'Examiners' => $allResults->count()]])
+        @endif
     </div>
     @includeWhen(empty($simulation), 'admin.exams._mark_duplicate_script')
     @includeWhen(empty($simulation), 'admin.exams._question_remove_script')
     @includeWhen(empty($simulation), 'admin.exams._mark_edit_script')
     @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_candidate_script', ['stationUrl' => url('admin/exams/fcs-station-results/__CAND__/__STATION__/' . ($format ?? 'clinical') . '/' . ($table ?? ''))])
-    @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/fcs-station-results/' . ($candidateRef ?? '') . '/__TO__/' . ($format ?? 'clinical') . '/' . ($table ?? ''))])
+    @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/fcs-station-results/' . ($candidateRef ?? '') . '/__TO__/__FORMAT__/' . ($table ?? ''))])
 @endsection
 
 @section('scripts')

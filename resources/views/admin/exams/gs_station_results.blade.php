@@ -14,9 +14,7 @@
                     </a>
                 </div>
                 <div class="col-sm-6" style="text-align: right">
-                    <button onclick="window.print()" class="btn btn-outline-secondary">
-                        <span class="fas fa-print"></span> Print
-                    </button>
+                    @if ($allResults && count($allResults) > 0)@include('admin.exams._station_print_button')@endif
                 </div>
             </div>
         </div>
@@ -32,7 +30,7 @@
                             <h3 class="card-title">Examiner: @include('admin.exams._examiner_login_name', ['result' => $result])</h3>
                         </div>
                         <div class="card-body">
-                            @include('admin.exams._mark_duplicate', ['result' => $result, 'table' => $table ?? ''])
+                            @include('admin.exams._mark_duplicate', ['result' => $result, 'table' => $table ?? '', 'secondExaminers' => $secondExaminers ?? []])
                             @include('admin.exams._mark_move', ['result' => $result, 'stations' => $stations ?? [], 'table' => $table ?? ''])
                             @include('admin.exams._mark_candidate', ['resultId' => $result->result_id ?? null, 'table' => $table ?? '', 'station' => $result->s_id ?? 0, 'examiner' => $result->examiner_name, 'candidates' => $candidates ?? []])
                             <table class="table table-bordered">
@@ -79,13 +77,17 @@
                             @include('_mark_log', ['revisions' => $result->revisions ?? [], 'submitted' => $result->created_at ?? null])
                         </div>
                     </div>
-                    @include('admin.exams._mark_second_entry', ['result' => $result, 'table' => $table ?? '', 'style' => 'width: 48%; margin-bottom: 20px;'])
+                    @include('admin.exams._mark_second_entry', ['result' => $result, 'table' => $table ?? '', 'markOptions' => $markOptions ?? [], 'secondExaminers' => $secondExaminers ?? [], 'style' => 'width: 48%; margin-bottom: 20px;'])
                 @endforeach
             @else
                 <p>No results available for other examiners on this station.</p>
             @endif
         </div>
     </section>
+    @if ($allResults && count($allResults) > 0)
+        @include('admin.exams._station_print', ['results' => $allResults, 'exam' => 'FCS General Surgery', 'candidateName' => null, 'grades' => false,
+            'facts' => ['Candidate number' => $candidateResult->candidate_name ?? '', 'Group' => $candidateResult->g_name ?? '', 'Station' => 'Station ' . ($candidateResult->s_id ?? ''), 'Examiners' => count($allResults)]])
+    @endif
 </div>
 @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/gs_station_results/' . ($candidateRef ?? '') . '/__TO__')])
 @includeWhen(empty($simulation), 'admin.exams._mark_duplicate_script')

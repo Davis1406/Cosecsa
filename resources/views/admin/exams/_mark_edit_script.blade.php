@@ -7,6 +7,13 @@
     .mark-editable .mark-shown { white-space: pre-line; }
     .mark-editable.is-editing > .mark-shown, .mark-editable.is-editing .mark-edit, .mark-editable.is-editing .question-remove { display: none !important; }
     @media print { .mark-editor { display: none !important; } }
+    /* with a mouse, the pencil and the bin show only on the row (or box) pointed at, each in its own place; they stay in
+       reach of the keyboard, and always show where there is no pointer to hover with */
+    @media (hover: hover) {
+        .mark-edit, .question-remove { opacity: 0; transition: opacity .12s; }
+        tr:hover .mark-edit, tr:hover .question-remove, .mark-editable:hover .mark-edit,
+        .mark-edit:focus, .question-remove:focus { opacity: 1; }
+    }
 </style>
 @push('scripts')
 <script>
@@ -55,6 +62,7 @@ $(function () {
         });
         save.on('click', function () {
             var data = { table: btn.data('table'), result_ids: [btn.data('id')] };
+            if (btn.data('second')) data.second = 1;
             if (isRemarks) {
                 data.remarks = input.val();
                 data.expect_remarks = JSON.parse(btn.attr('data-remarks'));

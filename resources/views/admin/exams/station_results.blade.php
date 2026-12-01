@@ -13,9 +13,7 @@
                     </a>
                 </div>
                 <div class="col-sm-6" style="text-align: right">
-                    <button onclick="window.print()" class="btn btn-outline-secondary">
-                        <span class="fas fa-print"></span> Print
-                    </button>
+                    @if ($candidateResult)@include('admin.exams._station_print_button')@endif
                 </div>
             </div>
         </div>
@@ -107,6 +105,10 @@
             </div>
         </div>
     </section>
+    @if ($candidateResult)
+        @include('admin.exams._station_print', ['results' => $allResults ?? [$candidateResult], 'exam' => 'MCS', 'candidateName' => null, 'grades' => true,
+            'facts' => ['Candidate number' => $candidateResult->candidate_name, 'Group' => $candidateResult->group_name, 'Station' => 'Station ' . $candidateResult->station_id, 'Examiners' => count($allResults ?? [$candidateResult])]])
+    @endif
 </div>
 
 @endsection

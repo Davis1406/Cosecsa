@@ -648,6 +648,7 @@ Route::post('admin/exams/marks/move', [ExamsController::class, 'moveFcsMarks']);
 Route::post('admin/exams/marks/delete', [ExamsController::class, 'deleteFcsMarks']);
 Route::post('admin/exams/marks/candidate', [ExamsController::class, 'moveMarkCandidate']);
 Route::post('admin/exams/marks/duplicate', [ExamsController::class, 'duplicateMark']);
+Route::post('admin/exams/marks/second-examiner', [ExamsController::class, 'secondEntryExaminer']);
 Route::post('admin/exams/marks/question', [ExamsController::class, 'removeMarkQuestion']);
 Route::post('admin/exams/marks/edit', [ExamsController::class, 'editMark']);
 // examiners whose marks are not showing, and the reminder e-mail to the ones picked
