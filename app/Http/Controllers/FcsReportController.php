@@ -9,12 +9,15 @@ use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 // Examinations > FCS Reports (admin/exams/fcs_report/{exam}): an FCS exam's results with the MCS settings (pass mark,
-// absent, candidate and group stations, clearing marks), the Excel results sheet and the printable exam report. The
+// absent, candidate and group stations, clearing marks), finalizing the results and e-mailing them to the candidates, the
+// Excel results sheet and the printable exam report. The
 // scoring and the rules live in cosecsa-api (internal/exam-results/report/*). Access follows the examiners permission
 // (admin/exams prefix): GET needs view, POST needs manage.
 class FcsReportController extends Controller
 {
-    private const ACTIONS = ['pass-marks', 'scoring', 'questions', 'absent', 'clear', 'group-stations', 'candidate-stations'];
+    private const ACTIONS = ['pass-marks', 'scoring', 'questions', 'absent', 'clear', 'group-stations', 'candidate-stations', 'finalize', 'reopen'];
+
+    private const EMAIL_ACTIONS = ['template', 'preview', 'test', 'send'];
 
     public function __construct(private ApiClient $api) {}
 
@@ -64,15 +67,38 @@ class FcsReportController extends Controller
         }, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Cache-Control' => 'no-store']);
     }
 
+    // The two result e-mails: edit, preview each candidate's, send a test, and send the finalized results
+    public function emails(Request $request, string $exam)
+    {
+        abort_unless($request->user()->hasPermission('examiners.manage'), 403);
+        $response = $this->api->get("exam-results/report/{$exam}/emails", array_filter(['year_id' => $request->input('year_id')]), 90);
+        if (! $response->successful()) {
+            return redirect("admin/exams/fcs_report/{$exam}")->with('error', $response->json('message') ?: 'The result e-mails could not be loaded.');
+        }
+        $data = $response->json();
+
+        return view('admin.exams.fcs_result_emails', $data + ['header_title' => $data['name'] . ' — Result e-mails']);
+    }
+
+    public function emailAction(Request $request, string $exam, string $do)
+    {
+        abort_unless(in_array($do, self::EMAIL_ACTIONS, true), 404);
+        $response = $this->api->post("exam-results/report/{$exam}/emails/{$do}",
+            $request->only(['year_id', 'kind', 'subject', 'body', 'venue', 'candidate_id', 'to', 'candidate_ids', 'again', 'copy']), 150);
+
+        return response()->json($response->json() ?? ['message' => 'The server did not answer. Reload the page to see what was done.'], $response->status() ?: 502);
+    }
+
     public function update(Request $request, string $exam, string $action)
     {
         abort_unless(in_array($action, self::ACTIONS, true), 404);
-        // clearing marks (not the count asked for first) takes the user's own password
-        if ($action === 'clear' && ! $request->boolean('dry_run') && ($refused = PasswordConfirm::refused($request))) {
+        // clearing marks, finalizing and reopening (not the count asked for first) take the user's own password
+        $confirm = ['clear' => ['clear marks', 'Nothing was cleared.'], 'finalize' => ['finalize the results', 'Nothing was finalized.'], 'reopen' => ['reopen the results', 'Nothing was changed.']];
+        if (isset($confirm[$action]) && ! $request->boolean('dry_run') && ($refused = PasswordConfirm::refused($request, ...$confirm[$action]))) {
             return $refused;
         }
         $response = $this->api->post("exam-results/report/{$exam}/{$action}",
-            $request->only(['year_id', 'total_pass_mark', 'candidate_ids', 'absent', 'scope', 'station', 'group_id', 'dry_run', 'stations', 'mode', 'scoring', 'clinical', 'viva']), 90);
+            $request->only(['year_id', 'total_pass_mark', 'candidate_ids', 'absent', 'scope', 'station', 'group_id', 'dry_run', 'stations', 'mode', 'scoring', 'clinical', 'viva', 'expect_pass', 'expect_fail']), 90);
 
         return response()->json($response->json() ?? ['message' => 'The change could not be saved.'], $response->status() ?: 502);
     }

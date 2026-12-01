@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Added - Finalize results and e-mail them to candidates (2026-12-01)
+- FCS Reports: **Finalize results** writes down every candidate's Pass / Fail as shown (password asked), with a banner
+  saying who finalized and which results changed since; **Reopen** takes it away. Marks are not locked.
+- New page **E-mail results** (`admin/exams/fcs_report/{exam}/emails`): the Passed and Failed e-mails (editable, one pair
+  for all FCS exams), the gown collection venue, a preview for each candidate, a test to any address, and sending to the
+  ticked candidates. Only finalized results that still stand are sent; nobody is told the same result twice unless
+  "Send again" is ticked. Needs `examiners.manage`.
+- Needs the API release with the `exam_result_finalizations` and `exam_result_emails` tables.
+
 ### Changed - The note on counted questions sits behind an "i" (2026-12-01)
 - Results report, FCS results and General Surgery results: where marks count as X questions, the explanation is now
   behind an **i** button at the top right of the table instead of a banner.

@@ -577,6 +577,8 @@ Route::prefix('admin/exams/fcs_report')->controller(\App\Http\Controllers\FcsRep
     Route::get('{exam}', 'index')->where('exam', '[a-z_]+');
     Route::get('{exam}/excel', 'excel')->where('exam', '[a-z_]+');
     Route::get('{exam}/print', 'printable')->where('exam', '[a-z_]+');
+    Route::get('{exam}/emails', 'emails')->where('exam', '[a-z_]+');
+    Route::post('{exam}/emails/{do}', 'emailAction')->where(['exam' => '[a-z_]+', 'do' => '[a-z]+']);
     Route::post('{exam}/{action}', 'update')->where(['exam' => '[a-z_]+', 'action' => '[a-z-]+']);
 });
 // Exam Simulation: the real marking forms and results screens over separate simulation marks

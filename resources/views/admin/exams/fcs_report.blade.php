@@ -10,6 +10,9 @@
     $base = url("admin/exams/fcs_report/{$exam}");
     $scoring = $scoring ?? null;
     $questions = isset($questions) ? (array) $questions : null;
+    $canFinalize = ! empty($can_finalize);
+    $final = $final ?? null;
+    $differs = collect($final['changed'] ?? [])->keyBy('id');
     $singles = $scoring === 'sum' ? collect($rows)->sum(fn ($r) => collect($r['stations'])->filter(fn ($c) => $c['counted'] && count($c['examiners']) === 1)->count()) : 0;
 @endphp
 
@@ -73,10 +76,33 @@
                     <span class="ml-auto"></span>
                     @if ($canManage)<a class="btn btn-sm btn-outline-primary" href="{{ url('admin/exams/missing_marks') }}"><i class="fas fa-envelope mr-1"></i> Missing marks reminder</a>@endif
                     @include('admin.exams._names_toggle')
+                    @if ($canManage && $canFinalize)
+                        <button type="button" class="btn btn-sm btn-primary" id="frFinalize"><i class="fas fa-lock mr-1"></i> {{ $final ? 'Finalize again' : 'Finalize results' }}</button>
+                        <a class="btn btn-sm btn-outline-primary" href="{{ $base }}/emails?year_id={{ $year_id }}"><i class="fas fa-paper-plane mr-1"></i> E-mail results</a>
+                    @endif
                     <a class="btn btn-sm btn-success" href="{{ $base }}/excel?year_id={{ $year_id }}"><i class="fas fa-file-excel mr-1"></i> Excel results</a>
                     <a class="btn btn-sm btn-outline-primary" href="{{ $base }}/print?year_id={{ $year_id }}" target="_blank"><i class="fas fa-print mr-1"></i> Exam report</a>
                 </div>
             </div>
+
+            @if ($final)
+                @php $held = count($final['changed']) + count($final['waiting']); @endphp
+                <div class="alert {{ $held ? 'alert-warning' : 'alert-success' }} py-2 d-flex flex-wrap align-items-center" style="gap:.5rem;">
+                    <div class="mr-auto">
+                        <i class="fas {{ $held ? 'fa-exclamation-triangle' : 'fa-lock' }} mr-1"></i>
+                        <strong>Finalized</strong> {{ \Carbon\Carbon::parse($final['finalized_at'])->format('d M Y, H:i') }} UTC{{ $final['by'] ? ' by ' . $final['by'] : '' }}:
+                        {{ $final['pass'] }} passed, {{ $final['fail'] }} failed.
+                        @if ($final['changed'])
+                            <div class="small">Changed since: {{ collect($final['changed'])->map(fn ($c) => $c['number'] . ' (finalized ' . $c['finalized'] . ', now ' . ($c['now'] ?: 'no result') . ')')->implode(', ') }}.</div>
+                        @endif
+                        @if ($final['waiting'])
+                            <div class="small">Not finalized yet: {{ collect($final['waiting'])->map(fn ($c) => $c['number'] . ' (' . $c['now'] . ')')->implode(', ') }}.</div>
+                        @endif
+                        @if ($held)<div class="small">These are not e-mailed until you press <b>Finalize again</b>.</div>@endif
+                    </div>
+                    @if ($canManage)<button type="button" class="btn btn-sm btn-light border" id="frReopen"><i class="fas fa-lock-open mr-1"></i> Reopen</button>@endif
+                </div>
+            @endif
 
             <div class="card">
                 <div class="card-header d-flex flex-wrap align-items-center" style="gap:.5rem;">
@@ -149,7 +175,8 @@
                                 <td data-sort="{{ $r['percent'] === null ? '' : $r['out_of'] }}">{{ $r['percent'] === null ? '–' : $num($r['out_of']) }}</td>
                                 <td data-sort="{{ $r['percent'] }}">{{ $num($r['percent']) }}</td>
                                 <td data-sort="{{ $r['grade'] }}">{{ $num($r['grade']) }}</td>
-                                <td data-sort="{{ $r['result'] }}">@if ($r['result'])<span class="fr-res {{ $r['result'] }}">{{ $r['result'] }}</span>@endif</td>
+                                <td data-sort="{{ $r['result'] }}">@if ($r['result'])<span class="fr-res {{ $r['result'] }}">{{ $r['result'] }}</span>@endif
+                                    @if (isset($differs[$r['id']]))<i class="fas fa-exclamation-triangle text-warning" title="Finalized as {{ $differs[$r['id']]['finalized'] }}"></i>@endif</td>
                                 <td class="text-nowrap {{ $r['percent'] !== null && $r['marked'] < $r['expected'] ? 'text-warning font-weight-bold' : '' }}" data-sort="{{ $r['marked'] }}">{{ $r['marked'] }}/{{ $r['expected'] }}
                                     @if ($r['restricted'])<i class="fas fa-filter text-info" title="Judged on fewer stations (set for the {{ $r['restricted'] }})"></i>@endif</td>
                             </tr>
@@ -205,6 +232,18 @@
     </div>
     <div class="modal-footer"><button class="btn btn-light" data-dismiss="modal">Cancel</button><button class="btn btn-primary" id="frGroupSave">Save</button></div>
 </div></div></div>
+
+{{-- Finalize, and reopen --}}
+@if ($canFinalize)
+<div class="modal fade" id="frFinalModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="frFinalTitle">Finalize results</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+    <div class="modal-body">
+        <div id="frFinalText" class="mb-0">Checking…</div>
+        @include('admin.exams._confirm_password', ['id' => 'frFinalPass'])
+    </div>
+    <div class="modal-footer"><button class="btn btn-light" data-dismiss="modal">Cancel</button><button class="btn btn-primary" id="frFinalGo" disabled>Finalize</button></div>
+</div></div></div>
+@endif
 
 {{-- Clear marks --}}
 <div class="modal fade" id="frClearModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
@@ -378,6 +417,40 @@ $(function () {
     $('#frGroupSave').on('click', function () {
         if (!ticks('#frGroupTicks').length) { $('#frGroupModal').modal('hide'); return say('Leave at least one station ticked.', 'warning'); }
         post('group-stations', { group_id: $('#frGroup').val(), stations: ticks('#frGroupTicks') }).done(done).fail(failed);
+    });
+
+    // finalizing: first what it would write down, then the password; reopening asks for the password too
+    var asking = { action: 'finalize', data: {} };
+    function finalReady() { $('#frFinalGo').prop('disabled', !($('#frFinalPass').val() && asking.ready)); }
+    function finalOpen(action, title, button) {
+        asking = { action: action, data: {}, ready: false };
+        $('#frFinalTitle').text(title); $('#frFinalGo').text(button); $('#frFinalPass').val(''); $('#frFinalPassError').text('');
+        $('#frFinalPassWrap').hide(); finalReady(); $('#frFinalModal').modal('show');
+    }
+    function finalShow(html) { $('#frFinalText').html(html); $('#frFinalPassWrap').show(); asking.ready = true; finalReady(); }
+    $('#frFinalize').on('click', function () {
+        finalOpen('finalize', 'Finalize results', 'Finalize');
+        $('#frFinalText').text('Checking…');
+        post('finalize', { dry_run: 1 }).done(function (r) {
+            asking.data = { expect_pass: r.pass, expect_fail: r.fail };
+            var list = function (label, numbers) { return numbers.length ? '<div class="alert alert-warning py-2 small mb-2">' + label + ': ' + esc(numbers.join(', ')) + '</div>' : ''; };
+            finalShow('<p>Write down the results of ' + esc(@json($name . ' ' . $year)) + ' as they are now: <strong>' + r.pass + ' passed</strong> and <strong>' + r.fail + ' failed</strong>.</p>'
+                + list('Fewer stations marked than expected', r.partial) + list('No result (incomplete), left out', r.incomplete) + list('Absent, left out', r.absent)
+                + '<p class="small text-muted mb-0">Only finalized results can be e-mailed. Marks are not locked: a result that changes afterwards is held back until you finalize again.</p>');
+        }).fail(function (x) { $('#frFinalText').text((x.responseJSON && x.responseJSON.message) || 'Could not check.'); });
+    });
+    $('#frReopen').on('click', function () {
+        finalOpen('reopen', 'Reopen results', 'Reopen');
+        finalShow('<p class="mb-0">Take the finalization away? Nothing more can be e-mailed until the results are finalized again. E-mails already sent are not taken back.</p>');
+    });
+    $('#frFinalPass').on('input', finalReady).on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#frFinalGo:enabled').trigger('click'); } });
+    $('#frFinalModal').on('hidden.bs.modal', function () { $('#frFinalPass').val(''); });
+    $('#frFinalGo').on('click', function () {
+        $(this).prop('disabled', true);
+        post(asking.action, $.extend({ current_password: $('#frFinalPass').val() }, asking.data)).done(done).fail(function (x) {
+            if (!(x.responseJSON && x.responseJSON.password)) return failed(x);
+            $('#frFinalPass').val('').trigger('focus'); $('#frFinalPassError').text(x.responseJSON.message); finalReady();
+        });
     });
 
     var asked = 0;
