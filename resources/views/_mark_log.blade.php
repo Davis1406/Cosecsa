@@ -1,6 +1,6 @@
 {{--
     The review log of one saved mark: the first mark, the second one (and any later one) side by side, with what changed
-    picked out. Nothing shows for a mark that was never reviewed.
+    picked out. Closed to a "Reviewed …" line until it is opened. Nothing shows for a mark that was never reviewed.
     @param array|object $revisions  from App\Services\MarkRevisions::of()
     @param string|null  $submitted  when the first mark was submitted
 --}}
@@ -26,8 +26,8 @@
     }
 @endphp
 @if ($reviews)
-    <div class="mark-log mt-2 mb-3">
-        <div class="mark-log-title"><i class="fas fa-history mr-1"></i> Reviewed {{ count($reviews) === 1 ? 'once' : count($reviews) . ' times' }}</div>
+    <details class="mark-log mt-2 mb-3">
+        <summary class="mark-log-title"><i class="fas fa-history mr-1"></i> Reviewed {{ count($reviews) === 1 ? 'once' : count($reviews) . ' times' }}</summary>
         <div class="table-responsive">
             <table class="table table-sm table-bordered mb-0">
                 <thead>
@@ -54,10 +54,12 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </details>
     @once
         <style>
-            .mark-log-title { font-weight: 700; font-size: .9rem; color: #92400e; margin-bottom: .25rem; }
+            .mark-log-title { font-weight: 700; font-size: .9rem; color: #92400e; margin-bottom: .25rem; cursor: pointer; width: fit-content; }
+            .mark-log-title::after { content: "Show"; margin-left: .5rem; font-weight: 400; text-decoration: underline; }
+            .mark-log[open] > .mark-log-title::after { content: "Hide"; }
             .mark-log td.mark-log-changed { background: #fef3c7; color: #78350f; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             body.dark-mode .mark-log-title { color: #fde68a; }
             body.dark-mode .mark-log td.mark-log-changed { background: #4a3a0b; color: #fde68a; }

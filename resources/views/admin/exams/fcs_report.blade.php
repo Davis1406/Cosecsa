@@ -217,6 +217,7 @@
         <div id="frClearStationWrap" class="mb-2"><label for="frClearStation">Station</label>
             <select id="frClearStation" class="form-control form-control-sm"><option value="">Every station</option>@foreach ($stations as $s)<option value="{{ $s['key'] }}">{{ $s['name'] }}</option>@endforeach</select></div>
         <div class="alert alert-warning py-2 mb-0" id="frClearCount">Checking…</div>
+        @include('admin.exams._confirm_password', ['id' => 'frClearPass'])
     </div>
     <div class="modal-footer"><button class="btn btn-light" data-dismiss="modal">Cancel</button><button class="btn btn-danger" id="frClearGo" disabled>Clear these marks</button></div>
 </div></div></div>
@@ -390,19 +391,31 @@ $(function () {
         var scope = $('#frScope').val(), turn = ++asked, data = clearData();
         $('#frClearGroupWrap').toggleClass('d-none', scope !== 'group');
         $('#frClearStationWrap').toggleClass('d-none', scope === 'all');
-        $('#frClearGo').prop('disabled', true);
+        $('#frClearGo').prop('disabled', true).data('marks', 0);
+        $('#frClearPassWrap').hide(); $('#frClearPassError').text('');
         if (scope === 'candidates' && !ids().length) return $('#frClearCount').text('Close this and tick the candidates first.');
         if (scope === 'station' && !data.station) return $('#frClearCount').text('Choose the station.');
         $('#frClearCount').text('Checking…');
         post('clear', $.extend({ dry_run: 1 }, data)).done(function (r) {
             if (turn !== asked) return;
             $('#frClearCount').text(r.marks ? r.marks + ' saved mark' + (r.marks === 1 ? '' : 's') + ' for ' + r.candidates + ' candidate' + (r.candidates === 1 ? '' : 's') + ' will be removed. A copy is kept on the server.' : 'There are no saved marks for that selection.');
-            $('#frClearGo').prop('disabled', !r.marks);
+            $('#frClearGo').data('marks', r.marks || 0); $('#frClearPassWrap').toggle(!!r.marks); readyToClear();
         }).fail(function (x) { if (turn === asked) $('#frClearCount').text((x.responseJSON && x.responseJSON.message) || 'Could not check.'); });
     }
     $('#frClear').on('click', function () { $('#frScope').val(ids().length ? 'candidates' : 'station'); $('#frClearStation').val(''); count(); $('#frClearModal').modal('show'); });
     $('#frScope, #frClearStation, #frClearGroup').on('change', count);
-    $('#frClearGo').on('click', function () { $(this).prop('disabled', true); post('clear', clearData()).done(done).fail(failed); });
+    // ready only with something to clear and the password typed
+    function readyToClear() { $('#frClearGo').prop('disabled', !($('#frClearGo').data('marks') > 0 && $('#frClearPass').val())); }
+    $('#frClearPass').on('input', readyToClear).on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#frClearGo:enabled').trigger('click'); } });
+    $('#frClearModal').on('show.bs.modal hidden.bs.modal', function () { $('#frClearPass').val(''); $('#frClearPassError').text(''); readyToClear(); });
+    $('#frClearGo').on('click', function () {
+        $(this).prop('disabled', true);
+        post('clear', $.extend({ current_password: $('#frClearPass').val() }, clearData())).done(done).fail(function (x) {
+            // a wrong password keeps the dialog open to try again
+            if (!(x.responseJSON && x.responseJSON.password)) return failed(x);
+            $('#frClearPass').val('').trigger('focus'); $('#frClearPassError').text(x.responseJSON.message); readyToClear();
+        });
+    });
 });
 </script>
 @endpush

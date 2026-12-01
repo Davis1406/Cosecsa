@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\ApiClient;
 use App\Services\FcsResultsWorkbook;
+use App\Services\PasswordConfirm;
 use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -66,6 +67,10 @@ class FcsReportController extends Controller
     public function update(Request $request, string $exam, string $action)
     {
         abort_unless(in_array($action, self::ACTIONS, true), 404);
+        // clearing marks (not the count asked for first) takes the user's own password
+        if ($action === 'clear' && ! $request->boolean('dry_run') && ($refused = PasswordConfirm::refused($request))) {
+            return $refused;
+        }
         $response = $this->api->post("exam-results/report/{$exam}/{$action}",
             $request->only(['year_id', 'total_pass_mark', 'candidate_ids', 'absent', 'scope', 'station', 'group_id', 'dry_run', 'stations', 'mode', 'scoring', 'clinical', 'viva']), 90);
 

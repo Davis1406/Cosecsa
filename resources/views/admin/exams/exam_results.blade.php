@@ -296,6 +296,7 @@
             <div class="custom-control custom-radio mt-2"><input type="radio" class="custom-control-input" name="clScope" id="clAll" value="all"><label class="custom-control-label text-danger" for="clAll"><strong>Everything for {{ $selectedYearName }}</strong></label></div>
             <div class="alert alert-warning mt-3 mb-2" id="clPreview" style="display:none;"></div>
             <div id="clConfirmWrap" style="display:none;"><label class="small mb-1">Type <strong>CLEAR</strong> to confirm</label><input type="text" id="clConfirm" class="form-control" autocomplete="off" style="max-width:200px;"></div>
+            @include('admin.exams._confirm_password', ['id' => 'clPass'])
         </div>
         <div class="modal-footer"><button class="btn btn-light" data-dismiss="modal">Cancel</button><button class="btn btn-danger" id="btnDoClear" disabled><i class="fas fa-eraser mr-1"></i> Clear these marks</button></div>
     </div></div>
@@ -512,7 +513,7 @@ $(function () {
         clearIds = ids || []; var n = clearIds.length || $('#mcsresultstable .rs-pick:checked').length;
         $('#clSelCount').text(n); $('#clSel').prop('disabled', n === 0);
         $('input[name=clScope]').prop('checked', false); if (n > 0) $('#clSel').prop('checked', true);
-        $('#clPreview').hide(); $('#clConfirm').val(''); $('#clConfirmWrap').hide(); $('#btnDoClear').prop('disabled', true);
+        $('#clPreview').hide(); $('#clConfirm').val(''); $('#clConfirmWrap').hide(); $('#clPass').val(''); $('#clPassError').text(''); $('#clPassWrap').hide(); $('#btnDoClear').prop('disabled', true).data('count', 0);
         $('#clearModal').modal('show'); if (n > 0) preview();
     }
     // ───── Candidate stations ─────
@@ -577,18 +578,26 @@ $(function () {
     function preview() {
         var d = scopeData(); if (!d) return;
         d.dry_run = 1;
+        $('#btnDoClear').prop('disabled', true).data('count', 0); $('#clPassWrap').hide(); $('#clPassError').text('');
         post('/clear', d).done(function (r) {
             $('#clPreview').html(r.marks ? 'This will delete <strong>' + r.marks + '</strong> saved mark' + (r.marks === 1 ? '' : 's') + ' of <strong>' + r.candidates + '</strong> candidate' + (r.candidates === 1 ? '' : 's') + '.' : 'There are no saved marks for that selection.').show();
             var needType = d.scope !== 'candidates' || r.candidates > 5;
-            $('#clConfirmWrap').toggle(needType && r.marks > 0); $('#btnDoClear').data('count', r.marks).data('needType', needType); checkConfirm();
+            $('#clConfirmWrap').toggle(needType && r.marks > 0); $('#clPassWrap').toggle(r.marks > 0); $('#btnDoClear').data('count', r.marks).data('needType', needType); checkConfirm();
         }).fail(fail);
     }
-    function checkConfirm() { var ok = ($('#btnDoClear').data('count') || 0) > 0 && (!$('#btnDoClear').data('needType') || $('#clConfirm').val().trim().toUpperCase() === 'CLEAR'); $('#btnDoClear').prop('disabled', !ok); }
+    function checkConfirm() { var ok = ($('#btnDoClear').data('count') || 0) > 0 && (!$('#btnDoClear').data('needType') || $('#clConfirm').val().trim().toUpperCase() === 'CLEAR') && !!$('#clPass').val(); $('#btnDoClear').prop('disabled', !ok); }
+    $('#clPass').on('input', checkConfirm).on('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#btnDoClear:enabled').trigger('click'); } });
+    $('#clearModal').on('hidden.bs.modal', function () { $('#clPass').val(''); });
     $('input[name=clScope], #clStationSel, #clGroupSel').on('change', preview);
     $('#clConfirm').on('input', checkConfirm);
     $('#btnDoClear').on('click', function () {
         var d = scopeData(); if (!d) return;
-        post('/clear', d).done(function (r) { sessionStorage.setItem('rsMsg', r.message); location.reload(); }).fail(fail);
+        d.current_password = $('#clPass').val(); $(this).prop('disabled', true);
+        post('/clear', d).done(function (r) { sessionStorage.setItem('rsMsg', r.message); location.reload(); }).fail(function (x) {
+            // a wrong password keeps the dialog open to try again
+            if (!(x.responseJSON && x.responseJSON.password)) return fail(x);
+            $('#clPass').val('').trigger('focus'); $('#clPassError').text(x.responseJSON.message); checkConfirm();
+        });
     });
 });
 </script>

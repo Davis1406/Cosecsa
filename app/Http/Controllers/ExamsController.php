@@ -868,9 +868,12 @@ class ExamsController extends Controller
     }
 
     // POST admin/exams/exam_results/clear — clear saved MCS marks (selected candidates, a station, a group or all); JSON.
-    // With dry_run=1 it only counts what would be cleared.
+    // With dry_run=1 it only counts what would be cleared; clearing itself takes the user's own password.
     public function clearMcsMarks(Request $request)
     {
+        if (! $request->boolean('dry_run') && ($refused = \App\Services\PasswordConfirm::refused($request))) {
+            return $refused;
+        }
         $response = $this->api->post('exam-results/mcs/clear', $request->only(['year_id', 'scope', 'candidate_ids', 'station_id', 'group_id', 'group_name', 'dry_run']));
 
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());

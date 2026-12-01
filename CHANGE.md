@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Changed - Clearing marks asks for your password (2026-12-01)
+- **Clear marks** on FCS Reports and on MCS Results: after the count, the signed-in user types their own password
+  before **Clear these marks** can be pressed (five wrong tries pause it for ten minutes). The count itself needs none.
+  The password is checked by the MIS and not sent on to the API.
+
+### Changed - The review log of a mark starts closed (2026-12-01)
+- "Reviewed once / 2 times" on the station views and results pages is now a line with **Show**; click it for the first,
+  second… mark side by side, and **Hide** to close it.
+
 ### Added - Edit a second entry, name its examiner, move marks between Clinical and Viva (2026-12-01)
 - Station pages: a **Second Entry** has its own pencils and bins (marks and remarks; the first mark is not touched) and a
   **Responsible examiner** list, also offered beside **Duplicate score**.
