@@ -1124,14 +1124,24 @@ class ExamsController extends Controller
         $format          = $exam_format === 'viva' ? 'viva' : 'clinical';
 
         $candidates      = collect($d->candidates ?? []);
+        $markOptions     = (array) ($d->mark_options ?? []);
 
-        return view('admin.exams.fcs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'format', 'candidates'));
+        return view('admin.exams.fcs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'format', 'candidates', 'markOptions'));
     }
 
     // An examiner marked the wrong candidate (MCS, General Surgery or FCS): the mark goes to the right one.
     public function moveMarkCandidate(Request $request)
     {
         $response = $this->api->post('exam-results/marks/candidate', $request->only(['table', 'result_ids', 'to_candidate_id', 'confirm', 'swap']));
+
+        return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
+    }
+
+    // One question's mark, or the remarks, of a General Surgery / FCS examiner's saved mark corrected on the station page
+    // (cosecsa-api keeps a copy).
+    public function editMark(Request $request)
+    {
+        $response = $this->api->post('exam-results/marks/edit', $request->only(['table', 'result_ids', 'question', 'value', 'expect', 'remarks', 'expect_remarks']));
 
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
@@ -1203,8 +1213,9 @@ class ExamsController extends Controller
         $candidateRef    = (int) $candidate_id;
 
         $candidates      = collect($d->candidates ?? []);
+        $markOptions     = (array) ($d->mark_options ?? []);
 
-        return view('admin.exams.gs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'candidates'));
+        return view('admin.exams.gs_station_results', compact('candidateResult', 'allResults', 'header_title', 'stations', 'table', 'candidateRef', 'candidates', 'markOptions'));
     }
 
     // Function to change password

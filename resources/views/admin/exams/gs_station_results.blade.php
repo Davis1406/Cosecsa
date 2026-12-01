@@ -29,7 +29,7 @@
                 @foreach ($allResults as $result)
                     <div class="card" style="width: 48%; margin-bottom: 20px;">
                         <div class="card-header">
-                            <h3 class="card-title">Examiner: {{ $result->examiner_name }}</h3>
+                            <h3 class="card-title">Examiner: @include('admin.exams._examiner_login_name', ['result' => $result])</h3>
                         </div>
                         <div class="card-body">
                             @include('admin.exams._mark_duplicate', ['result' => $result, 'table' => $table ?? ''])
@@ -63,7 +63,7 @@
                                     @foreach($marks as $index => $mark)
                                         <tr>
                                             <th>Question {{ $index + 1 }}</th>
-                                            <td>{{ $mark }} @include('admin.exams._question_remove', ['result' => $result, 'table' => $table ?? '', 'marks' => $marks, 'index' => $index])</td>
+                                            <td class="mark-editable"><span class="mark-shown">{{ $mark }}</span> @include('admin.exams._mark_edit', ['result' => $result, 'table' => $table ?? '', 'marks' => $marks, 'editQuestion' => $index, 'markOptions' => $markOptions ?? []]) @include('admin.exams._question_remove', ['result' => $result, 'table' => $table ?? '', 'marks' => $marks, 'index' => $index])</td>
                                         </tr>
                                     @endforeach
                                 @else
@@ -73,7 +73,7 @@
                                 @endif
                                 <tr>
                                     <th>Remarks</th>
-                                    <td>{{ $result->remarks }}</td>
+                                    <td class="mark-editable"><span class="mark-shown">{{ $result->remarks }}</span> @include('admin.exams._mark_edit', ['result' => $result, 'table' => $table ?? '', 'editQuestion' => null])</td>
                                 </tr>
                             </table>
                             @include('_mark_log', ['revisions' => $result->revisions ?? [], 'submitted' => $result->created_at ?? null])
@@ -90,6 +90,7 @@
 @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/gs_station_results/' . ($candidateRef ?? '') . '/__TO__')])
 @includeWhen(empty($simulation), 'admin.exams._mark_duplicate_script')
 @includeWhen(empty($simulation), 'admin.exams._question_remove_script')
+@includeWhen(empty($simulation), 'admin.exams._mark_edit_script')
 @includeWhen(empty($simulation), 'admin.exams._mark_candidate_script', ['stationUrl' => url('admin/exams/gs_station_results/__CAND__/__STATION__')])
 
 @endsection

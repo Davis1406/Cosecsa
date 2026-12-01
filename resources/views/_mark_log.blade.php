@@ -37,7 +37,7 @@
                             <th>{{ $heading($i) }}
                                 @if ($version['at'])<small class="d-block text-muted font-weight-normal">{{ \Carbon\Carbon::parse($version['at'])->format('d M Y, H:i') }}</small>@endif
                                 @if ($i && ! $reviews[$i - 1]['changed'])<small class="d-block text-muted font-weight-normal">no change</small>@endif
-                                @if ($i && ($reviews[$i - 1]['source'] ?? null) === 'admin')<small class="d-block text-muted font-weight-normal">question removed by the exams office</small>@endif
+                                @if ($i && ($reviews[$i - 1]['source'] ?? null) === 'admin')<small class="d-block text-muted font-weight-normal">changed by the exams office</small>@endif
                             </th>
                         @endforeach
                     </tr>

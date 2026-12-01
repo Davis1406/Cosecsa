@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added - Correct a mark in place; log in as an examiner from their name (2026-12-01)
+- General Surgery and FCS station pages: a pencil beside each question's mark and beside the remarks (staff who manage
+  examiners). Pick the mark or type the remarks, then **Save** (Enter) or cancel (Esc). The total is recalculated, a copy is
+  kept and the review log notes it. Needs the API endpoint `exam-results/marks/edit`.
+- The examiner's name on those pages logs in as that examiner after a confirmation (staff with admin user management, as
+  **Login as User**). Files: `_mark_edit`, `_mark_edit_script`, `_examiner_login_name`, station views, `_mark_log`.
+
 ### Added - FCS Reports: sorting and more filters (2026-11-30)
 - Click a column heading to sort the report table (again to reverse; blanks stay last). New filters: group, marking (a
   station with no mark, one examiner, three or more), lowest and highest %, and **Clear**. Kept on **Back to Report**.

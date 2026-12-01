@@ -80,7 +80,7 @@
                                 <div class="card-header" style="background-color: #f8f9fa;">
                                     <h5 class="mb-0">
                                         <i class="fas fa-user-md mr-2"></i>
-                                        Examiner {{ $index + 1 }}: {{ $result->examiner_name }} (ID: {{ $result->examiner_id }})
+                                        Examiner {{ $index + 1 }}: @include('admin.exams._examiner_login_name', ['result' => $result]) (ID: {{ $result->examiner_id }})
                                         <small class="text-muted font-weight-normal ml-2"><i class="far fa-clock mr-1"></i>Submitted @include('_submitted_at', ['created' => $result->created_at ?? null, 'updated' => $result->updated_at ?? null])</small>
                                     </h5>
                                 </div>
@@ -108,7 +108,7 @@
                                                 @foreach ($marks as $qIndex => $mark)
                                                     <tr>
                                                         <td>Question {{ $qIndex + 1 }} @include('admin.exams._question_remove', ['result' => $result, 'table' => $table ?? '', 'marks' => $marks, 'index' => $qIndex])</td>
-                                                        <td><b>{{ $mark }}</b></td>
+                                                        <td class="mark-editable"><b class="mark-shown">{{ $mark }}</b> @include('admin.exams._mark_edit', ['result' => $result, 'table' => $table ?? '', 'marks' => $marks, 'editQuestion' => $qIndex, 'markOptions' => $markOptions ?? []])</td>
                                                     </tr>
                                                 @endforeach
                                                 <tr class="table-{{ $candidateResult->exam_format == 'clinical' ? 'danger' : 'warning' }}">
@@ -131,8 +131,8 @@
                                             </div>
 
                                             <h6 class="font-weight-bold mt-3">Examiner Remarks:</h6>
-                                            <div class="alert alert-light" style="word-wrap: break-word; white-space: normal;">
-                                                {{ $result->remarks ?? 'No remarks provided' }}
+                                            <div class="alert alert-light mark-editable" style="word-wrap: break-word; white-space: normal;">
+                                                <span class="mark-shown">{{ $result->remarks ?? 'No remarks provided' }}</span> @include('admin.exams._mark_edit', ['result' => $result, 'table' => $table ?? '', 'editQuestion' => null])
                                             </div>
                                         </div>
                                     </div>
@@ -154,6 +154,7 @@
     </div>
     @includeWhen(empty($simulation), 'admin.exams._mark_duplicate_script')
     @includeWhen(empty($simulation), 'admin.exams._question_remove_script')
+    @includeWhen(empty($simulation), 'admin.exams._mark_edit_script')
     @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_candidate_script', ['stationUrl' => url('admin/exams/fcs-station-results/__CAND__/__STATION__/' . ($format ?? 'clinical') . '/' . ($table ?? ''))])
     @includeWhen(empty($simulation) && !empty($candidateRef), 'admin.exams._mark_move_script', ['stationUrl' => url('admin/exams/fcs-station-results/' . ($candidateRef ?? '') . '/__TO__/' . ($format ?? 'clinical') . '/' . ($table ?? ''))])
 @endsection
