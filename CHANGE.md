@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed - GS Excel results: part marks share one examiner's columns (2026-12-01)
+- Where a candidate's General Surgery station has more than two examiners and two of them marked only part of the form
+  (three questions each), their marks fill one examiner's six columns, with both names, instead of adding an Examiner 3.
+  Totals, % and results are unchanged. Only the downloaded sheet; saved marks are not touched. Sum scoring only.
+
 ### Changed - Station score is Sum by default (2026-12-01)
 - FCS Reports: **Sum** comes first on the Station score switch and applies to every exam from 2026 with no saved choice
   (the rule is in the API; earlier years stay on Average).

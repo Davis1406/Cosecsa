@@ -35,6 +35,10 @@ class FcsResultsWorkbook
         $sumScoring = ($data['scoring'] ?? 'sum') === 'sum';
         // "count each mark as X questions" per format: the sheet keeps every question as entered and works it out
         $counted = array_filter((array) ($data['questions'] ?? []));
+        // not where the totals would change with it (Average, or "as X questions"): there each mark keeps its own columns
+        if ($data['exam'] === 'gs' && $sumScoring && ! $counted) {
+            $rows = self::joinParts($rows);
+        }
         $stations = array_values($data['stations']);
         $col = fn (int $n) => Coordinate::stringFromColumnIndex($n);
         $text = fn (string $cell, $value) => $sheet->setCellValueExplicit($cell, (string) $value, DataType::TYPE_STRING);
@@ -244,6 +248,44 @@ class FcsResultsWorkbook
         }
 
         return $book;
+    }
+
+    /**
+     * General Surgery: where more than two examiners are at a candidate's station and some marked only part of the form,
+     * parts that fit in one form share one examiner's columns (both names shown), so no third examiner is added. Every
+     * mark stays in the sheet and the station's total is the same.
+     */
+    private static function joinParts(array $rows): array
+    {
+        $form = [];   // station => the most questions any one mark has there
+        foreach ($rows as $row) {
+            foreach ($row['stations'] as $key => $cell) {
+                foreach ($cell['examiners'] as $m) {
+                    $form[$key] = max($form[$key] ?? 0, count($m['marks']));
+                }
+            }
+        }
+        foreach ($rows as &$row) {
+            foreach ($row['stations'] as $key => $cell) {
+                $list = array_values($cell['examiners']);
+                for ($i = 0; $i < count($list) - 1; $i++) {
+                    for ($j = $i + 1; $j < count($list) && count($list) > 2;) {
+                        [$a, $b] = [$list[$i], $list[$j]];
+                        if (count($a['marks']) + count($b['marks']) > $form[$key]) {
+                            $j++;
+                            continue;
+                        }
+                        $list[$i] = ['name' => $a['name'] . ' / ' . $b['name'], 'marks' => array_merge($a['marks'], $b['marks']), 'total' => $a['total'] + $b['total'],
+                            'max' => $a['max'] + $b['max'], 'layout' => array_merge($a['layout'] ?? [], $b['layout'] ?? [])] + $a;
+                        array_splice($list, $j, 1);
+                    }
+                }
+                $row['stations'][$key]['examiners'] = $list;
+            }
+        }
+        unset($row);
+
+        return $rows;
     }
 
     // every specialty's candidates, best first, as values: their marks are not all in this workbook
