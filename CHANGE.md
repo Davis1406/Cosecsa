@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Changed - Station score is Sum by default (2026-12-01)
+- FCS Reports: **Sum** comes first on the Station score switch and applies to every exam from 2026 with no saved choice
+  (the rule is in the API; earlier years stay on Average).
+
+### Fixed/Added - FCS Excel results: figures show, candidate names, Best Overall sheet (2026-12-01)
+- The totals, %, grade and Pass / Fail were saved in the file as 0 until something recalculated them (they showed as 0 in
+  Excel's Protected View and in previews). Their results are now saved with the formulas.
+- A **Candidate Name** column beside **Exam No**.
+- A second sheet, **Best Overall**: every FCS specialty's candidates by % marks, with name, candidate ID, specialty,
+  stations marked and scoring. Needs the API endpoint `exam-results/report/overall`.
+
 ### Added - Correct a mark in place; log in as an examiner from their name (2026-12-01)
 - General Surgery and FCS station pages: a pencil beside each question's mark and beside the remarks (staff who manage
   examiners). Pick the mark or type the remarks, then **Save** (Enter) or cancel (Esc). The total is recalculated, a copy is

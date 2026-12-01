@@ -62,7 +62,7 @@
                             <div class="d-flex align-items-center" style="gap:.35rem;">
                                 <span class="small text-muted">Station score</span>
                                 <div class="btn-group btn-group-sm" role="group" aria-label="Station score">
-                                    @foreach (['average' => 'Average', 'sum' => 'Sum'] as $key => $label)
+                                    @foreach (['sum' => 'Sum', 'average' => 'Average'] as $key => $label)
                                         <button type="button" class="btn fr-scoring {{ $scoring === $key ? 'btn-primary active' : 'btn-outline-primary' }}" data-scoring="{{ $key }}" aria-pressed="{{ $scoring === $key ? 'true' : 'false' }}">{{ $label }}</button>
                                     @endforeach
                                 </div>

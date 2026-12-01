@@ -46,15 +46,19 @@ class FcsReportController extends Controller
     public function excel(Request $request, string $exam)
     {
         $data = $this->report($exam, $request);
-        if (! $data) {
+        // the second sheet ranks the candidates of every specialty together
+        $overall = $data ? $this->api->get('exam-results/report/overall', ['year_id' => $data['year_id']], 90) : null;
+        if (! $data || ! $overall->successful()) {
             return $this->unavailable();
         }
-        $book = FcsResultsWorkbook::make($data);
+        $book = FcsResultsWorkbook::make($data, (array) $overall->json('rows'));
         $name = preg_replace('/[^A-Za-z0-9 ()_-]+/', '', $data['name']) . ' Results ' . $data['year'] . '.xlsx';
 
         return response()->streamDownload(function () use ($book) {
             $writer = new Xlsx($book);
-            $writer->setPreCalculateFormulas(false);
+            // the results of the formulas are saved in the file too, so they show where nothing recalculates (Excel's
+            // Protected View, phone and e-mail previews)
+            $writer->setPreCalculateFormulas(true);
             $writer->save('php://output');
         }, $name, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Cache-Control' => 'no-store']);
     }

@@ -9,26 +9,30 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Conditional;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 
 /**
  * The FCS results sheet in the exams officer's layout: for each station, each examiner's name and marks by case and
  * question; then the totals, %, Grade (% / 10) and Pass / Fail, worked out by formulas in the sheet.
  *
- * $data is the report of cosecsa-api App\Services\FcsReport. As there, a station is the average of its examiners and is
- * worth two examiners' marks (with two examiners: the plain sum), or, when the exam is switched to "sum", the marks
- * entered added up out of two examiners' maximum (more when more marked). Each station's counted points and maximum are
- * kept in hidden columns at the right, which the totals add up.
+ * $data is the report of cosecsa-api App\Services\FcsReport. As there, a station is the marks entered added up out of two
+ * examiners' maximum (more when more marked), the default from 2026, or, under "average", the average of its examiners,
+ * worth two examiners' marks (with two examiners: the plain sum). Each station's counted points and maximum are kept in
+ * hidden columns at the right, which the totals add up.
+ *
+ * A second sheet, "Best Overall", lists the candidates of every FCS specialty by % marks, to find the best overall one.
  */
 class FcsResultsWorkbook
 {
-    public static function make(array $data): Spreadsheet
+    /** $overall: the rows of cosecsa-api exam-results/report/overall (null leaves the "Best Overall" sheet out). */
+    public static function make(array $data, ?array $overall = null): Spreadsheet
     {
         $book = new Spreadsheet();
         $book->getDefaultStyle()->getFont()->setName('Calibri')->setSize(11);
         $sheet = $book->getActiveSheet();
         $sheet->setTitle($data['exam'] === 'gs' ? 'GS' : mb_substr(trim(str_replace(['FCS ', '(ENT)'], '', $data['name'])), 0, 31));
         $rows = array_values($data['rows']);
-        $sumScoring = ($data['scoring'] ?? 'average') === 'sum';
+        $sumScoring = ($data['scoring'] ?? 'sum') === 'sum';
         // "count each mark as X questions" per format: the sheet keeps every question as entered and works it out
         $counted = array_filter((array) ($data['questions'] ?? []));
         $stations = array_values($data['stations']);
@@ -92,8 +96,10 @@ class FcsResultsWorkbook
         }
         $fill('A2', 'FFF2CC');
         $head('A3', 'Exam No', 'A8D08D');
+        $sheet->getColumnDimension('B')->setWidth(32);
+        $head('B3', 'Candidate Name', 'A8D08D');
 
-        $c = 2;
+        $c = 3;
         $blocks = [];
         foreach ($stations as $i => $station) {
             $s = $shape[$station['key']];
@@ -148,6 +154,7 @@ class FcsResultsWorkbook
             $text("A$r", $row['number']);
             $fill("A$r", '92D050');
             $sheet->getStyle("A$r")->getFont()->setBold(true);
+            $text("B$r", $row['name'] ?? '');
             foreach ($stations as $station) {
                 $block = $blocks[$station['key']];
                 $cell = $row['stations'][$station['key']] ?? null;
@@ -210,7 +217,7 @@ class FcsResultsWorkbook
 
         $end = $col($finalStart + count($finals) - 1);
         $sheet->getStyle("A1:$end$last")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-        $sheet->getStyle("B1:$end$last")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
+        $sheet->getStyle("C1:$end$last")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
         $sheet->getStyle($at['%'] . "4:" . $at['Grade'] . $last)->getNumberFormat()->setFormatCode('0.00');
         $sheet->getStyle($at['Total Clinical'] . "4:" . $at['Total'] . $last)->getNumberFormat()->setFormatCode('0.##');
         $results = $at['Result'] . '4:' . $at['Result'] . $last;
@@ -228,9 +235,66 @@ class FcsResultsWorkbook
         }
         $sheet->getRowDimension(1)->setRowHeight(24);
         $sheet->getRowDimension(2)->setRowHeight(30);
-        $sheet->freezePane('B4');
-        $sheet->setSelectedCell('B4');
+        $sheet->freezePane('C4');
+        $sheet->setSelectedCell('C4');
+
+        if ($overall !== null) {
+            self::overallSheet($book, $overall, (string) ($data['year'] ?? ''));
+            $book->setActiveSheetIndex(0);
+        }
 
         return $book;
+    }
+
+    // every specialty's candidates, best first, as values: their marks are not all in this workbook
+    private static function overallSheet(Spreadsheet $book, array $rows, string $year): void
+    {
+        $sheet = $book->createSheet();
+        $sheet->setTitle('Best Overall');
+        $text = fn (string $cell, $value) => $sheet->setCellValueExplicit($cell, (string) $value, DataType::TYPE_STRING);
+        $fill = fn (string $range, string $rgb) => $sheet->getStyle($range)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($rgb);
+        $headings = ['Rank' => 7, 'Candidate Name' => 36, 'Candidate ID' => 15, 'Specialty' => 38, '% Marks' => 11, 'Stations marked' => 17, 'Scoring' => 11];
+
+        $text('A1', trim("FCS $year: candidates of all specialties by % marks"));
+        $sheet->mergeCells('A1:G1');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+        $text('A2', 'As at ' . now()->format('j F Y, H:i T') . '. Each % is the one on that specialty\'s results report. Scoring shows how that report counts a station '
+            . '(Sum: marks added up, out of two examiners; Average: the average of the examiners). Absent and unmarked candidates are not listed.');
+        $sheet->mergeCells('A2:G2');
+        $sheet->getStyle('A2')->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
+        $sheet->getRowDimension(2)->setRowHeight(46);
+        $col = 'A';
+        foreach ($headings as $heading => $width) {
+            $text($col . '3', $heading);
+            $sheet->getColumnDimension($col)->setWidth($width);
+            $col++;
+        }
+        $fill('A3:G3', 'A8D08D');
+        $sheet->getStyle('A3:G3')->getFont()->setBold(true);
+
+        $r = 4;
+        foreach ($rows as $row) {
+            $sheet->setCellValue("A$r", (int) $row['rank']);
+            $text("B$r", $row['name']);
+            $text("C$r", $row['number']);
+            $text("D$r", $row['specialty']);
+            $sheet->setCellValue("E$r", (float) $row['percent']);
+            $sheet->setCellValue("F$r", (int) $row['stations']);
+            $text("G$r", ucfirst((string) $row['scoring']));
+            if ((int) $row['rank'] === 1) {
+                $fill("A$r:G$r", 'FFE699');
+                $sheet->getStyle("A$r:G$r")->getFont()->setBold(true);
+            }
+            $r++;
+        }
+        $last = max(4, $r - 1);
+        $sheet->getStyle("A3:G$last")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+        $sheet->getStyle("E4:E$last")->getNumberFormat()->setFormatCode('0.00');
+        foreach (["A3:A$last", "E3:G$last"] as $range) {
+            $sheet->getStyle($range)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+        }
+        $sheet->setAutoFilter("A3:G$last");
+        $sheet->freezePane('A4');
+        $sheet->getPageSetup()->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)->setFitToWidth(1)->setFitToHeight(0)->setRowsToRepeatAtTopByStartAndEnd(3, 3);
     }
 }
