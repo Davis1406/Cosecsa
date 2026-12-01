@@ -134,7 +134,7 @@
     </section>
 
     <section>
-        <p class="muted" style="margin:0;">Scoring: {{ ($scoring ?? 'sum') === 'sum' ? "a station is the sum of the marks entered, out of two examiners' marks (more where more examiners marked); an examiner's duplicated score counts as a second entry" : "a station is the average of the examiners who marked it and is worth two examiners' marks" }}; the percentage is the total over the maximum of the stations marked; Grade = percentage ÷ 10.@if (collect((array) ($questions ?? []))->filter()->isNotEmpty()) Where a number of questions is set, a mark is the average of the questions answered × that number.@endif</p>
+        <p class="muted" style="margin:0;">Scoring: {{ ($scoring ?? 'sum') === 'sum' ? "a station is the sum of the marks entered, out of two examiners' marks (more where more examiners marked); an examiner's duplicated score counts as a second entry" : "a station is the average of the examiners who marked it and is worth two examiners' marks" }}; the percentage is the total over the maximum of the stations marked; Grade = percentage ÷ 10.@if (collect((array) ($questions ?? []))->filter()->isNotEmpty()) Where a number of questions is set, a mark is the average of the questions answered × that number, to the nearest whole mark.@endif</p>
     </section>
 </main>
 </body>

@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed - No stray decimals where marks are counted as X questions (2026-12-01)
+- The Excel results work each such mark out to the nearest whole mark, as the report does (cosecsa-api).
+- Excel totals that are whole numbers no longer show a trailing point ("518.").
+
 ### Changed - Clearing marks asks for your password (2026-12-01)
 - **Clear marks** on FCS Reports and on MCS Results: after the count, the signed-in user types their own password
   before **Clear these marks** can be pressed (five wrong tries pause it for ten minutes). The count itself needs none.

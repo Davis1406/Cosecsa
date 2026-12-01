@@ -184,8 +184,9 @@ class FcsResultsWorkbook
                     $x = $counted[$station['format']] ?? null;
                     $scale = $first['max'] / max(1, $x ?: count($first['marks']));
                     if ($x) {
-                        // each examiner counts the average of their questions × X
-                        $sheet->setCellValue($block['points'] . $r, $sumScoring ? "=($means)*$x" : "=IF(($present)=0,0,($means)/($present)*$x*2)");
+                        // each examiner counts the average of their questions × X, to the nearest whole mark
+                        $each = implode('+', array_map(fn ($b) => 'IFERROR(ROUND(AVERAGE(' . $col($b[0]) . $r . ':' . $col($b[1]) . $r . ")*$x,0),0)", $block['ranges']));
+                        $sheet->setCellValue($block['points'] . $r, $sumScoring ? "=$each" : "=IF(($present)=0,0,($each)/($present)*2)");
                         $sheet->setCellValue($block['max'] . $r, "=IF(($present)=0,0,$x*$scale*" . ($sumScoring ? "MAX(2,$present)" : '2') . ')');
                     } else {
                         $sheet->setCellValue($block['points'] . $r, $sumScoring ? "=SUM($all)" : "=IF(($present)=0,0,($means)/($present)*(COUNT($all)/($present))*2)");
@@ -223,7 +224,14 @@ class FcsResultsWorkbook
         $sheet->getStyle("A1:$end$last")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
         $sheet->getStyle("C1:$end$last")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
         $sheet->getStyle($at['%'] . "4:" . $at['Grade'] . $last)->getNumberFormat()->setFormatCode('0.00');
-        $sheet->getStyle($at['Total Clinical'] . "4:" . $at['Total'] . $last)->getNumberFormat()->setFormatCode('0.##');
+        // whole totals show as whole numbers (a "0.##" format leaves them as "518."), others to two decimals
+        foreach ($rows as $i => $row) {
+            foreach (['Total Clinical' => 'clinical', 'Total Viva' => 'viva', 'Total' => 'out_of'] as $heading => $field) {
+                if (isset($at[$heading])) {
+                    $sheet->getStyle($at[$heading] . (4 + $i))->getNumberFormat()->setFormatCode(fmod((float) ($row[$field] ?? 0), 1.0) == 0.0 ? '0' : '0.00');
+                }
+            }
+        }
         $results = $at['Result'] . '4:' . $at['Result'] . $last;
         $rules = [];
         foreach (['Pass' => '00B050', 'Fail' => 'FF0000'] as $word => $rgb) {
