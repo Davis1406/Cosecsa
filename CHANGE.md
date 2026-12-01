@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### Added - Fellow Card & Voting Details draft e-mail, with a live preview (2026-12-01)
+- Admin > Draft Emails has a draft **Fellow Card & Voting Details**: the e-mail Fellows get with their paid-up Fellow Card
+  and, when they need one, a new password for the voting site. It is sent by the voting site (voting.cosecsamis.org), not
+  from here (it has no recipient group, so Send Now finds nobody), and the voting site sends whatever wording is saved here.
+- The live preview knows its placeholders: `{{fellow_card}}` (card, details, "bring it" note), `{{how_to_vote}}`,
+  `{{year}}` and `{{login_url}}` show samples, alongside the existing `[Name]`, `{{username}}`, `{{password}}`,
+  `{{#new_login}}` and `{{#current_login}}`. New files: `admin/draft_emails/_fellow_card_preview.blade.php` and
+  `public/dist/img/sample-fellow-card.png`.
+- The draft row is added by the voting site's `php artisan fellow-card:install-email-template`. If the draft is edited so
+  it has no `{{fellow_card}}`, or no `{{password}}` for someone given one, the voting site sends its built-in email instead.
+
 ### Changed - The Failed result e-mail gives the percentage (2026-12-01)
 - A **Marks** line (`{{percentage}}`) stands above **Result** in the Failed e-mail. A candidate whose percentage changes
   after finalizing is held back until the exam is finalized again (cosecsa-api).

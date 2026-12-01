@@ -15,7 +15,7 @@
                             <i class="fas {{ $draftEmail ? 'fa-edit' : 'fa-paper-plane' }} mr-2"></i>
                             {{ $draftEmail ? 'Edit Draft Email' : 'New Draft Email' }}
                         </h4>
-                        <div class="meta">Use <code>[Name]</code> to personalise (preview shows "Dr. Example") and <code>@{{number}}</code> for the pending-application count (preview shows "25"). On an Examiners draft, <code>@{{username}}</code>, <code>@{{username_label}}</code> (Fellowship No, Examiner ID or Email, whichever the username is) and <code>@{{password}}</code> put in the examiner login name and a new password (preview shows "0735", "Fellowship No" and "Kx7mP3"; Send Now then sets a real new password for every recipient). Examiners drafts also take <code>@{{specialty}}</code> (their exam, e.g. FCS General Surgery), and text between <code>@{{#general_surgery}}</code> and <code>@{{/general_surgery}}</code>, or between <code>@{{#other_specialties}}</code> and <code>@{{/other_specialties}}</code>, reaches only those examiners. On other drafts, text between <code>@{{#new_login}}</code> and <code>@{{/new_login}}</code> reaches only people given a new login for that email (marked <em>New login</em> in Review &amp; Send), and <code>@{{#current_login}}</code> … <code>@{{/current_login}}</code> reaches the rest. Emails are sent from your account, so replies come back to you.</div>
+                        <div class="meta">Use <code>[Name]</code> to personalise (preview shows "Dr. Example") and <code>@{{number}}</code> for the pending-application count (preview shows "25"). On an Examiners draft, <code>@{{username}}</code>, <code>@{{username_label}}</code> (Fellowship No, Examiner ID or Email, whichever the username is) and <code>@{{password}}</code> put in the examiner login name and a new password (preview shows "0735", "Fellowship No" and "Kx7mP3"; Send Now then sets a real new password for every recipient). Examiners drafts also take <code>@{{specialty}}</code> (their exam, e.g. FCS General Surgery), and text between <code>@{{#general_surgery}}</code> and <code>@{{/general_surgery}}</code>, or between <code>@{{#other_specialties}}</code> and <code>@{{/other_specialties}}</code>, reaches only those examiners. On other drafts, text between <code>@{{#new_login}}</code> and <code>@{{/new_login}}</code> reaches only people given a new login for that email (marked <em>New login</em> in Review &amp; Send), and <code>@{{#current_login}}</code> … <code>@{{/current_login}}</code> reaches the rest. The draft <strong>Fellow Card &amp; Voting Details</strong> is sent by the voting site (voting.cosecsamis.org), not from here, when Fellows are emailed their card: it also takes <code>@{{year}}</code>, <code>@{{login_url}}</code>, <code>@{{fellow_card}}</code> (their card, details and a note to bring it) and <code>@{{how_to_vote}}</code> (the four steps), and the preview shows samples. Keep <code>@{{fellow_card}}</code> and <code>@{{password}}</code> in it, or the site sends its own wording instead. Other emails are sent from your account, so replies come back to you.</div>
                     </div>
                     <a href="{{ url('admin/draft-emails') }}" class="btn btn-new">
                         <i class="fas fa-arrow-left mr-1"></i> Back to Draft Emails
@@ -558,9 +558,18 @@ $(function () {
         return $('<div>').text(s || '').html();
     }
 
+    // Samples for the Fellow Card & Voting Details draft's own placeholders.
+    @include('admin.draft_emails._fellow_card_preview')
+
     function updatePreview() {
         var subject = ($('#subjectInput').val() || '(no subject)').replace(/\[Name\]/g, 'Dr. Example').replace(/\{\{specialty\}\}/gi, 'FCS General Surgery');
         var body = $('#bodyEditor').summernote('code')
+                        // the editor wraps a lone placeholder in a paragraph, which a card does not belong in
+                        .replace(/<p[^>]*>\s*(\{\{(?:fellow_card|how_to_vote)\}\})\s*<\/p>/gi, '$1')
+                        .replace(/\{\{fellow_card\}\}/g, function () { return sampleBlocks.fellow_card; })
+                        .replace(/\{\{how_to_vote\}\}/g, function () { return sampleBlocks.how_to_vote; })
+                        .replace(/\{\{year\}\}/g, '2026')
+                        .replace(/\{\{login_url\}\}/g, 'https://voting.cosecsamis.org/login')
                         .replace(/\[Name\]/g, '<strong>Dr. Example</strong>')
                         .replace(/\{\{number\}\}/g, '<strong>25</strong>')
                         .replace(/\{\{username_label\}\}/g, 'Fellowship No')
