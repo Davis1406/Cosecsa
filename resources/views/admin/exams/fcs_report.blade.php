@@ -93,7 +93,8 @@
                         <strong>Finalized</strong> {{ \Carbon\Carbon::parse($final['finalized_at'])->format('d M Y, H:i') }} UTC{{ $final['by'] ? ' by ' . $final['by'] : '' }}:
                         {{ $final['pass'] }} passed, {{ $final['fail'] }} failed.
                         @if ($final['changed'])
-                            <div class="small">Changed since: {{ collect($final['changed'])->map(fn ($c) => $c['number'] . ' (finalized ' . $c['finalized'] . ', now ' . ($c['now'] ?: 'no result') . ')')->implode(', ') }}.</div>
+                            <div class="small">Changed since: {{ collect($final['changed'])->map(fn ($c) => $c['number'] . ' (finalized ' . trim($c['finalized'] . ' ' . (isset($c['finalized_percent']) ? $num($c['finalized_percent']) . '%' : ''))
+                                . ', now ' . trim(($c['now'] ?: 'no result') . ' ' . (isset($c['percent']) ? $num($c['percent']) . '%' : '')) . ')')->implode(', ') }}.</div>
                         @endif
                         @if ($final['waiting'])
                             <div class="small">Not finalized yet: {{ collect($final['waiting'])->map(fn ($c) => $c['number'] . ' (' . $c['now'] . ')')->implode(', ') }}.</div>
@@ -176,7 +177,7 @@
                                 <td data-sort="{{ $r['percent'] }}">{{ $num($r['percent']) }}</td>
                                 <td data-sort="{{ $r['grade'] }}">{{ $num($r['grade']) }}</td>
                                 <td data-sort="{{ $r['result'] }}">@if ($r['result'])<span class="fr-res {{ $r['result'] }}">{{ $r['result'] }}</span>@endif
-                                    @if (isset($differs[$r['id']]))<i class="fas fa-exclamation-triangle text-warning" title="Finalized as {{ $differs[$r['id']]['finalized'] }}"></i>@endif</td>
+                                    @if (isset($differs[$r['id']]))<i class="fas fa-exclamation-triangle text-warning" title="Finalized as {{ $differs[$r['id']]['finalized'] }}{{ isset($differs[$r['id']]['finalized_percent']) ? ' ' . $num($differs[$r['id']]['finalized_percent']) . '%' : '' }}"></i>@endif</td>
                                 <td class="text-nowrap {{ $r['percent'] !== null && $r['marked'] < $r['expected'] ? 'text-warning font-weight-bold' : '' }}" data-sort="{{ $r['marked'] }}">{{ $r['marked'] }}/{{ $r['expected'] }}
                                     @if ($r['restricted'])<i class="fas fa-filter text-info" title="Judged on fewer stations (set for the {{ $r['restricted'] }})"></i>@endif</td>
                             </tr>
@@ -436,7 +437,7 @@ $(function () {
             var list = function (label, numbers) { return numbers.length ? '<div class="alert alert-warning py-2 small mb-2">' + label + ': ' + esc(numbers.join(', ')) + '</div>' : ''; };
             finalShow('<p>Write down the results of ' + esc(@json($name . ' ' . $year)) + ' as they are now: <strong>' + r.pass + ' passed</strong> and <strong>' + r.fail + ' failed</strong>.</p>'
                 + list('Fewer stations marked than expected', r.partial) + list('No result (incomplete), left out', r.incomplete) + list('Absent, left out', r.absent)
-                + '<p class="small text-muted mb-0">Only finalized results can be e-mailed. Marks are not locked: a result that changes afterwards is held back until you finalize again.</p>');
+                + '<p class="small text-muted mb-0">Only finalized results can be e-mailed. Marks are not locked: a result or percentage that changes afterwards is held back until you finalize again.</p>');
         }).fail(function (x) { $('#frFinalText').text((x.responseJSON && x.responseJSON.message) || 'Could not check.'); });
     });
     $('#frReopen').on('click', function () {

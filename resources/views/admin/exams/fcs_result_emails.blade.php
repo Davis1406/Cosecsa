@@ -28,7 +28,7 @@
             @if (! $final)
                 <div class="alert alert-info py-2"><i class="fas fa-info-circle mr-1"></i> These results are <strong>not finalized</strong>. You can edit, preview and send tests now; to e-mail candidates, press <strong>Finalize results</strong> on the <a href="{{ $report }}" class="alert-link">report</a> first.</div>
             @elseif ($held)
-                <div class="alert alert-warning py-2"><i class="fas fa-exclamation-triangle mr-1"></i> {{ $held }} candidate{{ $held === 1 ? ' has a result that differs' : 's have results that differ' }} from what was finalized, and cannot be e-mailed until you <a href="{{ $report }}" class="alert-link">finalize again</a>.</div>
+                <div class="alert alert-warning py-2"><i class="fas fa-exclamation-triangle mr-1"></i> {{ $held }} candidate{{ $held === 1 ? ' has a result or percentage that differs' : 's have results or percentages that differ' }} from what was finalized, and cannot be e-mailed until you <a href="{{ $report }}" class="alert-link">finalize again</a>.</div>
             @endif
 
             <div class="row">
@@ -115,7 +115,7 @@
                                 <td class="small">@if ($p['email']){{ $p['email'] }}@else<span class="text-danger">no e-mail address</span>@endif
                                     @if ($p['other_email'])<div class="text-muted">sign-in: {{ $p['other_email'] }}</div>@endif</td>
                                 <td>@if ($result)<span class="badge badge-{{ $result === 'Pass' ? 'success' : ($result === 'Fail' ? 'danger' : 'secondary') }}">{{ $result }}</span>@else – @endif
-                                    @if ($p['state'] === 'changed')<div class="small text-warning">now {{ $p['result'] ?: 'no result' }}: finalize again</div>
+                                    @if ($p['state'] === 'changed')<div class="small text-warning">now {{ $p['result'] ?: 'no result' }}{{ isset($p['percent_now']) ? ' ' . round($p['percent_now'], 2) . '%' : '' }}: finalize again</div>
                                     @elseif ($p['state'] === 'not_finalized')<div class="small text-muted">not finalized</div>@endif</td>
                                 <td class="small">
                                     @if ($p['sent'])<span class="{{ $told ? 'text-success' : 'text-warning' }}"><i class="fas fa-check mr-1"></i>Sent{{ $told ? '' : ' as ' . $p['sent']['result'] }}</span> {{ $when($p['sent']['at']) }}@endif

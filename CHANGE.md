@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed - The Failed result e-mail gives the percentage (2026-12-01)
+- A **Marks** line (`{{percentage}}`) stands above **Result** in the Failed e-mail. A candidate whose percentage changes
+  after finalizing is held back until the exam is finalized again (cosecsa-api).
+
 ### Added - Finalize results and e-mail them to candidates (2026-12-01)
 - FCS Reports: **Finalize results** writes down every candidate's Pass / Fail as shown (password asked), with a banner
   saying who finalized and which results changed since; **Reopen** takes it away. Marks are not locked.
