@@ -17,6 +17,9 @@
                            class="btn btn-outline-secondary mr-2">
                             <span class="fas fa-upload mr-1"></span> Upload Fellows
                         </a>
+                        <a href="{{ url('admin/associates/fellows/graduates') }}" class="btn btn-outline-success mr-2">
+                            <span class="fas fa-user-graduate mr-1"></span> Promote Graduates
+                        </a>
                         <button type="button" class="btn btn-outline-danger mr-2"
                                 data-toggle="modal" data-target="#addFromAssociateModal">
                             <span class="fas fa-user-friends mr-1"></span> Add Fellow from Associate

@@ -79,6 +79,7 @@
                     @if ($canManage && $canFinalize)
                         <button type="button" class="btn btn-sm btn-primary" id="frFinalize"><i class="fas fa-lock mr-1"></i> {{ $final ? 'Finalize again' : 'Finalize results' }}</button>
                         <a class="btn btn-sm btn-outline-primary" href="{{ $base }}/emails?year_id={{ $year_id }}"><i class="fas fa-paper-plane mr-1"></i> E-mail results</a>
+                        @if (Auth::user()->hasPermission('fellows.manage') && $final)<a class="btn btn-sm btn-outline-primary" href="{{ url('admin/associates/fellows/graduates') }}?year_id={{ $year_id }}"><i class="fas fa-user-graduate mr-1"></i> Promote to Fellows</a>@endif
                     @endif
                     <a class="btn btn-sm btn-success" href="{{ $base }}/excel?year_id={{ $year_id }}"><i class="fas fa-file-excel mr-1"></i> Excel results</a>
                     <a class="btn btn-sm btn-outline-primary" href="{{ $base }}/print?year_id={{ $year_id }}" target="_blank"><i class="fas fa-print mr-1"></i> Exam report</a>

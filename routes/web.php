@@ -397,6 +397,10 @@ Route::get('admin/associates/reps/delete/{id}', [CountryRepsController::class,'d
 
 //Fellows's Route
 Route::get('admin/associates/fellows/list', [FellowsController::class,'list']);
+// FCS graduates promoted to Fellows by examination
+Route::get('admin/associates/fellows/graduates', [\App\Http\Controllers\FellowGraduatesController::class,'index'])->name('fellows.graduates');
+Route::post('admin/associates/fellows/graduates/compare', [\App\Http\Controllers\FellowGraduatesController::class,'compare'])->name('fellows.graduates.compare');
+Route::post('admin/associates/fellows/graduates/promote', [\App\Http\Controllers\FellowGraduatesController::class,'promote'])->name('fellows.graduates.promote');
 Route::get('admin/associates/fellows/list-rows', [FellowsController::class,'listRows']);
 Route::get('admin/associates/fellows/certificate-batch', [FellowsController::class,'certificateBatch'])->name('fellows.certificate-batch');
 Route::get('admin/associates/fellows/qr-settings',  [FellowsController::class,'qrSettings'])->name('fellows.qr-settings');

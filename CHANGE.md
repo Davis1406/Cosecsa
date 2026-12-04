@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added - Promote FCS graduates to Fellows by examination (2026-12-04)
+- New page **Fellows > Promote graduates** (`admin/associates/fellows/graduates`; button **Promote Graduates** on the Fellows list and
+  **Promote to Fellows** on a finalized FCS report): per specialty, the candidates whose Pass is finalized, with where each stands (ready, already a Fellow, another
+  specialty to add). Tick and **Promote** (own password asked): each gets a Fellow by Examination record on the login they
+  already have, the next Fellow ID and the details from their candidate and training records; the training record becomes
+  Completed. A Fellow of another specialty keeps their ID and gets the specialty added. Options: hold as tentative, graduation date.
+- **Check against a list**: paste names or upload an Excel / CSV sheet; each graduate shows On the list / Check / Not on the
+  list, and names on the list but not among the graduates are listed. Nothing is changed by a check.
+- Needs the API release with the `fellow_promotions` table.
+
 ### Added - Fellow Card & Voting Details draft e-mail, with a live preview (2026-12-01)
 - Admin > Draft Emails has a draft **Fellow Card & Voting Details**: the e-mail Fellows get with their paid-up Fellow Card
   and, when they need one, a new password for the voting site. It is sent by the voting site (voting.cosecsamis.org), not
