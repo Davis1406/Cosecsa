@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Changed - Fellows list buttons and the Promote Graduates page laid out like the other lists (2026-12-04)
+- Fellows list: one row of small buttons (Analytics, Promote Graduates, Merge Profiles) and **Add New Fellow** with a menu
+  for the other ways to add Fellows (from an existing associate, upload a sheet).
+- Promote Graduates: specialty, year, status and search in one filter bar; a selection bar like the Candidates list; a plain
+  table with the standard badges; the check against a list and the promotion options (graduation date, tentative) are
+  in dialogs.
+
 ### Added - Promote FCS graduates to Fellows by examination (2026-12-04)
 - New page **Fellows > Promote graduates** (`admin/associates/fellows/graduates`; button **Promote Graduates** on the Fellows list and
   **Promote to Fellows** on a finalized FCS report): per specialty, the candidates whose Pass is finalized, with where each stands (ready, already a Fellow, another

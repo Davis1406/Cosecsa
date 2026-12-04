@@ -7,31 +7,29 @@
         <section class="content-header">
             <div class="container-fluid">
                 <div class="row mb-2">
-                    <div class="col-sm-6"></div>
-                    <div class="col-sm-6 text-right">
-                        <a href="{{ url('admin/associates/fellows/reports') }}"
-                           class="btn btn-info mr-2">
-                            <span class="fas fa-chart-bar mr-1"></span> Analytics
+                    <div class="col-12 text-right">
+                        <a href="{{ url('admin/associates/fellows/reports') }}" class="btn btn-sm btn-outline-secondary mr-1">
+                            <i class="fas fa-chart-bar mr-1"></i> Analytics
                         </a>
-                        <a href="{{ url('admin/associates/fellows/import_fellows') }}"
-                           class="btn btn-outline-secondary mr-2">
-                            <span class="fas fa-upload mr-1"></span> Upload Fellows
+                        <a href="{{ url('admin/associates/fellows/graduates') }}" class="btn btn-sm btn-outline-secondary mr-1">
+                            <i class="fas fa-user-graduate mr-1"></i> Promote Graduates
                         </a>
-                        <a href="{{ url('admin/associates/fellows/graduates') }}" class="btn btn-outline-success mr-2">
-                            <span class="fas fa-user-graduate mr-1"></span> Promote Graduates
-                        </a>
-                        <button type="button" class="btn btn-outline-danger mr-2"
-                                data-toggle="modal" data-target="#addFromAssociateModal">
-                            <span class="fas fa-user-friends mr-1"></span> Add Fellow from Associate
+                        <button type="button" class="btn btn-sm btn-outline-secondary mr-1" data-toggle="modal" data-target="#mergeProfilesModal">
+                            <i class="fas fa-code-branch mr-1"></i> Merge Profiles
                         </button>
-                        <button type="button" class="btn btn-outline-secondary mr-2"
-                                data-toggle="modal" data-target="#mergeProfilesModal">
-                            <span class="fas fa-code-branch mr-1"></span> Merge Profiles
-                        </button>
-                        <a href="{{ url('admin/associates/fellows/add') }}"
-                           class="btn btn-primary">
-                            <span class="fas fa-user-plus mr-1"></span> Add New Fellow
-                        </a>
+                        {{-- adding a Fellow: a new one, or from someone already in the system, or many from a sheet --}}
+                        <div class="btn-group">
+                            <a href="{{ url('admin/associates/fellows/add') }}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-user-plus mr-1"></i> Add New Fellow
+                            </a>
+                            <button type="button" class="btn btn-sm btn-primary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Other ways to add Fellows">
+                                <span class="sr-only">Other ways to add Fellows</span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-right shadow-sm">
+                                <a class="dropdown-item" href="#" data-toggle="modal" data-target="#addFromAssociateModal"><i class="fas fa-user-friends fa-fw mr-2 text-muted"></i>From an existing associate</a>
+                                <a class="dropdown-item" href="{{ url('admin/associates/fellows/import_fellows') }}"><i class="fas fa-upload fa-fw mr-2 text-muted"></i>Upload a sheet of Fellows</a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
