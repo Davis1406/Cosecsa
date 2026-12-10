@@ -25,6 +25,11 @@
             <a href="{{ url('admin/transcripts/pdf/'.$userId) }}" target="_blank" class="btn btn-cosecsa-yellow">
               <i class="fas fa-file-pdf mr-1"></i> Download PDF
             </a>
+            @if($recordExists)
+            <a href="{{ url('admin/transcripts/certify/'.$userId) }}" class="btn btn-cosecsa-dark" title="Place the Certified True Copy stamp and date on this transcript">
+              <i class="fas fa-stamp mr-1"></i> Certify
+            </a>
+            @endif
             <button type="submit" form="transcriptForm" class="btn btn-cosecsa">
               <i class="fas fa-share-square mr-1"></i> Share Transcript
             </button>

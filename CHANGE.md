@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Added - Certify a transcript (2026-12-10)
+- New **Certify** button on the transcript editor (once the transcript is saved): the "Certified True Copy of the Original" stamp,
+  with the signature and a date written in by hand-style in the same blue, is placed on the transcript PDF where you drag it (any
+  page, any size). **Certify and save** keeps the certified copy as it is; it can be viewed, downloaded, and **shared with
+  Country Representatives**, who see it under "Certified documents shared with me" on their page. Needs the API release.
+
 ### Changed - Salesforce Applications: the Programme filter looks like the other filters (2026-12-10)
 - Programme is a dropdown in the same style as Level, Country and the rest (it showed as a different, boxed widget). It still
   takes several programmes: tick them in the list; the page reloads when the list closes after a change, and **Clear
