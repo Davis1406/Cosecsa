@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed - Salesforce Applications: the Programme filter looks like the other filters (2026-12-10)
+- Programme is a dropdown in the same style as Level, Country and the rest (it showed as a different, boxed widget). It still
+  takes several programmes: tick them in the list; the page reloads when the list closes after a change, and **Clear
+  selection** empties it.
+
 ### Changed - Fellows list buttons and the Promote Graduates page laid out like the other lists (2026-12-04)
 - Fellows list: one row of small buttons (Analytics, Promote Graduates, Merge Profiles) and **Add New Fellow** with a menu
   for the other ways to add Fellows (from an existing associate, upload a sheet).

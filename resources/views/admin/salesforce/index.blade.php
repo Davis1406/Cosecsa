@@ -4,6 +4,14 @@
 
 @push('styles')
 <style>
+    /* Programme: a button that looks like the other filter selects */
+    .sf-multi-btn { height: 31px; padding: 4px 28.8px 4px 8px; font-size: 14px; line-height: 21px; color: #495057; background-color: #fff; border: 1px solid #ced4da; border-radius: 3.2px; cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236b7280' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: calc(100% - 8.8px) 50%; background-size: 10px 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sf-multi-btn:focus { border-color: #a02626; outline: 0; box-shadow: 0 0 0 .15rem rgba(160, 38, 38, .15); }
+    .sf-multi-menu { min-width: 100%; max-height: 420px; overflow-y: auto; padding: 8px 12px; font-size: 14px; }
+    .sf-multi-menu .custom-control { margin-bottom: 4px; white-space: nowrap; }
+    .sf-multi-menu .custom-control-label { font-weight: 400 !important; color: #495057; cursor: pointer; }
     .sf-hero { background:linear-gradient(135deg,#a02626 0%,#7a1f1f 100%); border-radius:10px;
                padding:20px 24px; color:#fff; margin-bottom:1.2rem; }
     .sf-hero h4 { font-weight:700; margin:0 0 4px; }
@@ -116,11 +124,22 @@
                         <div>
                             <label class="d-block mb-1 small font-weight-bold text-muted">Programme</label>
                             @php $selectedProgrammes = array_values(array_filter((array) $programme)); @endphp
-                            <select name="programme[]" id="sfProgramme" multiple class="form-control form-control-sm" style="width:260px;" data-placeholder="All programmes">
-                                @foreach($programmes as $p)
-                                    <option value="{{ $p }}" {{ in_array($p, $selectedProgrammes, true) ? 'selected' : '' }}>{{ $p }}</option>
-                                @endforeach
-                            </select>
+                            {{-- looks like the other filters; opens a list of tick boxes, and the page reloads when it closes with a change --}}
+                            <div class="dropdown sf-multi" style="width:260px;">
+                                <button type="button" class="form-control form-control-sm text-left sf-multi-btn" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Programme">
+                                    <span id="sfProgLabel">All programmes</span>
+                                </button>
+                                <div class="dropdown-menu sf-multi-menu">
+                                    @foreach($programmes as $i => $p)
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input sf-prog" name="programme[]" value="{{ $p }}" id="sfProg{{ $i }}" {{ in_array($p, $selectedProgrammes, true) ? 'checked' : '' }}>
+                                            <label class="custom-control-label" for="sfProg{{ $i }}">{{ $p }}</label>
+                                        </div>
+                                    @endforeach
+                                    <div class="dropdown-divider"></div>
+                                    <a href="#" id="sfProgClear" class="small">Clear selection</a>
+                                </div>
+                            </div>
                         </div>
                         <div>
                             <label class="d-block mb-1 small font-weight-bold text-muted">Level</label>
@@ -393,14 +412,20 @@ function sfPrintReport() {
     }
 }
 $(document).ready(function () {
-    // Programme: pick several; the page reloads when the list closes (or a programme is removed)
-    var $prog = $('#sfProgramme').select2({ placeholder: 'All programmes', closeOnSelect: false, width: '260px', allowClear: false });
-    var progDirty = false;
-    $prog.on('change', function () {
-        progDirty = true;
-        if (!$prog.data('select2').isOpen()) { this.form.submit(); }
+    // Programme: tick several; the page reloads when the list closes after a change
+    var progBefore = $('.sf-prog:checked').map(function () { return this.value; }).get().join('|');
+    function progLabel() {
+        var on = $('.sf-prog:checked').map(function () { return this.value; }).get();
+        $('#sfProgLabel').text(on.length === 0 ? 'All programmes' : on.length === 1 ? on[0] : on.length + ' programmes');
+    }
+    progLabel();
+    $('.sf-multi-menu').on('click', function (e) { e.stopPropagation(); });
+    $('.sf-prog').on('change', progLabel);
+    $('#sfProgClear').on('click', function (e) { e.preventDefault(); $('.sf-prog').prop('checked', false); progLabel(); });
+    $('.sf-multi').on('hidden.bs.dropdown', function () {
+        var now = $('.sf-prog:checked').map(function () { return this.value; }).get().join('|');
+        if (now !== progBefore) { $(this).closest('form').submit(); }
     });
-    $prog.on('select2:close', function () { if (progDirty) { this.form.submit(); } });
 
     $('#applicationsTable').DataTable({
         dom: 'Blfrtip',
