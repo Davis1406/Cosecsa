@@ -13,6 +13,9 @@
           </div>
           @if(Auth::user()->hasPermission('transcripts.manage'))
           <div class="col-sm-6 text-right">
+            <a href="{{ url('admin/transcripts/documents') }}" class="btn btn-cosecsa-dark">
+              <i class="fas fa-stamp mr-1"></i> Certify a Document
+            </a>
             <a href="{{ url('admin/settings/transcript-templates') }}" class="btn btn-cosecsa-yellow">
               <i class="fas fa-file-alt mr-1"></i> Manage Templates
             </a>

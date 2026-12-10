@@ -1,17 +1,29 @@
 {{-- Certify a transcript: drag the "Certified True Copy of the Original" stamp (with the date written in) onto the transcript, keep the copy, download it or share it with Country Representatives. --}}
 @extends('layout.app')
 
+@php
+  // a certified transcript by default; a document passes its own addresses and wording
+  $heading = $heading ?? 'Certify transcript';
+  $subtitle = $subtitle ?? 'Drag the stamp to where it should go, set the date, then certify. The certified copy is kept as it is.';
+  $backUrl = $backUrl ?? url('admin/transcripts/edit/'.$userId);
+  $backLabel = $backLabel ?? 'Back to transcript';
+  $pdfUrl = $pdfUrl ?? url('admin/transcripts/pdf/'.$userId);
+  $makeUrl = $makeUrl ?? url('admin/transcripts/certify/'.$userId);
+  $listUrl = $listUrl ?? url('admin/transcripts/certify/'.$userId.'/list');
+  $stampUrl = url('admin/transcripts/certify/'.$userId.'/stamp');
+@endphp
+
 @section('content')
 <div class="content-wrapper">
   <section class="content-header">
     <div class="container-fluid">
       <div class="row mb-2">
         <div class="col-sm-7">
-          <h1 class="mb-0" style="font-size:1.35rem;">Certify transcript</h1>
-          <p class="text-muted mb-0" style="font-size:.85rem;">{{ $name }}. Drag the stamp to where it should go, set the date, then certify. The certified copy is kept as it is.</p>
+          <h1 class="mb-0" style="font-size:1.35rem;">{{ $heading }}</h1>
+          <p class="text-muted mb-0" style="font-size:.85rem;">{{ $name }}. {{ $subtitle }}</p>
         </div>
         <div class="col-sm-5 text-right">
-          <a href="{{ url('admin/transcripts/edit/'.$userId) }}" class="btn btn-cosecsa-dark"><i class="fas fa-arrow-left mr-1"></i> Back to transcript</a>
+          <a href="{{ $backUrl }}" class="btn btn-cosecsa-dark"><i class="fas fa-arrow-left mr-1"></i> {{ $backLabel }}</a>
         </div>
       </div>
     </div>
@@ -108,8 +120,8 @@
 <script>
 $(function () {
   var userId = {{ (int) $userId }}, canManage = @json($canManage), token = @json(csrf_token());
-  var urls = { pdf: @json(url('admin/transcripts/pdf/'.$userId)), stamp: @json(url('admin/transcripts/certify/'.$userId.'/stamp')), make: @json(url('admin/transcripts/certify/'.$userId)),
-    list: @json(url('admin/transcripts/certify/'.$userId.'/list')), file: @json(url('admin/transcripts/certified')), reps: @json(url('admin/transcripts/certify/recipients')) };
+  var urls = { pdf: @json($pdfUrl), stamp: @json($stampUrl), make: @json($makeUrl),
+    list: @json($listUrl), file: @json(url('admin/transcripts/certified')), reps: @json(url('admin/transcripts/certify/recipients')) };
   var RATIO = 455 / 1003, esc = function (t) { return $('<div>').text(t == null ? '' : t).html(); };
   var stamp = document.getElementById('cvStamp'), stage = document.getElementById('cvStage'), pages = [], lastId = null, shareFor = null, reps = null;
 

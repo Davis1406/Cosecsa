@@ -191,6 +191,13 @@ Route::group(['middleware' => ['admin', 'permission']], function(){
     Route::post('admin/transcripts/delete/{userId}/share/{dispatchId}', [\App\Http\Controllers\TranscriptController::class, 'destroyShare'])->name('admin.transcripts.delete-share');
     Route::get('admin/transcripts/pdf/{userId}', [\App\Http\Controllers\TranscriptController::class, 'pdf'])->name('admin.transcripts.pdf');
     // certify a transcript: the stamp and date placed on it, downloaded and shared with the Country Co-ordinators
+    // documents (certificates) uploaded to be certified the same way
+    Route::get('admin/transcripts/documents', [\App\Http\Controllers\CertifyDocumentController::class, 'index'])->name('admin.transcripts.documents');
+    Route::post('admin/transcripts/documents', [\App\Http\Controllers\CertifyDocumentController::class, 'store'])->name('admin.transcripts.documents.store');
+    Route::get('admin/transcripts/documents/{id}', [\App\Http\Controllers\CertifyDocumentController::class, 'page'])->whereNumber('id')->name('admin.transcripts.documents.page');
+    Route::get('admin/transcripts/documents/{id}/pdf', [\App\Http\Controllers\CertifyDocumentController::class, 'pdf'])->whereNumber('id')->name('admin.transcripts.documents.pdf');
+    Route::get('admin/transcripts/documents/{id}/list', [\App\Http\Controllers\CertifyDocumentController::class, 'list'])->whereNumber('id')->name('admin.transcripts.documents.list');
+    Route::post('admin/transcripts/documents/{id}/certify', [\App\Http\Controllers\CertifyDocumentController::class, 'certify'])->whereNumber('id')->name('admin.transcripts.documents.certify');
     Route::get('admin/transcripts/certify/recipients', [\App\Http\Controllers\TranscriptCertifyController::class, 'recipients'])->name('admin.transcripts.certify.recipients');
     Route::get('admin/transcripts/certify/{userId}', [\App\Http\Controllers\TranscriptCertifyController::class, 'page'])->whereNumber('userId')->name('admin.transcripts.certify');
     Route::get('admin/transcripts/certify/{userId}/stamp', [\App\Http\Controllers\TranscriptCertifyController::class, 'stamp'])->whereNumber('userId')->name('admin.transcripts.certify.stamp');

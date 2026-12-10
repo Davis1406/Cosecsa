@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Added - Certify a document: upload a certificate and use the seal (2026-12-10)
+- **Transcripts > Certify a Document** (`admin/transcripts/documents`): upload a certificate or any document (PDF, JPG or PNG, 15 MB
+  at most), drag the Certified True Copy stamp with its date onto any page, and **Certify and save**. The upload is kept as it was and
+  the certified copy is a new file; it can be viewed, downloaded and shared with the Country Co-ordinators exactly like a certified
+  transcript (they find it under Certified Documents). Needs the API release.
+
 ### Changed - Certified transcripts go to Country Co-ordinators, and can be certified before sharing (2026-12-10)
 - The transcript editor has **Save** (keeps the details, sends nothing) and **Certify** (saves, then opens the stamp page), so a
   transcript can be certified before it is shared with the fellow. **Share Transcript** can send the certified copy instead of the
