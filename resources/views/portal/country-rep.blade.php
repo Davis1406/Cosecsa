@@ -12,31 +12,6 @@
         @include('portal._empty', ['title' => 'No country found', 'text' => 'Your login is not linked to a country yet.'])
       @endif
 
-      @if(!empty($certified) && $certified->isNotEmpty())
-        <div class="portal-card">
-          <div class="portal-card-head"><i class="fas fa-stamp"></i> Certified documents shared with me</div>
-          <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-              <thead><tr><th>Transcript of</th><th>Certified</th><th>Shared by</th><th>Note</th><th class="text-right"></th></tr></thead>
-              <tbody>
-                @foreach($certified as $d)
-                  <tr>
-                    <td><strong>{{ $d->full_name }}</strong> @unless($d->opened_at)<span class="portal-pill">New</span>@endunless</td>
-                    <td class="text-nowrap">{{ $d->date_text }}</td>
-                    <td>{{ $d->shared_by ?: 'COSECSA' }}<div class="small text-muted">{{ \Carbon\Carbon::parse($d->shared_at)->format('d M Y') }}</div></td>
-                    <td class="small">{{ $d->note ?: '–' }}</td>
-                    <td class="text-right text-nowrap">
-                      <a href="{{ url('country-rep/certified/'.$d->id) }}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="fas fa-eye mr-1"></i> View</a>
-                      <a href="{{ url('country-rep/certified/'.$d->id) }}" download class="btn btn-sm btn-primary"><i class="fas fa-download mr-1"></i> Download</a>
-                    </td>
-                  </tr>
-                @endforeach
-              </tbody>
-            </table>
-          </div>
-        </div>
-      @endif
-
       @foreach($countries as $c)
         <h4 class="mb-3" style="color:#2d2d2d;"><i class="fas fa-globe-africa mr-2" style="color:#a02626;"></i>{{ $c->country_name }}</h4>
 

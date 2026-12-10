@@ -53,20 +53,29 @@ class TranscriptController extends Controller
             'courses'       => collect($data->courses ?? []),
             'templates'     => collect($data->templates ?? []),
             'userId'        => $userId,
+            // certified copies of this transcript, newest first; "current" ones still say what the transcript says now
+            'certifications' => ($data->record_exists ?? false) ? ($this->api->get("transcripts/{$userId}/certifications")->json('certifications') ?? []) : [],
         ]);
     }
 
-    // Share = save the details, then email the PDF to the fellow; the API keeps
-    // the sent copy on their profile.
+    // The editor's buttons: Save keeps the details; Certify keeps them and goes on to place the Certified True Copy stamp; Share keeps
+    // them, then emails the PDF to the fellow (the certified copy, if one was chosen) and the API keeps the sent copy on their profile.
     public function save(Request $request, $userId)
     {
-        $response = $this->api->post("transcripts/{$userId}", $request->except('_token'));
+        $action = in_array($request->input('action'), ['save', 'certify'], true) ? $request->input('action') : 'share';
+        $response = $this->api->post("transcripts/{$userId}", $request->except(['_token', 'action', 'certification_id']));
 
         if ($response->failed()) {
             return back()->withInput()->with('error', $response->json('message') ?? 'Error saving transcript.');
         }
+        if ($action === 'save') {
+            return redirect("admin/transcripts/edit/{$userId}")->with('success', 'Transcript details saved. It has not been sent to anyone.');
+        }
+        if ($action === 'certify') {
+            return redirect("admin/transcripts/certify/{$userId}");
+        }
 
-        $sent = $this->api->post("transcripts/{$userId}/send");
+        $sent = $this->api->post("transcripts/{$userId}/send", array_filter(['certification_id' => $request->input('certification_id')]));
 
         if ($sent->failed()) {
             return redirect("admin/transcripts/edit/{$userId}")

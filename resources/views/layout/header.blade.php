@@ -954,6 +954,16 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
                             </ul>
                         </li>
 
+                        @php($hasCertified = \Illuminate\Support\Facades\Schema::hasTable('transcript_certification_shares') && \Illuminate\Support\Facades\DB::table('transcript_certification_shares')->where('shared_with', Auth::id())->exists())
+                        @if ($hasCertified || Request::segment(2) == 'certified-documents')
+                        <li class="nav-item">
+                            <a href="{{ url('admin/certified-documents') }}" class="nav-link @if (Request::segment(2) == 'certified-documents') active @endif">
+                                <i class="nav-icon fas fa-stamp"></i>
+                                <p>Certified Documents</p>
+                            </a>
+                        </li>
+                        @endif
+
                         <li class="nav-item">
                             <a href="{{ url('messages') }}"
                                 class="nav-link @if (Request::segment(1) == 'messages') active @endif">

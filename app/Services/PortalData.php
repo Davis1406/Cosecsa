@@ -181,12 +181,6 @@ class PortalData
             return $c;
         });
 
-        // certified transcripts (a stamped true copy) that staff shared with this Country Representative
-        $certified = \Illuminate\Support\Facades\Schema::hasTable('transcript_certification_shares')
-            ? DB::table('transcript_certification_shares as s')->join('transcript_certifications as c', 'c.id', '=', 's.certification_id')->leftJoin('users as b', 'b.id', '=', 's.shared_by')
-                ->where('s.shared_with', $userId)->orderByDesc('s.id')->get(['c.id', 'c.full_name', 'c.date_text', 'c.certified_at', 's.note', 's.created_at as shared_at', 's.opened_at', 'b.name as shared_by'])
-            : collect();
-
-        return ['countries' => $countries, 'certified' => $certified];
+        return ['countries' => $countries];
     }
 }

@@ -63,7 +63,7 @@
                 <div class="font-weight-bold mb-2"><i class="fas fa-check-circle mr-1"></i> The certified copy is saved.</div>
                 <a href="#" target="_blank" class="btn btn-sm btn-cosecsa-dark" id="cvDoneView"><i class="fas fa-eye mr-1"></i> View</a>
                 <a href="#" download class="btn btn-sm btn-cosecsa-yellow" id="cvDoneDownload"><i class="fas fa-download mr-1"></i> Download</a>
-                <button type="button" class="btn btn-sm btn-cosecsa" id="cvDoneShare"><i class="fas fa-share-alt mr-1"></i> Share with Country Reps</button>
+                <button type="button" class="btn btn-sm btn-cosecsa" id="cvDoneShare"><i class="fas fa-share-alt mr-1"></i> Share with Country Co-ordinators</button>
               </div>
             </div>
           </div>
@@ -80,14 +80,17 @@
 
 {{-- Share with Country Representatives --}}
 <div class="modal fade" id="cvShareModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
-  <div class="modal-header"><h5 class="modal-title"><i class="fas fa-share-alt mr-1"></i> Share with Country Representatives</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
+  <div class="modal-header"><h5 class="modal-title"><i class="fas fa-share-alt mr-1"></i> Share with Country Co-ordinators</h5><button type="button" class="close" data-dismiss="modal">&times;</button></div>
   <div class="modal-body">
-    <p class="small text-muted mb-2">They see it on their Country Representative page, where they can view and download it.</p>
+    <p class="small text-muted mb-2">They see it under Certified Documents in their menu, where they can view and download it.</p>
     <div class="d-flex flex-wrap align-items-center mb-2" style="gap:.5rem;">
       <input type="search" id="cvRepSearch" class="form-control form-control-sm" style="max-width:260px;" placeholder="Search name or country" autocomplete="off">
       <button type="button" class="btn btn-sm btn-outline-secondary" id="cvRepAll">Tick everyone shown</button>
       <button type="button" class="btn btn-sm btn-link" id="cvRepNone">Clear</button>
       <span class="small text-muted ml-auto" id="cvRepCount"></span>
+    </div>
+    <div class="custom-control custom-checkbox mb-2">
+      <input type="checkbox" class="custom-control-input" id="cvRepAllStaff"><label class="custom-control-label small" for="cvRepAllStaff">Also show other staff (for someone whose title is not set as Country Co-ordinator in Profile Settings)</label>
     </div>
     <div id="cvReps" style="max-height:320px; overflow:auto; border:1px solid #dee2e6; border-radius:4px;"></div>
     <div class="form-group mt-2 mb-0">
@@ -106,7 +109,7 @@
 $(function () {
   var userId = {{ (int) $userId }}, canManage = @json($canManage), token = @json(csrf_token());
   var urls = { pdf: @json(url('admin/transcripts/pdf/'.$userId)), stamp: @json(url('admin/transcripts/certify/'.$userId.'/stamp')), make: @json(url('admin/transcripts/certify/'.$userId)),
-    list: @json(url('admin/transcripts/certify/'.$userId.'/list')), file: @json(url('admin/transcripts/certified')), reps: @json(url('admin/transcripts/certify/country-reps')) };
+    list: @json(url('admin/transcripts/certify/'.$userId.'/list')), file: @json(url('admin/transcripts/certified')), reps: @json(url('admin/transcripts/certify/recipients')) };
   var RATIO = 455 / 1003, esc = function (t) { return $('<div>').text(t == null ? '' : t).html(); };
   var stamp = document.getElementById('cvStamp'), stage = document.getElementById('cvStage'), pages = [], lastId = null, shareFor = null, reps = null;
 
@@ -210,25 +213,25 @@ $(function () {
     });
   });
 
-  // ── share with Country Representatives ──
+  // ── share with the Country Co-ordinators (staff) ──
   function drawReps() {
-    var q = $('#cvRepSearch').val().toLowerCase().trim(), shown = 0, list = (reps || []).filter(function (r) { return r.can_open; }), others = (reps || []).length - list.length;
-    $('#cvReps').html(list.map(function (r) {
-      var text = (r.name + ' ' + r.countries.join(' ')).toLowerCase();
+    var q = $('#cvRepSearch').val().toLowerCase().trim(), shown = 0;
+    $('#cvReps').html((reps || []).map(function (r) {
+      var text = (r.name + ' ' + (r.title || '')).toLowerCase();
       if (q && text.indexOf(q) === -1) return '';
       shown++;
       return '<label class="d-flex align-items-center px-3 py-2 mb-0 border-bottom" style="gap:.6rem; font-weight:normal;"><input type="checkbox" class="cv-rep" value="' + r.user_id + '">'
-        + '<span class="flex-grow-1">' + esc(r.name) + '</span><span class="small text-muted">' + esc(r.countries.join(', ') || 'No country') + '</span></label>';
-    }).join('') || '<p class="text-muted small p-3 mb-0">Nobody matches.</p>');
-    $('#cvRepCount').text(shown + ' shown' + (others ? ' · ' + others + ' more are not listed: no Country Representative access' : '')); count();
+        + '<span class="flex-grow-1">' + esc(r.name) + '</span><span class="small text-muted">' + esc(r.title || '') + '</span></label>';
+    }).join('') || '<p class="text-muted small p-3 mb-0">Nobody matches. Tick "Also show other staff" to see everyone.</p>');
+    $('#cvRepCount').text(shown + ' shown'); count();
   }
   function count() { var n = $('.cv-rep:checked').length; $('#cvShareGo').prop('disabled', !n).text(n ? 'Share with ' + n : 'Share'); }
-  function openShare(id) {
-    shareFor = id; $('#cvShareResult').empty(); $('#cvNote').val(''); $('#cvRepSearch').val(''); $('#cvShareModal').modal('show');
-    if (reps) return drawReps();
+  function loadReps() {
     $('#cvReps').html('<p class="text-muted small p-3 mb-0">Loading…</p>');
-    $.getJSON(urls.reps).done(function (r) { reps = r.country_reps || []; drawReps(); }).fail(function () { $('#cvReps').html('<p class="text-danger small p-3 mb-0">The list could not be loaded.</p>'); });
+    $.getJSON(urls.reps, { all: $('#cvRepAllStaff').prop('checked') ? 1 : 0 }).done(function (r) { reps = r.recipients || []; drawReps(); }).fail(function () { $('#cvReps').html('<p class="text-danger small p-3 mb-0">The list could not be loaded.</p>'); });
   }
+  function openShare(id) { shareFor = id; $('#cvShareResult').empty(); $('#cvNote').val(''); $('#cvRepSearch').val(''); $('#cvShareModal').modal('show'); loadReps(); }
+  $('#cvRepAllStaff').on('change', loadReps);
   $('#cvList').on('click', '.cv-share', function () { openShare($(this).data('id')); });
   $('#cvDoneShare').on('click', function () { openShare(lastId); });
   $('#cvRepSearch').on('input', drawReps);

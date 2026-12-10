@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Changed - Certified transcripts go to Country Co-ordinators, and can be certified before sharing (2026-12-10)
+- The transcript editor has **Save** (keeps the details, sends nothing) and **Certify** (saves, then opens the stamp page), so a
+  transcript can be certified before it is shared with the fellow. **Share Transcript** can send the certified copy instead of the
+  plain one (choose under "Send to the fellow"), while the transcript still says what it said when it was certified.
+- Certified copies are shared with **Country Co-ordinators**, who are staff (their title in Profile Settings says Country
+  Co-ordinator; "Also show other staff" lists everyone else), not with Country Representatives. They open them under **Certified
+  Documents** in their menu. The Country Representative page no longer shows them. Needs the API release.
+
 ### Added - Certify a transcript (2026-12-10)
 - New **Certify** button on the transcript editor (once the transcript is saved): the "Certified True Copy of the Original" stamp,
   with the signature and a date written in by hand-style in the same blue, is placed on the transcript PDF where you drag it (any

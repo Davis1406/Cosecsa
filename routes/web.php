@@ -190,14 +190,17 @@ Route::group(['middleware' => ['admin', 'permission']], function(){
     Route::post('admin/transcripts/delete/{userId}', [\App\Http\Controllers\TranscriptController::class, 'destroy'])->name('admin.transcripts.delete');
     Route::post('admin/transcripts/delete/{userId}/share/{dispatchId}', [\App\Http\Controllers\TranscriptController::class, 'destroyShare'])->name('admin.transcripts.delete-share');
     Route::get('admin/transcripts/pdf/{userId}', [\App\Http\Controllers\TranscriptController::class, 'pdf'])->name('admin.transcripts.pdf');
-    // certify a transcript: the stamp and date placed on it, downloaded and shared with Country Representatives
-    Route::get('admin/transcripts/certify/country-reps', [\App\Http\Controllers\TranscriptCertifyController::class, 'countryReps'])->name('admin.transcripts.certify.reps');
+    // certify a transcript: the stamp and date placed on it, downloaded and shared with the Country Co-ordinators
+    Route::get('admin/transcripts/certify/recipients', [\App\Http\Controllers\TranscriptCertifyController::class, 'recipients'])->name('admin.transcripts.certify.recipients');
     Route::get('admin/transcripts/certify/{userId}', [\App\Http\Controllers\TranscriptCertifyController::class, 'page'])->whereNumber('userId')->name('admin.transcripts.certify');
     Route::get('admin/transcripts/certify/{userId}/stamp', [\App\Http\Controllers\TranscriptCertifyController::class, 'stamp'])->whereNumber('userId')->name('admin.transcripts.certify.stamp');
     Route::get('admin/transcripts/certify/{userId}/list', [\App\Http\Controllers\TranscriptCertifyController::class, 'list'])->whereNumber('userId')->name('admin.transcripts.certify.list');
     Route::post('admin/transcripts/certify/{userId}', [\App\Http\Controllers\TranscriptCertifyController::class, 'certify'])->whereNumber('userId')->name('admin.transcripts.certify.make');
     Route::get('admin/transcripts/certified/{id}', [\App\Http\Controllers\TranscriptCertifyController::class, 'file'])->whereNumber('id')->name('admin.transcripts.certified');
     Route::post('admin/transcripts/certified/{id}/share', [\App\Http\Controllers\TranscriptCertifyController::class, 'share'])->whereNumber('id')->name('admin.transcripts.certified.share');
+    // what was shared with the signed-in staff member (not a module of its own: each person sees only their own)
+    Route::get('admin/certified-documents', [\App\Http\Controllers\TranscriptCertifyController::class, 'mine'])->name('admin.certified-documents');
+    Route::get('admin/certified-documents/{id}', [\App\Http\Controllers\TranscriptCertifyController::class, 'mineFile'])->whereNumber('id')->name('admin.certified-documents.file');
     Route::delete('admin/transcripts/certified/{id}/share/{userId}', [\App\Http\Controllers\TranscriptCertifyController::class, 'unshare'])->whereNumber(['id', 'userId'])->name('admin.transcripts.certified.unshare');
 
     Route::get('admin/settings/transcript-templates', [\App\Http\Controllers\TranscriptTemplateController::class, 'list'])->name('admin.transcript_templates.list');
@@ -843,7 +846,6 @@ Route::group(['middleware' => 'portal:4'], function () {
 });
 Route::group(['middleware' => 'portal:5'], function () {
     Route::get('country-rep/dashboard', [\App\Http\Controllers\PortalController::class, 'countryRep'])->name('country-rep.dashboard');
-    Route::get('country-rep/certified/{id}', [\App\Http\Controllers\TranscriptCertifyController::class, 'repFile'])->whereNumber('id')->name('country-rep.certified');
 });
 Route::group(['middleware' => 'portal:8'], function () {
     Route::get('member/dashboard', [\App\Http\Controllers\PortalController::class, 'member'])->name('member.dashboard');

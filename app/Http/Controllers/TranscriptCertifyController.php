@@ -7,8 +7,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 // Certifying a transcript (admin/transcripts/certify/{userId}): the "Certified True Copy of the Original" stamp and a date placed
-// where the user drags it, the certified copy kept, downloaded and shared with Country Representatives, who open it from their page
-// (country-rep/certified/{id}). The stamping and the rules live in cosecsa-api (internal/transcripts/…).
+// where the user drags it, the certified copy kept, downloaded, sent to the fellow with the transcript, and shared with the Country
+// Co-ordinators (staff), who open it from Certified Documents (admin/certified-documents). The stamping and the rules live in
+// cosecsa-api (internal/transcripts/…).
 class TranscriptCertifyController extends Controller
 {
     public function __construct(private ApiClient $api) {}
@@ -51,9 +52,9 @@ class TranscriptCertifyController extends Controller
         return response()->json($this->api->get("transcripts/{$userId}/certifications")->json() ?? ['certifications' => []]);
     }
 
-    public function countryReps()
+    public function recipients(Request $request)
     {
-        return response()->json($this->api->get('transcripts/certify/country-reps')->json() ?? ['country_reps' => []]);
+        return response()->json($this->api->get('transcripts/certify/recipients', array_filter(['all' => $request->boolean('all') ? 1 : null]))->json() ?? ['recipients' => []]);
     }
 
     public function share(Request $request, $id)
@@ -76,8 +77,18 @@ class TranscriptCertifyController extends Controller
         return $this->pdf($this->api->get("transcripts/certified/{$id}/file"));
     }
 
-    // a Country Representative: only a copy that was shared with them
-    public function repFile(Request $request, $id)
+    // the signed-in staff member's own list: the certified copies shared with them
+    public function mine(Request $request)
+    {
+        $rows = DB::table('transcript_certification_shares as s')->join('transcript_certifications as c', 'c.id', '=', 's.certification_id')->leftJoin('users as b', 'b.id', '=', 's.shared_by')
+            ->where('s.shared_with', (int) $request->user()->id)->orderByDesc('s.id')
+            ->get(['c.id', 'c.full_name', 'c.date_text', 'c.certified_at', 's.note', 's.created_at as shared_at', 's.opened_at', 'b.name as shared_by']);
+
+        return view('admin.transcripts.shared', ['header_title' => 'Certified Documents', 'documents' => $rows]);
+    }
+
+    // a copy that was shared with the signed-in staff member
+    public function mineFile(Request $request, $id)
     {
         $uid = (int) $request->user()->id;
         abort_unless(DB::table('transcript_certification_shares')->where('certification_id', (int) $id)->where('shared_with', $uid)->exists(), 404);

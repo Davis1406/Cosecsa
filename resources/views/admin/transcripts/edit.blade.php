@@ -5,32 +5,33 @@
     <section class="content-header">
       <div class="container-fluid">
         <div class="row mb-2 align-items-center">
-          <div class="col-sm-6">
+          <div class="col-lg-5">
             <h1 style="font-size:1.4rem;">Issue Transcript — {{ $record->full_name }}</h1>
             <p class="text-muted mb-0" style="font-size:.85rem;">
               @if(!$recordExists)
                 Pre-filled from the fellow's record and the standard MCS/FCS course list — review before sharing.
               @else
-                Preview shows the form as filled in; Share saves it, emails it to the fellow and keeps a copy on their profile.
+                Preview shows the form as filled in. Save keeps it without sending; Certify places the Certified True Copy stamp; Share saves it, emails it to the fellow and keeps a copy on their profile.
               @endif
             </p>
           </div>
-          <div class="col-sm-6 text-right">
-            <a href="{{ url('admin/transcripts') }}" class="btn btn-cosecsa-dark">
+          <div class="col-lg-7 text-right">
+            <a href="{{ url('admin/transcripts') }}" class="btn btn-sm btn-cosecsa-dark">
               <i class="fas fa-arrow-left mr-1"></i> Back
             </a>
-            <button type="button" class="btn btn-cosecsa-yellow" data-toggle="modal" data-target="#transcriptPreviewModal">
+            <button type="button" class="btn btn-sm btn-cosecsa-yellow" data-toggle="modal" data-target="#transcriptPreviewModal">
               <i class="fas fa-eye mr-1"></i> Preview
             </button>
-            <a href="{{ url('admin/transcripts/pdf/'.$userId) }}" target="_blank" class="btn btn-cosecsa-yellow">
+            <a href="{{ url('admin/transcripts/pdf/'.$userId) }}" target="_blank" class="btn btn-sm btn-cosecsa-yellow">
               <i class="fas fa-file-pdf mr-1"></i> Download PDF
             </a>
-            @if($recordExists)
-            <a href="{{ url('admin/transcripts/certify/'.$userId) }}" class="btn btn-cosecsa-dark" title="Place the Certified True Copy stamp and date on this transcript">
+            <button type="submit" form="transcriptForm" name="action" value="save" class="btn btn-sm btn-cosecsa-yellow" title="Keep the details without sending anything">
+              <i class="fas fa-save mr-1"></i> Save
+            </button>
+            <button type="submit" form="transcriptForm" name="action" value="certify" class="btn btn-sm btn-cosecsa-dark" title="Save the details, then place the Certified True Copy stamp and date on the transcript">
               <i class="fas fa-stamp mr-1"></i> Certify
-            </a>
-            @endif
-            <button type="submit" form="transcriptForm" class="btn btn-cosecsa">
+            </button>
+            <button type="submit" form="transcriptForm" name="action" value="share" class="btn btn-sm btn-cosecsa">
               <i class="fas fa-share-square mr-1"></i> Share Transcript
             </button>
           </div>
@@ -151,8 +152,33 @@
             </div>
           </div>
 
-          <button type="submit" class="btn btn-cosecsa mb-4">
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">Send to the fellow</h3></div>
+            <div class="card-body">
+              <div class="custom-control custom-radio">
+                <input type="radio" class="custom-control-input" name="certification_id" id="sendPlain" value="" checked>
+                <label class="custom-control-label" for="sendPlain">The transcript as it is (not certified)</label>
+              </div>
+              @foreach($certifications as $c)
+                <div class="custom-control custom-radio mt-1">
+                  <input type="radio" class="custom-control-input" name="certification_id" id="sendCert{{ $c['id'] }}" value="{{ $c['id'] }}" @disabled(! $c['current'])>
+                  <label class="custom-control-label @unless($c['current']) text-muted @endunless" for="sendCert{{ $c['id'] }}">
+                    The certified copy dated <strong>{{ $c['date_text'] }}</strong>, certified {{ \Illuminate\Support\Carbon::parse($c['certified_at'])->format('d M Y, H:i') }}
+                    @unless($c['current']) <span class="small">(the transcript was changed after this was certified: certify it again)</span> @endunless
+                  </label>
+                </div>
+              @endforeach
+              @if(empty($certifications))
+                <p class="small text-muted mt-2 mb-0">Use <strong>Certify</strong> above to place the Certified True Copy stamp on the transcript first; the certified copy can then be sent here.</p>
+              @endif
+            </div>
+          </div>
+
+          <button type="submit" name="action" value="share" class="btn btn-cosecsa mb-4">
             <i class="fas fa-share-square mr-1"></i> Share Transcript
+          </button>
+          <button type="submit" name="action" value="save" class="btn btn-cosecsa-yellow mb-4">
+            <i class="fas fa-save mr-1"></i> Save only
           </button>
         </form>
       </div>
@@ -236,13 +262,16 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // ── Share = save + email to the fellow + keep a copy on their profile ──
+  // Only Share needs a confirmation (it e-mails the fellow); Save and Certify go straight through. The button that was pressed is kept.
   form.addEventListener('submit', function (e) {
-    if (form.dataset.csConfirmed === '1') return;
+    var by = e.submitter, action = by && by.name === 'action' ? by.value : 'share';
+    if (action !== 'share' || form.dataset.csConfirmed === '1') return;
     e.preventDefault();
-    CosecsaAlert.confirm('Save this transcript, email it to the fellow and keep a copy on their profile?').then(function (ok) {
+    var chosen = form.querySelector('input[name=certification_id]:checked'), certified = chosen && chosen.value !== '';
+    CosecsaAlert.confirm('Save this transcript, email ' + (certified ? 'the certified copy' : 'it') + ' to the fellow and keep a copy on their profile?').then(function (ok) {
       if (!ok) return;
       form.dataset.csConfirmed = '1';
-      if (typeof form.requestSubmit === 'function') form.requestSubmit();
+      if (typeof form.requestSubmit === 'function') form.requestSubmit(by);
       else form.submit();
       delete form.dataset.csConfirmed;
     });
