@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Changed - FCS Reports toolbar is grouped (2026-12-11)
+- The ten buttons on `admin/exams/fcs_report/{exam}` are grouped: the pass mark and station score stay on the left; **Hide names**,
+  **Settings** (Group stations, Missing marks reminder), **Reports** (Excel results, Exam report, Score sheets) and **Finalize results**
+  (with E-mail results and Promote to Fellows under its arrow) on the right. Mark absent, Not absent, Candidate stations and Clear
+  marks moved to **With selected** above the table, which shows how many candidates are ticked. Nothing else changed.
+
 ### Added - Candidate summary drawer and score sheets on the FCS results (2026-12-11)
 - **Candidate summary drawer**: on GS Results, every FCS specialty's results page and the FCS Reports table, the clipboard icon beside a
   candidate number opens a side panel with the result (Pass / Fail, %, score against the pass mark) and, station by station, each

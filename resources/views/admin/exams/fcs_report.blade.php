@@ -43,19 +43,16 @@
                 @endforeach
             </div>
 
+            {{-- The toolbar: what decides the results on the left, what is done with them on the right. Anything done to ticked
+                 candidates is under "With selected" above the table. --}}
             <div class="card">
-                <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:.5rem;">
+                <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:.6rem;">
                     @if ($canManage)
                         <div class="input-group input-group-sm" style="width:auto;">
                             <div class="input-group-prepend"><span class="input-group-text">Pass mark %</span></div>
                             <input type="number" id="frPass" class="form-control" style="max-width:80px;" min="0" max="100" step="0.5" value="{{ $pass_mark === null ? '' : $num($pass_mark) }}" aria-label="Pass mark">
                             <div class="input-group-append"><button type="button" class="btn btn-primary" id="frSavePass">Save</button></div>
                         </div>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="frAbsent"><i class="fas fa-user-slash mr-1"></i> Mark absent</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="frPresent"><i class="fas fa-user-check mr-1"></i> Not absent</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="frCandStations"><i class="fas fa-sliders-h mr-1"></i> Candidate stations</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="frGroupStations"><i class="fas fa-layer-group mr-1"></i> Group stations</button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" id="frClear"><i class="fas fa-eraser mr-1"></i> Clear marks</button>
                     @else
                         <span class="small text-muted">Pass mark: {{ $pass_mark === null ? 'not set' : $num($pass_mark) . '%' }}</span>
                     @endif
@@ -73,20 +70,27 @@
                             <span class="small text-muted">Station score: {{ ucfirst($scoring) }}</span>
                         @endif
                     @endif
+
                     <span class="ml-auto"></span>
-                    @if ($canManage)<a class="btn btn-sm btn-outline-primary" href="{{ url('admin/exams/missing_marks') }}"><i class="fas fa-envelope mr-1"></i> Missing marks reminder</a>@endif
                     @include('admin.exams._names_toggle')
-                    @if ($canManage && $canFinalize)
-                        <button type="button" class="btn btn-sm btn-primary" id="frFinalize"><i class="fas fa-lock mr-1"></i> {{ $final ? 'Finalize again' : 'Finalize results' }}</button>
-                        <a class="btn btn-sm btn-outline-primary" href="{{ $base }}/emails?year_id={{ $year_id }}"><i class="fas fa-paper-plane mr-1"></i> E-mail results</a>
-                        @if (Auth::user()->hasPermission('fellows.manage') && $final)<a class="btn btn-sm btn-outline-primary" href="{{ url('admin/associates/fellows/graduates') }}?year_id={{ $year_id }}"><i class="fas fa-user-graduate mr-1"></i> Promote to Fellows</a>@endif
+
+                    @if ($canManage)
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fas fa-sliders-h mr-1"></i> Settings</button>
+                            <div class="dropdown-menu dropdown-menu-right">
+                                <button type="button" class="dropdown-item" id="frGroupStations"><i class="fas fa-layer-group fa-fw mr-2 text-muted"></i>Group stations</button>
+                                <a class="dropdown-item" href="{{ url('admin/exams/missing_marks') }}"><i class="fas fa-envelope fa-fw mr-2 text-muted"></i>Missing marks reminder</a>
+                            </div>
+                        </div>
                     @endif
-                    <a class="btn btn-sm btn-success" href="{{ $base }}/excel?year_id={{ $year_id }}"><i class="fas fa-file-excel mr-1"></i> Excel results</a>
-                    <a class="btn btn-sm btn-outline-primary" href="{{ $base }}/print?year_id={{ $year_id }}" target="_blank"><i class="fas fa-print mr-1"></i> Exam report</a>
+
                     <div class="btn-group btn-group-sm">
-                        <button type="button" class="btn btn-outline-primary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fas fa-clipboard-list mr-1"></i> Score sheets</button>
+                        <button type="button" class="btn btn-outline-primary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fas fa-file-download mr-1"></i> Reports</button>
                         <div class="dropdown-menu dropdown-menu-right">
-                            <h6 class="dropdown-header">One page per candidate: every station, marks and comments</h6>
+                            <a class="dropdown-item" href="{{ $base }}/excel?year_id={{ $year_id }}"><i class="fas fa-file-excel fa-fw mr-2 text-success"></i>Excel results</a>
+                            <a class="dropdown-item" href="{{ $base }}/print?year_id={{ $year_id }}" target="_blank"><i class="fas fa-print fa-fw mr-2 text-muted"></i>Exam report</a>
+                            <div class="dropdown-divider"></div>
+                            <h6 class="dropdown-header">Score sheets: a page per candidate</h6>
                             <a class="dropdown-item" href="{{ $base }}/sheets?year_id={{ $year_id }}" target="_blank">All candidates</a>
                             <a class="dropdown-item" href="{{ $base }}/sheets?year_id={{ $year_id }}&result=Pass" target="_blank">Passed</a>
                             <a class="dropdown-item" href="{{ $base }}/sheets?year_id={{ $year_id }}&result=Fail" target="_blank">Failed</a>
@@ -94,6 +98,17 @@
                             @if ($canManage)<a class="dropdown-item d-none" id="frSheetsPicked" href="#" target="_blank">The candidates ticked</a>@endif
                         </div>
                     </div>
+
+                    @if ($canManage && $canFinalize)
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-primary" id="frFinalize"><i class="fas fa-lock mr-1"></i> {{ $final ? 'Finalize again' : 'Finalize results' }}</button>
+                            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><span class="sr-only">After finalizing</span></button>
+                            <div class="dropdown-menu dropdown-menu-right">
+                                <a class="dropdown-item" href="{{ $base }}/emails?year_id={{ $year_id }}"><i class="fas fa-paper-plane fa-fw mr-2 text-muted"></i>E-mail results</a>
+                                @if (Auth::user()->hasPermission('fellows.manage') && $final)<a class="dropdown-item" href="{{ url('admin/associates/fellows/graduates') }}?year_id={{ $year_id }}"><i class="fas fa-user-graduate fa-fw mr-2 text-muted"></i>Promote to Fellows</a>@endif
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -138,6 +153,19 @@
                     <input type="number" id="frMin" class="form-control form-control-sm" style="width:90px;" min="0" max="100" step="any" placeholder="Min %" aria-label="Lowest percentage">
                     <input type="number" id="frMax" class="form-control form-control-sm" style="width:90px;" min="0" max="100" step="any" placeholder="Max %" aria-label="Highest percentage">
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="frReset" title="Clear the filters and the sorting"><i class="fas fa-times mr-1"></i>Clear</button>
+                    @if ($canManage)
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Tick candidates in the table first"><i class="fas fa-check-square mr-1"></i> With selected <span class="badge badge-secondary" id="frPickedN">0</span></button>
+                            <div class="dropdown-menu">
+                                <h6 class="dropdown-header" id="frPickedHead">No candidate ticked</h6>
+                                <button type="button" class="dropdown-item" id="frAbsent"><i class="fas fa-user-slash fa-fw mr-2 text-muted"></i>Mark absent</button>
+                                <button type="button" class="dropdown-item" id="frPresent"><i class="fas fa-user-check fa-fw mr-2 text-muted"></i>Not absent</button>
+                                <button type="button" class="dropdown-item" id="frCandStations"><i class="fas fa-sliders-h fa-fw mr-2 text-muted"></i>Candidate stations</button>
+                                <div class="dropdown-divider"></div>
+                                <button type="button" class="dropdown-item text-danger" id="frClear"><i class="fas fa-eraser fa-fw mr-2"></i>Clear marks</button>
+                            </div>
+                        </div>
+                    @endif
                     <small class="text-muted" id="frShown"></small>
                     <div class="d-flex align-items-center ml-auto" style="gap:.5rem;">
                         <small class="text-muted">{{ $scoring === 'sum' ? "A station adds up the marks entered, out of two examiners' marks." : "A station counts as two examiners' marks (the average of those who marked)." }} Grade = % &divide; 10.</small>
@@ -361,7 +389,7 @@ $(function () {
         var body = $('.fr-table tbody');
         body.append(body.children('tr[data-id]').get().sort(function (a, b) { return $(a).data('at') - $(b).data('at'); }));
         headings.attr('aria-sort', 'none'); sorted = null;
-        $('.fr-pick, #frAll').prop('checked', false);
+        $('.fr-pick, #frAll').prop('checked', false); pickedCount();
         filter();
     });
     // opening a station remembers the search, the filter and the place, for "Back to Report"
@@ -396,7 +424,14 @@ $(function () {
 
     // only the candidates in view are ticked together, so nobody hidden by a search is changed
     $('#frAll').on('change', function () { var on = this.checked; $('.fr-table tbody tr:visible .fr-pick').prop('checked', on); });
-    $('#frSearch, #frResult, #frGroupOnly, #frMarking, #frMin, #frMax').on('input change', function () { $('.fr-pick, #frAll').prop('checked', false); });
+    // how many candidates are ticked, shown on "With selected"
+    function pickedCount() {
+        var n = $('.fr-pick:checked').length;
+        $('#frPickedN').text(n).toggleClass('badge-danger', n > 0).toggleClass('badge-secondary', n === 0);
+        $('#frPickedHead').text(n ? n + ' candidate' + (n === 1 ? '' : 's') + ' ticked' : 'No candidate ticked: tick them in the table');
+    }
+    $(document).on('change', '.fr-pick, #frAll', pickedCount);
+    $('#frSearch, #frResult, #frGroupOnly, #frMarking, #frMin, #frMax').on('input change', function () { $('.fr-pick, #frAll').prop('checked', false); pickedCount(); });
 
     // Score sheets: besides everyone, a result, the candidates a filter shows and the ones ticked
     $('#frSheetsShown').closest('.btn-group').on('show.bs.dropdown', function () {
