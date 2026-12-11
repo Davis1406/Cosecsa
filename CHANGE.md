@@ -19,8 +19,8 @@
   station's examiner IDs, marks and comments, the COSECSA logo at the top and as a faint watermark. All candidates, Passed, Failed, the
   candidates a filter shows, or the ones ticked; each candidate's drawer also prints their own sheet. Print or save as PDF.
   Needs the API release.
-- The same drawer is on **MCS Results** (each examiner's grade, Pass / Borderline / Fail, is shown beside their marks). The drawer no
-  longer shows the submitted time; the printed score sheet still does. Needs the API release.
+- The same drawer is on **MCS Results** (each examiner's grade, Pass / Borderline / Fail, is shown beside their marks). The drawer and the
+  printed score sheets no longer show the submitted or edited time. Needs the API release.
 
 ### Added - Certify a document: upload a certificate and use the seal (2026-12-10)
 - **Transcripts > Certify a Document** (`admin/transcripts/documents`): upload a certificate or any document (PDF, JPG or PNG, 15 MB

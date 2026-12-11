@@ -9,7 +9,6 @@
     $num = fn ($v) => $v === null ? '–' : rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.');
     $hasViva = collect($stations)->contains(fn ($s) => $s['format'] === 'viva');
     $logo = url('dist/img/Cosecsa_Logo.png');
-    $when = fn ($v) => $v ? \Carbon\Carbon::parse($v)->format('d M Y, H:i') : null;
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -151,11 +150,7 @@
                         <div class="en-h">
                             <b>Examiner {{ $code }}</b>
                             @if (! empty($m['second']))<span class="tag">Second entry</span>@endif
-                            <span class="t">
-                                @if (! empty($m['second']))Second entry of the score submitted by {{ $m['of'] ?: 'the examiner' }}.
-                                @elseif ($when($m['submitted']))Submitted {{ $when($m['submitted']) }}@if ($when($m['updated']) && \Carbon\Carbon::parse($m['updated'])->diffInSeconds(\Carbon\Carbon::parse($m['submitted'])) > 120), edited {{ $when($m['updated']) }}@endif
-                                @endif
-                            </span>
+                            @if (! empty($m['second']))<span class="t">Second entry of the score submitted by {{ $m['of'] ?: 'the examiner' }}.</span>@endif
                         </div>
                         <table class="q">
                             <tr>
