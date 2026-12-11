@@ -47,6 +47,49 @@ class FcsReportController extends Controller
         return $data ? view('admin.exams.fcs_report_print', $data) : $this->unavailable();
     }
 
+    // The drawer on the results pages: one candidate's stations, each examiner's marks and comments (JSON)
+    public function candidate(Request $request, string $exam, int $candidate)
+    {
+        $response = $this->api->get("exam-results/report/{$exam}/candidate/{$candidate}", array_filter(['year_id' => $request->input('year_id')]), 60);
+
+        return response()->json($response->json() ?? ['message' => 'The candidate summary could not be loaded.'], $response->status() ?: 502);
+    }
+
+    // One candidate's printable score sheet (print, or save as PDF from the print window)
+    public function sheet(Request $request, string $exam, int $candidate)
+    {
+        $response = $this->api->get("exam-results/report/{$exam}/candidate/{$candidate}", array_filter(['year_id' => $request->input('year_id')]), 60);
+        if (! $response->successful()) {
+            return redirect("admin/exams/fcs_report/{$exam}")->with('error', $response->json('message') ?: 'The score sheet could not be loaded.');
+        }
+        $data = $response->json();
+
+        return view('admin.exams.fcs_candidate_sheets', $data + ['sheets' => [$data['row']], 'title' => $data['row']['number'] . ' score sheet']);
+    }
+
+    // The score sheets of many candidates, one page each: everyone, a result (Pass / Fail), a group, or the ones ticked (ids)
+    public function sheets(Request $request, string $exam)
+    {
+        $data = $this->report($exam, $request);
+        if (! $data) {
+            return $this->unavailable();
+        }
+        $ids = collect(explode(',', (string) $request->input('ids')))->map(fn ($v) => (int) $v)->filter()->flip();
+        $result = (string) $request->input('result');
+        $group = (string) $request->input('group');
+        $rows = collect($data['rows'])
+            ->filter(fn ($r) => ! $r['absent'] || $result === 'Absent')
+            ->when($ids->isNotEmpty(), fn ($c) => $c->filter(fn ($r) => $ids->has($r['id'])))
+            ->when($result !== '', fn ($c) => $c->where('result', $result))   // an unknown result matches nobody
+            ->when($group !== '', fn ($c) => $c->filter(fn ($r) => $r['group'] === $group || $r['afternoon_group'] === $group))
+            ->values()->all();
+        if (! $rows) {
+            return redirect("admin/exams/fcs_report/{$exam}?year_id=" . (int) $data['year_id'])->with('error', 'No candidates match, so there are no score sheets to print.');
+        }
+
+        return view('admin.exams.fcs_candidate_sheets', $data + ['sheets' => $rows, 'title' => $data['name'] . ' score sheets ' . $data['year']]);
+    }
+
     public function excel(Request $request, string $exam)
     {
         $data = $this->report($exam, $request);

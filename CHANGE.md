@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added - Candidate summary drawer and score sheets on the FCS results (2026-12-11)
+- **Candidate summary drawer**: on GS Results, every FCS specialty's results page and the FCS Reports table, the clipboard icon beside a
+  candidate number opens a side panel with the result (Pass / Fail, %, score against the pass mark) and, station by station, each
+  examiner's marks per question, total and comments. Examiners are shown by ID, a second entry is tagged, and "Hide names" hides the
+  candidate's name. Up and down arrows (or Alt + arrow keys) move to the next candidate in the table.
+- **Score sheets** (FCS Reports > Score sheets): one printable page per candidate in the layout of the station print-out, with every
+  station's examiner IDs, marks and comments, the COSECSA logo at the top and as a faint watermark. All candidates, Passed, Failed, the
+  candidates a filter shows, or the ones ticked; each candidate's drawer also prints their own sheet. Print or save as PDF.
+  Needs the API release.
+
 ### Added - Certify a document: upload a certificate and use the seal (2026-12-10)
 - **Transcripts > Certify a Document** (`admin/transcripts/documents`): upload a certificate or any document (PDF, JPG or PNG, 15 MB
   at most), drag the Certified True Copy stamp with its date onto any page, and **Certify and save**. The upload is kept as it was and

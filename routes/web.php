@@ -601,6 +601,10 @@ Route::prefix('admin/exams/fcs_report')->controller(\App\Http\Controllers\FcsRep
     Route::get('{exam}/excel', 'excel')->where('exam', '[a-z_]+');
     Route::get('{exam}/print', 'printable')->where('exam', '[a-z_]+');
     Route::get('{exam}/emails', 'emails')->where('exam', '[a-z_]+');
+    // one candidate's marks and comments at every station: the drawer's data, and the printable score sheets
+    Route::get('{exam}/candidate/{candidate}', 'candidate')->where(['exam' => '[a-z_]+', 'candidate' => '[0-9]+']);
+    Route::get('{exam}/candidate/{candidate}/sheet', 'sheet')->where(['exam' => '[a-z_]+', 'candidate' => '[0-9]+']);
+    Route::get('{exam}/sheets', 'sheets')->where('exam', '[a-z_]+');
     Route::post('{exam}/emails/{do}', 'emailAction')->where(['exam' => '[a-z_]+', 'do' => '[a-z]+']);
     Route::post('{exam}/{action}', 'update')->where(['exam' => '[a-z_]+', 'action' => '[a-z-]+']);
 });

@@ -102,7 +102,7 @@
                                                 $vivaStations     = (array) ($value->viva_stations ?? []);
                                             @endphp
                                             <tr data-group="{{ $value->group_name ?? '' }}">
-                                                <td>{{ $value->candidate_id }}</td>
+                                                <td class="text-nowrap">{{ $value->candidate_id }}@if (empty($simulation))<button type="button" class="cs-sum-open" data-exam="{{ str_replace('_results', '', $tableRoute) }}" data-id="{{ $value->cnd_id }}" data-year="{{ $selectedYearId }}" title="Summary of every station" aria-label="Summary of {{ $value->candidate_id }}"><i class="fas fa-clipboard-list"></i></button>@endif</td>
                                                 <td class="cand-name">{{ $value->fullname }}</td>
                                                 <td>{{ $value->group_name }}</td>
 
@@ -152,6 +152,7 @@
         </div>
     </div>
     @include('admin.exams._examiner_hover')
+    @includeWhen(empty($simulation), 'admin.exams._candidate_drawer')
 
 @endsection
 

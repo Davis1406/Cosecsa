@@ -76,7 +76,7 @@
                                             $afternoon = $all->filter(fn ($s) => $s->station_id > 4);
                                         @endphp
                                         <tr data-total="{{ $gsTotal }}" data-am="{{ $morning->isEmpty() ? '' : $morning->sum('total_sum') }}" data-pm="{{ $afternoon->isEmpty() ? '' : $afternoon->sum('total_sum') }}">
-                                            <td>{{ $value->candidate_id }}</td>
+                                            <td class="text-nowrap">{{ $value->candidate_id }}@if (empty($simulation))<button type="button" class="cs-sum-open" data-exam="gs" data-id="{{ $value->cnd_id }}" data-year="{{ $selectedYearId }}" title="Summary of every station" aria-label="Summary of {{ $value->candidate_id }}"><i class="fas fa-clipboard-list"></i></button>@endif</td>
                                             <td class="cand-name">{{ $value->fullname }}</td>
                                             @for ($i = 1; $i <= 8; $i++)
                                                 <td>
@@ -110,6 +110,7 @@
 </div>
 
     @include('admin.exams._examiner_hover')
+    @includeWhen(empty($simulation), 'admin.exams._candidate_drawer')
 @endsection
 
 @push('scripts')

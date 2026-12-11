@@ -83,6 +83,17 @@
                     @endif
                     <a class="btn btn-sm btn-success" href="{{ $base }}/excel?year_id={{ $year_id }}"><i class="fas fa-file-excel mr-1"></i> Excel results</a>
                     <a class="btn btn-sm btn-outline-primary" href="{{ $base }}/print?year_id={{ $year_id }}" target="_blank"><i class="fas fa-print mr-1"></i> Exam report</a>
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-primary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="fas fa-clipboard-list mr-1"></i> Score sheets</button>
+                        <div class="dropdown-menu dropdown-menu-right">
+                            <h6 class="dropdown-header">One page per candidate: every station, marks and comments</h6>
+                            <a class="dropdown-item" href="{{ $base }}/sheets?year_id={{ $year_id }}" target="_blank">All candidates</a>
+                            <a class="dropdown-item" href="{{ $base }}/sheets?year_id={{ $year_id }}&result=Pass" target="_blank">Passed</a>
+                            <a class="dropdown-item" href="{{ $base }}/sheets?year_id={{ $year_id }}&result=Fail" target="_blank">Failed</a>
+                            <a class="dropdown-item d-none" id="frSheetsShown" href="#" target="_blank">The candidates shown</a>
+                            @if ($canManage)<a class="dropdown-item d-none" id="frSheetsPicked" href="#" target="_blank">The candidates ticked</a>@endif
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -156,7 +167,7 @@
                             @endphp
                             <tr data-id="{{ $r['id'] }}" data-groups="|{{ $r['group'] }}|{{ $r['afternoon_group'] }}|" data-percent="{{ $r['percent'] }}" data-marking="{{ implode(' ', $marking) }}" data-result="{{ $r['result'] }}" data-text="{{ $r['number'] . ' ' . $r['name'] . ' group ' . $r['group'] . ' ' . $r['afternoon_group'] . ' | ' . collect($r['stations'])->flatMap(fn ($c) => collect($c['examiners'])->pluck('name'))->unique()->implode(' | ') }}" data-number="{{ $r['number'] }}">
                                 @if ($canManage)<td><input type="checkbox" class="fr-pick" aria-label="Tick {{ $r['number'] }}"></td>@endif
-                                <td class="text-left text-nowrap" data-sort="{{ $r['number'] }}"><strong>{{ $r['number'] }}</strong><div class="small text-muted cand-name">{{ $r['name'] }}</div></td>
+                                <td class="text-left text-nowrap" data-sort="{{ $r['number'] }}"><strong>{{ $r['number'] }}</strong><button type="button" class="cs-sum-open" data-exam="{{ $exam }}" data-id="{{ $r['id'] }}" data-year="{{ $year_id }}" title="Summary of every station" aria-label="Summary of {{ $r['number'] }}"><i class="fas fa-clipboard-list"></i></button><div class="small text-muted cand-name">{{ $r['name'] }}</div></td>
                                 <td class="text-nowrap" data-sort="{{ $r['group'] }} {{ $r['afternoon_group'] }}">{{ $r['group'] ?? '–' }}{{ $r['afternoon_group'] ? ' / ' . $r['afternoon_group'] : '' }}</td>
                                 @foreach ($stations as $s)
                                     @php $cell = $r['stations'][$s['key']] ?? null; $wanted = in_array($s['key'], $r['required'], true); @endphp
@@ -197,6 +208,7 @@
 </div>
 
 @include('admin.exams._examiner_hover')
+@include('admin.exams._candidate_drawer')
 
 @if ($canManage)
 {{-- Candidate stations --}}
@@ -385,6 +397,19 @@ $(function () {
     // only the candidates in view are ticked together, so nobody hidden by a search is changed
     $('#frAll').on('change', function () { var on = this.checked; $('.fr-table tbody tr:visible .fr-pick').prop('checked', on); });
     $('#frSearch, #frResult, #frGroupOnly, #frMarking, #frMin, #frMax').on('input change', function () { $('.fr-pick, #frAll').prop('checked', false); });
+
+    // Score sheets: besides everyone, a result, the candidates a filter shows and the ones ticked
+    $('#frSheetsShown').closest('.btn-group').on('show.bs.dropdown', function () {
+        var all = $('.fr-table tbody tr[data-id]');
+        function offer(sel, rows, label) {
+            var el = $(sel);
+            if (!rows.length || rows.length === all.length) { el.addClass('d-none'); return; }
+            var ids = rows.map(function () { return $(this).attr('data-id'); }).get().join(',');
+            el.removeClass('d-none').attr('href', base + '/sheets?year_id=' + year + '&ids=' + ids).text(label + ' (' + rows.length + ')');
+        }
+        offer('#frSheetsShown', all.filter(':visible'), 'The candidates shown');
+        offer('#frSheetsPicked', ticked(), 'The candidates ticked');
+    });
 
     $('.fr-scoring').on('click', function () {
         var scoring = $(this).data('scoring');
