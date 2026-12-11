@@ -662,6 +662,7 @@ Route::post('admin/exams/bulk-upload-docs', [ExamsController::class, 'bulkUpload
 Route::get('admin/exams/delete/{id}', [ExamsController::class,'delete']);
 Route::get('admin/exams/overall_results', [ExamsController::class,'overallResults']);
 Route::get('admin/exams/exam_results', [ExamsController::class,'adminResults']);
+Route::get('admin/exams/exam_results/candidate/{candidate}', [\App\Http\Controllers\FcsReportController::class, 'mcsCandidate'])->whereNumber('candidate');
 Route::post('admin/exams/exam_results/pass-marks', [ExamsController::class,'saveMcsPassMarks']);
 Route::post('admin/exams/exam_results/clear', [ExamsController::class,'clearMcsMarks']);
 Route::post('admin/exams/exam_results/absent', [ExamsController::class,'setMcsAbsent']);

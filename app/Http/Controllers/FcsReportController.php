@@ -55,6 +55,14 @@ class FcsReportController extends Controller
         return response()->json($response->json() ?? ['message' => 'The candidate summary could not be loaded.'], $response->status() ?: 502);
     }
 
+    // The same drawer on the MCS results page (JSON)
+    public function mcsCandidate(Request $request, int $candidate)
+    {
+        $response = $this->api->get("exam-results/mcs/candidate/{$candidate}", array_filter(['year_id' => $request->input('year_id')]), 60);
+
+        return response()->json($response->json() ?? ['message' => 'The candidate summary could not be loaded.'], $response->status() ?: 502);
+    }
+
     // One candidate's printable score sheet (print, or save as PDF from the print window)
     public function sheet(Request $request, string $exam, int $candidate)
     {

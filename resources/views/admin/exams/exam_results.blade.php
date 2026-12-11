@@ -301,6 +301,7 @@
         <div class="modal-footer"><button class="btn btn-light" data-dismiss="modal">Cancel</button><button class="btn btn-danger" id="btnDoClear" disabled><i class="fas fa-eraser mr-1"></i> Clear these marks</button></div>
     </div></div>
 </div>
+@includeWhen(empty($simulation), 'admin.exams._candidate_drawer')
 @endsection
 
 @push('styles')
@@ -353,7 +354,7 @@ $(function () {
             data: ROWS, deferRender: true, pageLength: 25, order: [[1, 'asc']],
             columns: [].concat(
                 [{ data: null, orderable: false, className: 'rs-noprint', render: function (d, t, r) { return '<input type="checkbox" class="rs-pick" value="' + r.cnd_id + '">'; } },
-                 { data: 'number', render: function (d, t, r) { return esc(d || r.pen || '—'); } },
+                 { data: 'number', render: function (d, t, r) { return esc(d || r.pen || '—') + (t === 'display' && !SIM ? '<button type="button" class="cs-sum-open rs-noprint" data-exam="mcs" data-id="' + r.cnd_id + '" data-year="' + YEAR_ID + '" title="Summary of every station" aria-label="Summary of ' + esc(d || r.pen || '') + '"><i class="fas fa-clipboard-list"></i></button>' : ''); } },
                  { data: 'name', className: 'cand-name', render: function (d, t, r) { return t === 'display' ? '<a class="rs-name" href="' + candUrl + '/' + r.cnd_id + '" title="Show the candidate\'s information">' + esc(d) + '</a>' : d; } },
                  { data: 'group', defaultContent: '', render: function (d, t, r) { return esc(d || '') + (t === 'display' && r.required_stations ? ' <span class="badge badge-light border" title="Judged on stations ' + r.required_stations.join(', ') + ' only (' + (r.stations_scope === 'candidate' ? 'set for this candidate' : 'set for the group') + ')">' + r.required_stations.length + ' stn</span>' : ''); } },
                  { data: 'session', defaultContent: '', render: function (d) { return esc(d || ''); } }],

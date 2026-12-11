@@ -1,7 +1,7 @@
 {{--
     The candidate summary drawer of the results pages: a side panel with one candidate's result and, station by station, each
     examiner's marks (by examiner ID) and comments. Include it once on a page; any element with class "cs-sum-open" and
-    data-exam (the FCS exam key, e.g. gs), data-id (the candidate) and data-year opens it. The data comes from
+    data-exam (the FCS exam key, e.g. gs, or mcs), data-id (the candidate) and data-year opens it. The data comes from
     admin/exams/fcs_report/{exam}/candidate/{id}. Candidate names follow "Hide names" (class cand-name).
 --}}
 @once
@@ -84,6 +84,8 @@
     .cs-sum-body .en-h .tot { margin-left: auto; font-size: 12px; color: var(--muted); }
     .cs-sum-body .en-h .tot b { color: var(--ink); font-size: 14px; }
     .cs-sum-body .tag { font-size: 9.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #7c5a00; background: #fff4c2; border-radius: 3px; padding: 0 5px; }
+    .cs-sum-body .gr { font-size: 9.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-radius: 3px; padding: 0 5px; }
+    .cs-sum-body .gr.pass { color: #166534; background: #dcfce7; } .cs-sum-body .gr.borderline { color: #92400e; background: #fef3c7; } .cs-sum-body .gr.fail { color: #991b1b; background: #fee2e2; }
     .cs-sum-body .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
     .cs-sum-body .chips span { min-width: 34px; text-align: center; padding: 1px 6px 2px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, .8); font-weight: 600; font-size: 12.5px; }
     .cs-sum-body .chips span small { display: block; font-size: 8.5px; font-weight: 600; color: var(--muted); line-height: 1.3; }
@@ -107,27 +109,21 @@
 
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function num(v) { return v == null ? '–' : String(Math.round(Number(v) * 100) / 100); }
-    function when(v) {
-        if (!v) return '';
-        var d = new Date(String(v).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? '' : 'Z'));
-        if (isNaN(d)) return '';
-        return d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
-    }
-
     function station(data, r, s) {
         var cell = r.stations && r.stations[s.key];
-        var url = SITE + (data.exam === 'gs' ? '/gs_station_results/' + r.id + '/' + s.number : '/fcs-station-results/' + r.id + '/' + s.number + '/' + s.format + '/' + data.exam + '_results')
-            + '?from=report&year_id=' + data.year_id;
+        var url = data.exam === 'mcs' ? SITE + '/station_results/' + r.id + '/' + s.number
+            : SITE + (data.exam === 'gs' ? '/gs_station_results/' + r.id + '/' + s.number : '/fcs-station-results/' + r.id + '/' + s.number + '/' + s.format + '/' + data.exam + '_results') + '?from=report&year_id=' + data.year_id;
         var h = '<section class="st ' + (!cell ? 'none' : (cell.counted ? '' : 'off')) + '"><div class="st-h"><h4>' + esc(s.name) + '</h4>' +
             (cell ? '<a href="' + esc(url) + '" title="Open this station">Open</a>' : '') + '<span class="sc">' +
             (cell ? (cell.counted ? '' : 'not counted · ') + '<b>' + num(cell.points) + '</b> / ' + num(cell.max) + ' · ' + num(cell.percent) + '%' : 'no marks yet') + '</span></div>';
         ((cell && cell.examiners) || []).forEach(function (m) {
             var code = m.code || ('Examiner ' + m.id), comment = String(m.remarks == null ? '' : m.remarks).trim(), none = comment === '' || comment.toLowerCase() === 'none';
-            var t = m.second ? 'Second entry of the score submitted by ' + esc(m.of || 'the examiner') : (m.submitted ? 'Submitted ' + esc(when(m.submitted)) : '');
+            var t = m.second ? 'Second entry of the score submitted by ' + esc(m.of || 'the examiner') : '';
             h += '<div class="en"><div class="en-h"><b>' + esc(code) + '</b>' + (m.second ? '<span class="tag">Second entry</span>' : '') +
+                (m.grade ? '<span class="gr ' + esc(m.grade) + '">' + esc(m.grade) + '</span>' : '') +
                 '<span class="t">' + t + '</span><span class="tot"><b>' + num(m.total) + '</b> / ' + num(m.max) + '</span></div>';
             if (m.marks && m.marks.length) {
-                h += '<div class="chips">' + m.marks.map(function (v, i) { return '<span class="' + (v != null && v <= 2 ? 'lo' : '') + '"><small>Q' + (i + 1) + '</small>' + (v == null ? '–' : num(v)) + '</span>'; }).join('') + '</div>';
+                h += '<div class="chips">' + m.marks.map(function (v, i) { return '<span class="' + (data.exam !== 'mcs' && v != null && v <= 2 ? 'lo' : '') + '"><small>Q' + (i + 1) + '</small>' + (v == null ? '–' : num(v)) + '</span>'; }).join('') + '</div>';
             }
             h += '<p class="cm ' + (none ? 'none' : '') + '">' + (none ? 'No comment' : esc(comment)) + '</p></div>';
         });
@@ -155,7 +151,9 @@
         });
         body.innerHTML = h;
         body.scrollTop = 0;
-        document.getElementById('csSumSheet').href = BASE + '/' + data.exam + '/candidate/' + r.id + '/sheet?year_id=' + data.year_id;
+        var sheet = document.getElementById('csSumSheet');
+        sheet.style.display = data.exam === 'mcs' ? 'none' : '';   // score sheets are for the FCS exams
+        sheet.href = BASE + '/' + data.exam + '/candidate/' + r.id + '/sheet?year_id=' + data.year_id;
     }
 
     function triggers() {
@@ -180,7 +178,7 @@
         if (cache[key]) { render(cache[key]); panel.focus(); return; }
         body.innerHTML = '<div class="state">Loading…</div>';
         panel.focus();
-        fetch(BASE + '/' + exam + '/candidate/' + id + (year ? '?year_id=' + year : ''), { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        fetch((exam === 'mcs' ? SITE + '/exam_results/candidate/' + id : BASE + '/' + exam + '/candidate/' + id) + (year ? '?year_id=' + year : ''), { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
             .then(function (res) { return res.json().then(function (j) { if (!res.ok) throw new Error(j.message || 'The summary could not be loaded.'); return j; }); })
             .then(function (data) { cache[key] = data; if (mine === token) render(data); })
             .catch(function (e) { if (mine === token) body.innerHTML = '<div class="state">' + esc(e.message || 'The summary could not be loaded.') + '</div>'; });
