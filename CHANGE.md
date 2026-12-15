@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed - College Letters page showed Error 500 (2026-12-15)
+- `admin/letters` failed as soon as there were recent dispatches: the API sends each dispatch time as text and the page formats it as a
+  date. The controller now converts it first. Nothing else changed.
+
 ### Changed - FCS Reports toolbar is grouped (2026-12-11)
 - The ten buttons on `admin/exams/fcs_report/{exam}` are grouped: the pass mark and station score stay on the left; **Hide names**,
   **Settings** (Group stations, Missing marks reminder), **Reports** (Excel results, Exam report, Score sheets) and **Finalize results**

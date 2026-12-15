@@ -20,7 +20,12 @@ class LetterController extends Controller
         return view('letters.index', [
             'header_title'     => 'College Letters',
             'templates'        => collect($data->templates ?? []),
-            'recentDispatches' => collect($data->recent_dispatches ?? []),
+            // The API sends the time as text; the page formats it, so hand it over as a date.
+            'recentDispatches' => collect($data->recent_dispatches ?? [])->map(function ($d) {
+                $d->sent_at = empty($d->sent_at) ? null : \Illuminate\Support\Carbon::parse($d->sent_at)->timezone(config('app.timezone'));
+
+                return $d;
+            }),
         ]);
     }
 
