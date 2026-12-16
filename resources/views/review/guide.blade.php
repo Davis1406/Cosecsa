@@ -113,7 +113,7 @@
     <span class="pin p" style="right:1rem;top:5rem;">1</span><span class="pin p" style="right:1rem;top:8.1rem;">2</span>
   </div>
   <ul class="legend">
-    <li><span class="p">1</span><span><strong>Your decision</strong>: Approve, mark as under review, ask the applicant a question, or reject. Scroll down and these buttons move up into the top bar, so they are always within reach.</span></li>
+    <li><span class="p">1</span><span><strong>Your decision</strong>: Approve, mark as under review, ask the applicant a question, or reject.</span></li>
     <li><span class="p">2</span><span><strong>Stage path</strong>: where the application stands in Salesforce right now.</span></li>
   </ul>
   <div class="tip">Below the header, the applicant's details are on the left. Orange or red notes are things worth checking before you approve, for example no proof of a medical registration, or an earlier application from the same e-mail address.</div>

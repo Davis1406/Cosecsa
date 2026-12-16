@@ -173,11 +173,8 @@
 
     /* ───────── round two: decision row in the header, numbered + sortable table, smaller popup, first-visit guide ───────── */
     .rv-btn.lg { height:2.7rem; padding:0 1.25rem; font-size:.95rem; border-radius:.65rem; }
-    .rv-decide { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin:0 1.25rem .9rem; padding:.8rem 1rem; border:1px solid var(--rv-border); border-radius:.8rem; background:var(--rv-surface2); }
-    .rv-decide .lead { flex:1 1 220px; min-width:0; } .rv-decide .lead strong { display:block; font-size:.74rem; text-transform:uppercase; letter-spacing:.06em; color:var(--rv-text); } .rv-decide .lead span { font-size:.82rem; color:var(--rv-muted); }
-    .rv-decide .btns { display:flex; gap:.55rem; flex-wrap:wrap; }
-    .rv-decide.locked { color:var(--rv-muted); font-weight:600; font-size:.9rem; gap:.6rem; }
-    .rv-mini { display:none; gap:.35rem; flex-wrap:wrap; } .rv-top.scrolled .rv-mini { display:inline-flex; }
+    .rv-decide { display:flex; gap:.6rem; flex-wrap:wrap; margin:0 1.25rem .95rem; } .rv-decide .rv-btn { flex:1 1 9rem; }
+    .rv-decide.locked { color:var(--rv-muted); font-weight:600; font-size:.9rem; gap:.6rem; align-items:center; padding:.6rem .9rem; border:1px dashed var(--rv-border2); border-radius:.7rem; }
     #rvDoc .modal-dialog { max-width:min(1080px,94vw); }
     #rvFit span { margin-left:.1rem; }
 

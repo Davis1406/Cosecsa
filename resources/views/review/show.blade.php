@@ -31,14 +31,6 @@
         <a @if($go($q->previous)) href="{{ $go($q->previous) }}" @endif class="rv-btn neutral sm icon {{ $q->previous ? '' : 'disabled' }}" title="Previous (K)"><i class="fas fa-chevron-left"></i></a>
         <a @if($go($q->next)) href="{{ $go($q->next) }}" @endif class="rv-btn neutral sm {{ $q->next ? '' : 'disabled' }}" title="Next (J)">Next<i class="fas fa-chevron-right"></i></a>
         <span class="sp"></span>
-        @if($d->can_decide)
-          <span class="rv-mini" id="rvMini">
-            <button class="rv-btn success sm" data-decide="approve"><i class="fas fa-check"></i>Approve</button>
-            @if($a->application_stage === 'Application Received')<button class="rv-btn blue sm" data-decide="review"><i class="fas fa-hourglass-half"></i>Under review</button>@endif
-            <button class="rv-btn ask sm" data-decide="question"><i class="fas fa-question"></i>Ask</button>
-            <button class="rv-btn danger sm" data-decide="reject"><i class="fas fa-times"></i>Reject</button>
-          </span>
-        @endif
         <span class="rv-split"></span>
         <form method="POST" action="{{ url($base . '/' . $a->id . '/refresh') }}" class="d-inline">@csrf
           @foreach($ctx as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
@@ -60,13 +52,10 @@
         </div>
         @if($d->can_decide)
           <div class="rv-decide" data-tour="decide">
-            <div class="lead"><strong>Your decision</strong><span>Approve, or ask or reject with a note. You confirm before anything is sent.</span></div>
-            <div class="btns">
-              <button class="rv-btn success lg" data-decide="approve"><i class="fas fa-check"></i>Approve<kbd>A</kbd></button>
-              @if($a->application_stage === 'Application Received')<button class="rv-btn blue lg" data-decide="review"><i class="fas fa-hourglass-half"></i>Under review</button>@endif
-              <button class="rv-btn ask lg" data-decide="question"><i class="fas fa-question"></i>Ask a question<kbd style="background:rgba(124,58,237,.18)">Q</kbd></button>
-              <button class="rv-btn danger lg" data-decide="reject"><i class="fas fa-times"></i>Reject<kbd>R</kbd></button>
-            </div>
+            <button class="rv-btn success lg" data-decide="approve"><i class="fas fa-check"></i>Approve<kbd>A</kbd></button>
+            @if($a->application_stage === 'Application Received')<button class="rv-btn blue lg" data-decide="review"><i class="fas fa-hourglass-half"></i>Under review</button>@endif
+            <button class="rv-btn ask lg" data-decide="question"><i class="fas fa-question"></i>Ask a question<kbd style="background:rgba(124,58,237,.18)">Q</kbd></button>
+            <button class="rv-btn danger lg" data-decide="reject"><i class="fas fa-times"></i>Reject<kbd>R</kbd></button>
           </div>
         @else
           <div class="rv-decide locked"><i class="fas fa-lock"></i><span>At "{{ $a->application_stage }}": past the review stage, so there is nothing to decide here.</span></div>
@@ -480,12 +469,6 @@
     var u = el('rvToastUndo'); if (t.review) { u.onclick = function () { undo(t.review, t.back); }; } else { u.style.display = 'none'; }
     setTimeout(function () { box.style.display = 'none'; }, 12000);
   }
-
-  // once the header (with the decision buttons) scrolls out of sight, a compact copy of the buttons appears in the top bar
-  (function () {
-    var head = el('rvHead'), top = document.querySelector('.rv-top'); if (!head || !top || !('IntersectionObserver' in window)) return;
-    new IntersectionObserver(function (en) { top.classList.toggle('scrolled', !en[0].isIntersecting && en[0].boundingClientRect.top < 0); }, { rootMargin: '-60px 0px 0px 0px', threshold: 0 }).observe(head);
-  })();
 
   // ── keyboard ──
   document.addEventListener('keydown', function (e) {

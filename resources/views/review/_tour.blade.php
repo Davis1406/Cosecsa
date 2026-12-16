@@ -13,11 +13,11 @@
       { sel: '[data-tour="guide"]', title: 'Need this again?', text: 'The "Show me around" button replays this tour, and the picture guide can be opened or shared at any time.' }
     ],
     show: [
-      { sel: '[data-tour="decide"]', title: 'Your decision', text: 'Approve, mark as under review, ask the applicant a question, or reject. Each one asks you to confirm first, and a question or a rejection needs a note that the applicant and the Secretariat will read.' },
+      { sel: '[data-tour="decide"]', title: 'Your decision', text: 'The four decisions: approve, mark as under review, ask the applicant a question, or reject. Each one asks you to confirm first, and a question or a rejection needs a note that the applicant and the Secretariat will read.' },
       { sel: '[data-tour="path"]', title: 'Where it stands', text: 'The stage of this application in Salesforce. The darker steps are done; the highlighted one is where it is now.' },
       { sel: '[data-tour="details"]', title: 'What the applicant told us', text: 'Their details, training post, education and medical registration. Orange or red notes above are things to check before you approve.' },
       { sel: '[data-tour="docs"]', title: 'Documents', text: 'Click a document to open it large in a popup. In the popup: turn a sideways scan (R or L), zoom (+ and −), switch between filling the width and showing the whole page (F), and move between documents with the arrow keys.' },
-      { sel: '.rv-top', title: 'Moving around', text: 'Go back to the list, or step to the next and previous application. Once you scroll down, the decision buttons stay here so they are never out of reach.' }
+      { sel: '.rv-top', title: 'Moving around', text: 'Go back to the list, or step to the next and previous application.' }
     ]
   }[PAGE] || [];
 

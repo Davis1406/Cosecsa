@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed - Review page: the four decisions sit only in the header (2026-12-18)
+- The Approve / Under review / Ask a question / Reject buttons are one row across the application header, with nothing else in that row. The copy in the top bar and the "Your decision" box are gone.
+
 ### Fixed - "You are not authorized to access this page" after switching role (2026-12-18)
 - The examiner dashboard pre-loads other examiner pages in the background. Requests still in flight when someone switched role were refused with a redirect that left that message waiting on the next page. Background requests from a page of the role just left now get a quiet 403 instead; normal page visits are refused as before.
 
