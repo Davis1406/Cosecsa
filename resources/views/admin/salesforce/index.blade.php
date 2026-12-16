@@ -342,7 +342,7 @@
                         <label for="sfLetterFilter" class="font-weight-bold text-muted mb-0"><i class="fas fa-envelope-open-text mr-1"></i>Admission letter</label>
                         <select id="sfLetterFilter" class="form-control form-control-sm" style="width:auto;" title="Show only the applicants who have, or have not, had their admission letter">
                             <option value="">All</option>
-                            <option value="Letter sent">Letter sent</option>
+                            <option value="^\s*Sent\s*$">Sent</option>
                             <option value="Not sent">Not sent</option>
                             <option value="No new trainee|Already in the MIS">No new trainee</option>
                         </select>
@@ -411,7 +411,7 @@
                                         @if($stageLower !== 'complete')
                                             —
                                         @elseif(($app->admission_letter ?? null) === 'sent')
-                                            <span class="stage-pill stage-complete" title="{{ $app->admission_letter_sent_at ? 'Sent ' . \Carbon\Carbon::parse($app->admission_letter_sent_at)->format('d M Y') . ' from College Letters' : 'Marked as sent (before letters were sent from College Letters)' }}"><i class="fas fa-check mr-1"></i>Letter sent</span>
+                                            <span class="stage-pill stage-complete" title="{{ $app->admission_letter_sent_at ? 'Sent ' . \Carbon\Carbon::parse($app->admission_letter_sent_at)->format('d M Y') . ' from College Letters' : 'Marked as sent (before letters were sent from College Letters)' }}"><i class="fas fa-check mr-1"></i>Sent</span>
                                         @elseif(($app->admission_letter ?? null) === 'pending')
                                             <span class="stage-pill stage-received" title="This new trainee has not been sent an admission letter yet. College Letters > Admission Letter."><i class="far fa-clock mr-1"></i>Not sent</span>
                                         @elseif(!empty($app->existing_entry_number))
