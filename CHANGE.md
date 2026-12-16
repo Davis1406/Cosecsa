@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Fixed - Switch Profile did nothing for examiners with many pages to pre-load (2026-12-22)
+- The examiner dashboard pre-loads exam pages for offline marking, and the menu polls for messages. Requests of that kind still running when someone clicked "Switch Profile" (e.g. to Country Rep) finished afterwards and wrote their older copy of the session back, putting the role back to Examiner. New `StartSessionQuietly` (replaces `StartSession` in the web group): a GET made by the browser itself (fetch / pre-load, not a page the person opened) for `examiner/*` or `messages/*` does not save the session; it only touches the session file so it still counts as activity. Pages the person opens, and every POST, save as before.
+
 ### Added - Review reminders: login details in the first e-mail (2026-12-21)
 - The standard message now includes the person's login: Fellowship No for Fellows, otherwise their e-mail, plus a new password (same logic as the examiner login e-mail). Each recipient on the Remind reviewers page shows what they sign in with and whether they have signed in before.
 - "Login details" choice at send time: a new password only for people who have never signed in (default; others are told to use the password they already have), or for everyone.
