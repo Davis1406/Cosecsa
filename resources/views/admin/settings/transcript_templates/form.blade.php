@@ -104,7 +104,9 @@
               <div class="form-group">
                 <label>Footer Text <small class="text-muted">
                   (shown at page bottom, one row per line, two columns per row separated by <code>||</code> —
-                  e.g. <code>President: Prof X, Country||Secretary General: Prof Y, Country</code>)
+                  e.g. <code>President: Prof X, Country||Secretary General: Prof Y, Country</code>).
+                  The President, Treasurer, Secretary General and Registrar are kept in
+                  <a href="{{ url('admin/letters/officers') }}">Office-bearers</a>; leave the <code>@{{president}}</code> style entries in place and they follow it.
                 </small></label>
                 <textarea name="footer_text" class="form-control" rows="3">{{ old('footer_text', $template->footer_text ?? '') }}</textarea>
               </div>

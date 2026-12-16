@@ -37,7 +37,9 @@
                 <div class="form-group col-md-6">
                   <label>Footer (Leadership) Block</label>
                   <textarea name="footer_text" class="form-control" rows="5">{{ old('footer_text', $settings->footer_text) }}</textarea>
-                  <small class="text-muted">Format: <code>Label: Value||Label: Value</code> — one table row per line.</small>
+                  <small class="text-muted">Format: <code>Label: Value||Label: Value</code> — one table row per line.
+                    The President, Treasurer, Secretary General and Registrar come from
+                    <a href="{{ url('admin/letters/officers') }}">Office-bearers</a>: to change a name, edit it there, not here.</small>
                 </div>
               </div>
               <div class="form-row">

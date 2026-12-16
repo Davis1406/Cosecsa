@@ -22,11 +22,69 @@ class LetterController extends Controller
             'templates'        => collect($data->templates ?? []),
             // The API sends the time as text; the page formats it, so hand it over as a date.
             'recentDispatches' => collect($data->recent_dispatches ?? [])->map(function ($d) {
-                $d->sent_at = empty($d->sent_at) ? null : \Illuminate\Support\Carbon::parse($d->sent_at)->timezone(config('app.timezone'));
+                $d->sent_at = $this->asDate($d->sent_at);
 
                 return $d;
             }),
         ]);
+    }
+
+    /** The API sends times as text; the pages format them, so they are handed over as dates. */
+    private function asDate($value)
+    {
+        return empty($value) ? null : \Illuminate\Support\Carbon::parse($value)->timezone(config('app.timezone'));
+    }
+
+    /** One dispatch in detail: what was sent, by whom, and to each person with how it went. */
+    public function dispatchShow($id)
+    {
+        $response = $this->api->get("letters/dispatch/{$id}");
+        if ($response->status() === 404) {
+            return redirect('admin/letters')->with('error', 'That dispatch was not found.');
+        }
+        $data = $response->object();
+
+        $dispatch = $data->dispatch;
+        $dispatch->sent_at = $this->asDate($dispatch->sent_at);
+        $recipients = collect($data->recipients ?? [])->map(function ($r) {
+            $r->sent_at = $this->asDate($r->sent_at);
+            $r->letter_date = $r->letter_date ? \Illuminate\Support\Carbon::parse($r->letter_date) : null;
+
+            return $r;
+        });
+
+        return view('letters.dispatch', [
+            'header_title' => 'Letter Dispatch',
+            'dispatch'     => $dispatch,
+            'recipients'   => $recipients,
+            'counts'       => (array) ($data->counts ?? []),
+        ]);
+    }
+
+    // ── Office-bearers (the names in the footer of letters and transcripts) ──
+
+    public function officersEdit()
+    {
+        $data = $this->api->get('letters/officers')->object();
+
+        return view('letters.officers', [
+            'header_title' => 'Office-bearers',
+            'posts'        => (array) ($data->posts ?? []),
+            'officers'     => json_decode(json_encode($data->officers ?? []), true),
+        ]);
+    }
+
+    public function officersUpdate(Request $request)
+    {
+        $response = $this->api->post('letters/officers', ['officers' => (array) $request->input('officers', [])]);
+
+        if ($response->failed()) {
+            $message = collect($response->json('errors') ?? [])->flatten()->first() ?? $response->json('message') ?? 'Could not save the office-bearers.';
+
+            return back()->withInput()->with('error', $message);
+        }
+
+        return redirect('admin/letters/officers')->with('success', 'Office-bearers saved. Letters and transcripts now show these names.');
     }
 
     public function create()
@@ -268,7 +326,11 @@ class LetterController extends Controller
 
         $rawRows = $data->rows ?? null;
         $rows = new LengthAwarePaginator(
-            collect($rawRows->data ?? []),
+            collect($rawRows->data ?? [])->map(function ($r) {
+                $r->sent_at = $this->asDate($r->sent_at);
+
+                return $r;
+            }),
             $rawRows->total ?? 0,
             $rawRows->per_page ?? 50,
             $rawRows->current_page ?? 1,

@@ -308,8 +308,32 @@
                     </div>
                 </div>
 
+                @php
+                    $completeRows = $applications->filter(fn ($a) => strtolower($a->application_stage ?? '') === 'complete');
+                    $hasComplete = $completeRows->isNotEmpty();
+                    $letterCounts = [
+                        'sent'    => $completeRows->where('admission_letter', 'sent')->count(),
+                        'pending' => $completeRows->where('admission_letter', 'pending')->count(),
+                        'none'    => $completeRows->filter(fn ($a) => empty($a->admission_letter))->count(),
+                    ];
+                @endphp
                 {{-- ── Data table ──────────────────────────────────────────────── --}}
                 <div class="card no-print">
+                    @if($hasComplete)
+                    {{-- Complete applications: who has had their admission letter and who has not --}}
+                    <div class="px-3 py-2 d-flex flex-wrap align-items-center border-bottom" style="gap:10px; font-size:.85rem;">
+                        <span class="font-weight-bold text-muted"><i class="fas fa-envelope-open-text mr-1"></i>Admission letter</span>
+                        <span class="stage-pill stage-complete">{{ $letterCounts['sent'] }} sent</span>
+                        <span class="stage-pill stage-received">{{ $letterCounts['pending'] }} not sent</span>
+                        @if($letterCounts['none'] > 0)<span class="stage-pill stage-default" title="Complete, but no new trainee record: the person is already in the MIS, or the application has not been populated yet.">{{ $letterCounts['none'] }} no new trainee</span>@endif
+                        <select id="sfLetterFilter" class="form-control form-control-sm ml-auto" style="width:auto;" title="Show only the applicants who have, or have not, had their admission letter">
+                            <option value="">Show: all</option>
+                            <option value="Letter sent">Letter sent</option>
+                            <option value="Not sent">Not sent</option>
+                            <option value="No new trainee|Already in the MIS">No new trainee</option>
+                        </select>
+                    </div>
+                    @endif
                     <div class="card-body p-0">
                         <table id="applicationsTable" class="table table-sm table-bordered table-striped sf-table mb-0" style="width:100%;">
                             <thead>
@@ -323,6 +347,7 @@
                                     <th>Entry Number</th>
                                     <th>Date Applied</th>
                                     <th>Stage</th>
+                                    @if($hasComplete)<th>Admission letter</th>@endif
                                     <th class="no-export">View</th>
                                 </tr>
                             </thead>
@@ -367,6 +392,21 @@
                                         {{ $app->date_of_application ? \Carbon\Carbon::parse($app->date_of_application)->format('d M Y') : '—' }}
                                     </td>
                                     <td><span class="stage-pill {{ $pillClass }}">{{ $app->application_stage ?: '—' }}</span></td>
+                                    @if($hasComplete)
+                                    <td>
+                                        @if($stageLower !== 'complete')
+                                            —
+                                        @elseif(($app->admission_letter ?? null) === 'sent')
+                                            <span class="stage-pill stage-complete" title="{{ $app->admission_letter_sent_at ? 'Sent ' . \Carbon\Carbon::parse($app->admission_letter_sent_at)->format('d M Y') . ' from College Letters' : 'Marked as sent (before letters were sent from College Letters)' }}"><i class="fas fa-check mr-1"></i>Letter sent</span>
+                                        @elseif(($app->admission_letter ?? null) === 'pending')
+                                            <span class="stage-pill stage-received" title="This new trainee has not been sent an admission letter yet. College Letters > Admission Letter."><i class="far fa-clock mr-1"></i>Not sent</span>
+                                        @elseif(!empty($app->existing_entry_number))
+                                            <span class="stage-pill stage-default" title="Already in the MIS, so no new trainee was created and no new admission letter is due.">Already in the MIS</span>
+                                        @else
+                                            <span class="stage-pill stage-default" title="No trainee record yet (the application has not been populated), so there is no letter to send.">No new trainee</span>
+                                        @endif
+                                    </td>
+                                    @endif
                                     <td class="no-export">
                                         <a href="{{ url('admin/salesforce/view/' . $app->id) }}" class="btn btn-xs btn-light border" title="View application">
                                             <i class="fas fa-eye text-info"></i>
@@ -427,7 +467,7 @@ $(document).ready(function () {
         if (now !== progBefore) { $(this).closest('form').submit(); }
     });
 
-    $('#applicationsTable').DataTable({
+    var sfTable = $('#applicationsTable').DataTable({
         dom: 'Blfrtip',
         buttons: [
             { extend: 'copyHtml5',  className: 'btn-sm', exportOptions: { columns: ':not(.no-export)' } },
@@ -443,6 +483,11 @@ $(document).ready(function () {
         lengthMenu: [[25, 50, 75, 100], [25, 50, 75, 100]],
         pageLength: 25,
         order: [[7, 'desc']]
+    });
+
+    // Admission letter filter (the column sits right after Stage)
+    $('#sfLetterFilter').on('change', function () {
+        sfTable.column(9).search(this.value, true, false).draw();
     });
 
     var raw, levelRaw;

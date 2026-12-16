@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Added - Office-bearers, dispatch details and admission letter tags (2026-12-16)
+- **Office-bearers** (College Letters > Office-bearers, `admin/letters/officers`): the President, Treasurer, Secretary General and Registrar printed at
+  the bottom of letters and transcripts are edited on one page (title, name, country); the President and Treasurer now follow the COSECSA council page.
+- **College Letters > Recent Dispatches**: each row opens `admin/letters/dispatch/{id}`: template, sender, time, extra attachments and every recipient
+  with sent / failed, the e-mail, the letter date and links to the letter and its PDF. The list shows how many failed.
+- **Salesforce > Complete**: an *Admission letter* column tags each applicant "Letter sent" (with the date on hover), "Not sent", "Already in the MIS" or
+  "No new trainee", with counts and a filter above the table.
+- The Sent Letters Report shared the dispatch time bug fixed below and is fixed the same way.
+
 ### Fixed - College Letters page showed Error 500 (2026-12-15)
 - `admin/letters` failed as soon as there were recent dispatches: the API sends each dispatch time as text and the page formats it as a
   date. The controller now converts it first. Nothing else changed.

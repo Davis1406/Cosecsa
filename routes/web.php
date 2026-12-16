@@ -222,6 +222,9 @@ Route::group(['middleware' => ['admin', 'permission']], function(){
     Route::post('admin/letters/letterhead', [\App\Http\Controllers\LetterController::class, 'letterheadUpdate'])->name('admin.letters.letterhead.update');
     Route::get('admin/letters/letterhead/preview', [\App\Http\Controllers\LetterController::class, 'letterheadPreview'])->name('admin.letters.letterhead.preview');
     Route::get('admin/letters/report', [\App\Http\Controllers\LetterController::class, 'report'])->name('admin.letters.report');
+    Route::get('admin/letters/dispatch/{id}', [\App\Http\Controllers\LetterController::class, 'dispatchShow'])->whereNumber('id')->name('admin.letters.dispatch.show');
+    Route::get('admin/letters/officers', [\App\Http\Controllers\LetterController::class, 'officersEdit'])->name('admin.letters.officers');
+    Route::post('admin/letters/officers', [\App\Http\Controllers\LetterController::class, 'officersUpdate'])->name('admin.letters.officers.update');
     Route::get('admin/letters/for/{source}/{recordId}', [\App\Http\Controllers\LetterController::class, 'forProfile'])->name('admin.letters.for');
     Route::get('admin/letters/sent/{id}/view', [\App\Http\Controllers\LetterController::class, 'sentView'])->name('admin.letters.sent.view');
     Route::get('admin/letters/sent/{id}/pdf', [\App\Http\Controllers\LetterController::class, 'sentPdf'])->name('admin.letters.sent.pdf');

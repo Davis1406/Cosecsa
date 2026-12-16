@@ -22,6 +22,9 @@
             <a href="{{ url('admin/letters/letterhead') }}" class="btn btn-cosecsa-outline">
               <i class="fas fa-file-signature mr-1"></i> College Letterhead
             </a>
+            <a href="{{ url('admin/letters/officers') }}" class="btn btn-cosecsa-outline" title="President, Treasurer and the other names printed at the bottom of every letter and transcript">
+              <i class="fas fa-user-tie mr-1"></i> Office-bearers
+            </a>
             <a href="{{ url('admin/letters/report') }}" class="btn btn-cosecsa-outline">
               <i class="fas fa-list mr-1"></i> Sent Letters Report
             </a>
@@ -93,22 +96,30 @@
         </div>
 
         <div class="card">
-          <div class="card-header"><h3 class="card-title">Recent Dispatches</h3></div>
+          <div class="card-header d-flex align-items-center">
+            <h3 class="card-title mb-0">Recent Dispatches</h3>
+            <span class="text-muted ml-2" style="font-size:.8rem;">Open one to see who it went to</span>
+            <a href="{{ url('admin/letters/report') }}" class="ml-auto" style="font-size:.85rem;">All sent letters <i class="fas fa-arrow-right"></i></a>
+          </div>
           <div class="card-body p-0">
             <div class="table-responsive">
               <table class="table table-striped table-sm">
-                <thead><tr><th>Template</th><th>Sent By</th><th>Recipients</th><th>When</th></tr></thead>
+                <thead><tr><th>Template</th><th>Sent By</th><th>Recipients</th><th>When</th><th></th></tr></thead>
                 <tbody>
                   @foreach($recentDispatches as $d)
-                    <tr>
-                      <td>{{ $d->template->name ?? '—' }}</td>
+                    <tr style="cursor:pointer;" onclick="window.location='{{ url('admin/letters/dispatch/' . $d->id) }}'">
+                      <td><a href="{{ url('admin/letters/dispatch/' . $d->id) }}">{{ $d->template->name ?? '—' }}</a></td>
                       <td>{{ $d->sender->name ?? '—' }}</td>
-                      <td>{{ $d->recipient_count }}</td>
+                      <td>
+                        {{ $d->sent_count ?? $d->recipient_count }} sent
+                        @if(($d->failed_count ?? 0) > 0)<span class="badge badge-danger ml-1">{{ $d->failed_count }} failed</span>@endif
+                      </td>
                       <td>{{ $d->sent_at?->format('d M Y, H:i') }}</td>
+                      <td class="text-right"><a href="{{ url('admin/letters/dispatch/' . $d->id) }}" class="btn btn-sm btn-cosecsa-outline"><i class="fas fa-list mr-1"></i> Details</a></td>
                     </tr>
                   @endforeach
                   @if($recentDispatches->isEmpty())
-                    <tr><td colspan="4" class="text-center text-muted py-3">No letters dispatched yet.</td></tr>
+                    <tr><td colspan="5" class="text-center text-muted py-3">No letters dispatched yet.</td></tr>
                   @endif
                 </tbody>
               </table>
