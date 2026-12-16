@@ -61,6 +61,24 @@
     .stage-rejected  { background:#f8d7da; color:#721c24; }
     .stage-default   { background:#e9ecef; color:#495057; }
 
+    /* Small screens: the table folds the less important columns under each row (tap the + / - at the start of the row) */
+    #applicationsTable td, #applicationsTable th { vertical-align:middle; }
+    #applicationsTable.dtr-inline.collapsed > tbody > tr > td.dtr-control:before,
+    #applicationsTable.dtr-inline.collapsed > tbody > tr > th.dtr-control:before { top:50%; margin-top:-9px; }
+    #applicationsTable.dtr-inline.collapsed > tbody > tr > td.dtr-control { padding-left:30px; }
+    #applicationsTable ul.dtr-details { width:100%; margin:0; padding:0; }
+    #applicationsTable ul.dtr-details > li { display:flex; gap:8px; padding:.35rem 0; border-bottom:1px solid #eee; font-size:.85rem; }
+    #applicationsTable ul.dtr-details > li:last-child { border-bottom:0; }
+    #applicationsTable ul.dtr-details .dtr-title { flex:0 0 38%; font-weight:600; color:#a02626; }
+    #applicationsTable ul.dtr-details .dtr-data { flex:1; min-width:0; word-break:break-word; }
+    @media (max-width: 767.98px) {
+        .sf-table { font-size:.82rem; }
+        .dataTables_wrapper .dt-buttons { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px; }
+        .dataTables_wrapper .dataTables_filter, .dataTables_wrapper .dataTables_length { text-align:left; }
+        .dataTables_wrapper .dataTables_filter input { width:100%; margin-left:0; }
+        .stage-pill { padding:2px 9px; font-size:.72rem; }
+    }
+
     @media print {
         .no-print { display:none !important; }
         .chart-container { page-break-inside: avoid; }
@@ -310,24 +328,17 @@
 
                 @php
                     $completeRows = $applications->filter(fn ($a) => strtolower($a->application_stage ?? '') === 'complete');
-                    $hasComplete = $completeRows->isNotEmpty();
-                    $letterCounts = [
-                        'sent'    => $completeRows->where('admission_letter', 'sent')->count(),
-                        'pending' => $completeRows->where('admission_letter', 'pending')->count(),
-                        'none'    => $completeRows->filter(fn ($a) => empty($a->admission_letter))->count(),
-                    ];
+                    // The admission letter column and its filter belong to the Complete list: shown once Complete is chosen (tile or stage)
+                    $hasComplete = $completeRows->isNotEmpty() && (($tile ?? null) === 'Complete' || ($stage ?? null) === 'Complete');
                 @endphp
                 {{-- ── Data table ──────────────────────────────────────────────── --}}
                 <div class="card no-print">
                     @if($hasComplete)
                     {{-- Complete applications: who has had their admission letter and who has not --}}
-                    <div class="px-3 py-2 d-flex flex-wrap align-items-center border-bottom" style="gap:10px; font-size:.85rem;">
-                        <span class="font-weight-bold text-muted"><i class="fas fa-envelope-open-text mr-1"></i>Admission letter</span>
-                        <span class="stage-pill stage-complete">{{ $letterCounts['sent'] }} sent</span>
-                        <span class="stage-pill stage-received">{{ $letterCounts['pending'] }} not sent</span>
-                        @if($letterCounts['none'] > 0)<span class="stage-pill stage-default" title="Complete, but no new trainee record: the person is already in the MIS, or the application has not been populated yet.">{{ $letterCounts['none'] }} no new trainee</span>@endif
-                        <select id="sfLetterFilter" class="form-control form-control-sm ml-auto" style="width:auto;" title="Show only the applicants who have, or have not, had their admission letter">
-                            <option value="">Show: all</option>
+                    <div class="px-3 py-2 d-flex align-items-center border-bottom" style="gap:8px; font-size:.85rem;">
+                        <label for="sfLetterFilter" class="font-weight-bold text-muted mb-0"><i class="fas fa-envelope-open-text mr-1"></i>Admission letter</label>
+                        <select id="sfLetterFilter" class="form-control form-control-sm" style="width:auto;" title="Show only the applicants who have, or have not, had their admission letter">
+                            <option value="">All</option>
                             <option value="Letter sent">Letter sent</option>
                             <option value="Not sent">Not sent</option>
                             <option value="No new trainee|Already in the MIS">No new trainee</option>
@@ -338,17 +349,17 @@
                         <table id="applicationsTable" class="table table-sm table-bordered table-striped sf-table mb-0" style="width:100%;">
                             <thead>
                                 <tr>
-                                    <th>#</th>
-                                    <th>Applicant</th>
-                                    <th>Email</th>
-                                    <th>Programme</th>
-                                    <th>Country</th>
-                                    <th>Hospital</th>
-                                    <th>Entry Number</th>
-                                    <th>Date Applied</th>
-                                    <th>Stage</th>
-                                    @if($hasComplete)<th>Admission letter</th>@endif
-                                    <th class="no-export">View</th>
+                                    <th class="all no-colvis">#</th>
+                                    <th class="all no-colvis">Applicant</th>
+                                    <th data-priority="8">Email</th>
+                                    <th data-priority="5">Programme</th>
+                                    <th data-priority="6">Country</th>
+                                    <th data-priority="9">Hospital</th>
+                                    <th data-priority="4">Entry Number</th>
+                                    <th data-priority="7">Date Applied</th>
+                                    <th data-priority="2">Stage</th>
+                                    @if($hasComplete)<th data-priority="3">Admission letter</th>@endif
+                                    <th class="all no-colvis no-export">View</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -467,22 +478,39 @@ $(document).ready(function () {
         if (now !== progBefore) { $(this).closest('form').submit(); }
     });
 
+    // Columns to keep visible: chosen with the Columns button and remembered on this browser (by column name)
+    var sfKey = 'sf.columns.v1', sfHeads = $('#applicationsTable thead th').map(function () { return $.trim($(this).text()); }).get(), sfSaved = {};
+    try { sfSaved = JSON.parse(localStorage.getItem(sfKey) || '{}') || {}; } catch (e) { sfSaved = {}; }
+    var sfHidden = [];
+    sfHeads.forEach(function (h, i) { if (sfSaved[h] === false && !$('#applicationsTable thead th').eq(i).hasClass('no-colvis')) { sfHidden.push(i); } });
+    var sfExport = { columns: ':visible:not(.no-export)' };
+
     var sfTable = $('#applicationsTable').DataTable({
         dom: 'Blfrtip',
+        responsive: { details: { type: 'inline' } },
+        autoWidth: false,
         buttons: [
-            { extend: 'copyHtml5',  className: 'btn-sm', exportOptions: { columns: ':not(.no-export)' } },
-            { extend: 'csvHtml5',   className: 'btn-sm', title: 'salesforce_applications', exportOptions: { columns: ':not(.no-export)' } },
-            { extend: 'excelHtml5', className: 'btn-sm', title: 'salesforce_applications', exportOptions: { columns: ':not(.no-export)' } },
-            { extend: 'pdfHtml5',   className: 'btn-sm', title: 'Salesforce Applications', orientation: 'landscape', pageSize: 'A4', exportOptions: { columns: ':not(.no-export)' } },
-            { extend: 'print',      className: 'btn-sm', exportOptions: { columns: ':not(.no-export)' } }
+            { extend: 'colvis', text: '<i class="fas fa-columns mr-1"></i>Columns', className: 'btn-sm', columns: ':not(.no-colvis)', postfixButtons: ['colvisRestore'] },
+            { extend: 'copyHtml5',  className: 'btn-sm', exportOptions: sfExport },
+            { extend: 'csvHtml5',   className: 'btn-sm', title: 'salesforce_applications', exportOptions: sfExport },
+            { extend: 'excelHtml5', className: 'btn-sm', title: 'salesforce_applications', exportOptions: sfExport },
+            { extend: 'pdfHtml5',   className: 'btn-sm', title: 'Salesforce Applications', orientation: 'landscape', pageSize: 'A4', exportOptions: sfExport },
+            { extend: 'print',      className: 'btn-sm', exportOptions: sfExport }
         ],
         columnDefs: [
             { orderable: false, targets: -1 },
-            { orderable: false, targets: 0, render: function (data, type, row, meta) { return meta.row + 1; } }
+            { orderable: false, targets: 0, render: function (data, type, row, meta) { return meta.row + 1; } },
+            { visible: false, targets: sfHidden }
         ],
         lengthMenu: [[25, 50, 75, 100], [25, 50, 75, 100]],
         pageLength: 25,
         order: [[7, 'desc']]
+    });
+
+    // remember the choice (also when it is put back with "Restore visibility")
+    sfTable.on('column-visibility.dt', function () {
+        sfTable.columns().every(function (i) { sfSaved[sfHeads[i]] = this.visible(); });   // keeps the choice for columns not on this list too
+        try { localStorage.setItem(sfKey, JSON.stringify(sfSaved)); } catch (e) {}
     });
 
     // Admission letter filter (the column sits right after Stage)

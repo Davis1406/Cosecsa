@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Changed - Salesforce applications table on small screens, column chooser, admission letter bar (2026-12-16)
+- `admin/salesforce`: on a phone or narrow window the table shows the applicant, stage, admission letter and the view button, and folds the rest
+  under the row (tap the + at the start of the row); nothing scrolls sideways.
+- A **Columns** button chooses which columns stay visible (applicant, number and view are always kept). The choice is remembered on that browser and
+  follows the table into the Excel, CSV, PDF, print and copy exports; "Restore visibility" brings every column back.
+- The admission letter counts are gone. The *Admission letter* label and its filter now sit together, and appear (with their column) only once the
+  Complete list is chosen.
+
 ### Added - Preview a sent letter on the dispatch page (2026-12-16)
 - On `admin/letters/dispatch/{id}` a recipient's name or **Preview** opens the letter in a window over the page, with its e-mail on a second tab, the
   subject, the address it went to and the letter date. **Previous / Next** (or the arrow keys) step through the dispatch; **PDF as sent** downloads
