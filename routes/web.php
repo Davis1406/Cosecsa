@@ -502,6 +502,10 @@ Route::post('admin/salesforce/sync',     [SalesforceSyncController::class, 'sync
 Route::get('admin/salesforce/view/{id}', [SalesforceSyncController::class, 'show'])->name('admin.salesforce.show');
 // Review queue (the Secretariat sees every country; Country Representatives use country-rep/applications)
 Route::get('admin/salesforce/review', [\App\Http\Controllers\ApplicationReviewController::class, 'queue'])->name('admin.salesforce.review');
+Route::get('admin/salesforce/review/export/list', [\App\Http\Controllers\ApplicationReviewController::class, 'exportList'])->name('admin.salesforce.review.export.list');
+Route::get('admin/salesforce/review/export/documents', [\App\Http\Controllers\ApplicationReviewController::class, 'exportDocuments'])->name('admin.salesforce.review.export.documents');
+Route::get('admin/salesforce/review/reminders', [\App\Http\Controllers\ApplicationReviewController::class, 'reminders'])->name('admin.salesforce.review.reminders');
+Route::post('admin/salesforce/review/reminders', [\App\Http\Controllers\ApplicationReviewController::class, 'sendReminders'])->name('admin.salesforce.review.reminders.send');
 Route::get('admin/salesforce/review/file/{fileId}', [\App\Http\Controllers\ApplicationReviewController::class, 'file'])->whereNumber('fileId')->name('admin.salesforce.review.file');
 Route::post('admin/salesforce/review/undo/{reviewId}', [\App\Http\Controllers\ApplicationReviewController::class, 'undo'])->whereNumber('reviewId')->name('admin.salesforce.review.undo');
 Route::post('admin/salesforce/review/push/{reviewId?}', [\App\Http\Controllers\ApplicationReviewController::class, 'push'])->whereNumber('reviewId')->name('admin.salesforce.review.push');
@@ -869,6 +873,15 @@ Route::group(['middleware' => 'portal:3'], function () {
 });
 Route::group(['middleware' => 'portal:4'], function () {
     Route::get('programme-director/dashboard', [\App\Http\Controllers\PortalController::class, 'programmeDirector'])->name('programme-director.dashboard');
+
+    // Applications shared with a Programme Director where their country has no working Country Representative (the API decides who and which).
+    $review = \App\Http\Controllers\ApplicationReviewController::class;
+    Route::get('programme-director/applications', [$review, 'queue'])->name('programme-director.applications');
+    Route::get('programme-director/applications/file/{fileId}', [$review, 'file'])->whereNumber('fileId')->name('programme-director.applications.file');
+    Route::post('programme-director/applications/undo/{reviewId}', [$review, 'undo'])->whereNumber('reviewId')->name('programme-director.applications.undo');
+    Route::get('programme-director/applications/{id}', [$review, 'show'])->whereNumber('id')->name('programme-director.applications.show');
+    Route::post('programme-director/applications/{id}/decision', [$review, 'decide'])->whereNumber('id')->name('programme-director.applications.decide');
+    Route::post('programme-director/applications/{id}/refresh', [$review, 'refresh'])->whereNumber('id')->name('programme-director.applications.refresh');
 });
 Route::group(['middleware' => 'portal:5'], function () {
     Route::get('country-rep/dashboard', [\App\Http\Controllers\PortalController::class, 'countryRep'])->name('country-rep.dashboard');

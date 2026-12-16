@@ -25,7 +25,7 @@ class PortalController extends Controller
 
     public function programmeDirector()
     {
-        return $this->show('portal.programme-director', 'My Hospital', $this->data->programmeDirector(Auth::id()));
+        return $this->show('portal.programme-director', 'My Hospital', $this->data->programmeDirector(Auth::id()) + ['reviewShared' => ApplicationReviewController::sharedWithProgrammeDirector()]);
     }
 
     public function countryRep()

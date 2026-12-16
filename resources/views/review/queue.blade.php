@@ -44,7 +44,11 @@
               <form action="{{ route('switch.role') }}" method="POST" class="d-inline">@csrf<input type="hidden" name="role" value="{{ $r }}"><button type="submit" class="rv-btn neutral sm" title="Switch to your {{ $roleNames[$r] }} role"><i class="fas fa-exchange-alt"></i>Switch to {{ $roleNames[$r] }}</button></form>
             @endif
           @endforeach
-          @if($staff)<a href="{{ url('admin/salesforce') }}" class="rv-btn neutral sm"><i class="fas fa-list"></i>Salesforce list</a>@else<a href="{{ url('country-rep/dashboard') }}" class="rv-btn neutral sm"><i class="fas fa-home"></i>Dashboard</a>@endif
+          @if($staff)
+            <button type="button" class="rv-btn neutral sm" id="rvRemindBtn" title="E-mail the Country Representatives (and Programme Directors where a country has none) to log in and review"><i class="fas fa-bell"></i>Remind reviewers</button>
+            <a href="{{ url('admin/salesforce/review/export/list') . '?' . http_build_query(request()->query()) }}" class="rv-btn neutral sm" title="This list as a spreadsheet (CSV)"><i class="fas fa-file-csv"></i>Download list</a>
+            <a href="{{ url('admin/salesforce/review/export/documents') . '?' . http_build_query(request()->query()) }}" class="rv-btn neutral sm" title="This list with all its documents, in one zip"><i class="fas fa-file-archive"></i>Documents (zip)</a>
+            <a href="{{ url('admin/salesforce') }}" class="rv-btn neutral sm"><i class="fas fa-list"></i>Salesforce list</a>@else<a href="{{ url($home) }}" class="rv-btn neutral sm"><i class="fas fa-home"></i>Dashboard</a>@endif
           @if($first && ($q->tile ?? 'todo') === 'todo')
             <a id="rvStart" href="{{ url($base . '/' . $first->id) . '?' . http_build_query($ctx + ['tile' => 'todo']) }}" class="rv-btn brand sm"><i class="fas fa-play"></i>Start reviewing</a>
           @endif
@@ -161,6 +165,39 @@
   </section>
 </div>
 <div class="rv-toast" id="rvToast" style="display:none"><span id="rvToastText"></span><a id="rvToastUndo">Undo</a></div>
+
+@if($staff)
+<div id="rvRemind" class="rv-modal" hidden>
+  <div class="rv-modal-in" role="dialog" aria-modal="true" aria-labelledby="rvRemindT">
+    <div class="rv-modal-h"><h5 id="rvRemindT"><i class="fas fa-bell"></i> Remind reviewers</h5><button type="button" class="rv-x" data-close aria-label="Close">&times;</button></div>
+    <div class="rv-modal-b">
+      <p class="rv-hint" style="margin-top:0">Each country below has applications waiting for review. The e-mail tells them to log in, <strong>choose their role</strong> and review. Where a country has no Country Representative with a login, the Programme Directors of the hospitals concerned are reminded instead. Nothing is sent until you press <em>Send</em>.</p>
+      <div id="rvRemindList" class="rv-rlist">Loading…</div>
+      <div id="rvRemindNobody" class="rv-hint" style="display:none"></div>
+      <label class="rv-lbl" for="rvRemindSub">Subject</label>
+      <input id="rvRemindSub" class="rv-in" type="text" maxlength="250">
+      <label class="rv-lbl" for="rvRemindBody">E-mail (HTML). <span class="rv-hint">[Name] and @{{number}} are filled in per person; {country}, {role}, {login}, {guide}, {for} per country.</span></label>
+      <textarea id="rvRemindBody" class="rv-in" rows="11" style="font-family:ui-monospace,monospace;font-size:.78rem"></textarea>
+      <div id="rvRemindMsg" class="rv-hint" style="margin-top:.5rem"></div>
+    </div>
+    <div class="rv-modal-f">
+      <label class="rv-hint" style="margin-right:auto"><input type="checkbox" id="rvRemindAgain"> Send even if reminded in the last 12 hours</label>
+      <button type="button" class="rv-btn neutral sm" id="rvRemindTest"><i class="far fa-paper-plane"></i>Send me a test</button>
+      <button type="button" class="rv-btn brand sm" id="rvRemindSend"><i class="fas fa-paper-plane"></i>Send reminders</button>
+    </div>
+  </div>
+</div>
+<style>
+  .rv-modal[hidden]{display:none} .rv-modal{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:4vh 1rem}
+  .rv-modal-in{background:var(--rv-card,#fff);color:var(--rv-text,#222);border:1px solid var(--rv-line,#ddd);border-radius:.8rem;width:min(820px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3)}
+  .rv-modal-h,.rv-modal-f{display:flex;align-items:center;gap:.5rem;padding:.8rem 1.1rem;border-bottom:1px solid var(--rv-line,#ddd)} .rv-modal-f{border-bottom:0;border-top:1px solid var(--rv-line,#ddd);flex-wrap:wrap}
+  .rv-modal-h h5{margin:0;font-weight:700;flex:1} .rv-x{background:none;border:0;font-size:1.6rem;line-height:1;color:inherit;cursor:pointer} .rv-modal-b{padding:1rem 1.1rem}
+  .rv-rlist{border:1px solid var(--rv-line,#ddd);border-radius:.5rem;max-height:240px;overflow:auto;margin-bottom:.8rem}
+  .rv-rrow{display:flex;gap:.6rem;align-items:flex-start;padding:.5rem .7rem;border-bottom:1px solid var(--rv-line,#ddd)} .rv-rrow:last-child{border-bottom:0} .rv-rrow small{display:block;color:var(--rv-muted,#777)}
+  .rv-lbl{display:block;font-weight:700;margin:.6rem 0 .25rem;font-size:.85rem} .rv-in{width:100%;border:1px solid var(--rv-line,#ccc);border-radius:.4rem;padding:.4rem .6rem;background:var(--rv-card,#fff);color:inherit}
+  .rv-hint{color:var(--rv-muted,#777);font-size:.82rem;font-weight:400}
+</style>
+@endif
 @endsection
 
 @push('scripts')
@@ -250,5 +287,56 @@
   })();
 })();
 </script>
+
+@if($staff)
+@push('scripts')
+<script>
+(function () {
+  var root = document.getElementById('rvRemind'); if (!root) return;
+  var csrf = document.querySelector('meta[name="csrf-token"]'); csrf = csrf ? csrf.content : '{{ csrf_token() }}';
+  var list = document.getElementById('rvRemindList'), msg = document.getElementById('rvRemindMsg'), loaded = false;
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  function say(t, bad) { msg.textContent = t || ''; msg.style.color = bad ? '#b42318' : ''; }
+  function open() { root.hidden = false; if (!loaded) load(); }
+  function close() { root.hidden = true; }
+  document.getElementById('rvRemindBtn').addEventListener('click', open);
+  root.addEventListener('click', function (e) { if (e.target === root || e.target.closest('[data-close]')) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !root.hidden) close(); });
+
+  function load() {
+    fetch('{{ url('admin/salesforce/review/reminders') }}', { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+      loaded = true;
+      document.getElementById('rvRemindSub').value = d.template.subject; document.getElementById('rvRemindBody').value = d.template.body;
+      list.innerHTML = (d.groups || []).map(function (g) {
+        var who = g.recipients.map(function (r) { return esc(r.name) + ' &lt;' + esc(r.to) + '&gt;'; }).join('; ');
+        return '<label class="rv-rrow"><input type="checkbox" value="' + esc(g.key) + '"' + (g.recent ? '' : ' checked') + '><span><b>' + esc(g.country) + '</b> · ' + g.waiting + ' waiting' + (g.late ? ' (' + g.late + ' late)' : '') +
+          ' · <em>' + (g.kind === 'country_rep' ? 'Country Representative' : 'Programme Director') + '</em><small>' + who + '</small><small>' + (g.last_reminded_at ? 'Last reminded ' + esc(g.last_reminded_at) : 'Not reminded yet') + (g.recent ? ' — within the last ' + d.quiet_hours + ' hours' : '') + '</small></span></label>';
+      }).join('') || '<div class="rv-rrow">Nobody has applications waiting.</div>';
+      var nb = document.getElementById('rvRemindNobody');
+      if ((d.nobody || []).length) { nb.style.display = ''; nb.innerHTML = '<i class="fas fa-exclamation-triangle"></i> No one to remind (no Country Representative or Programme Director with a login): ' + d.nobody.map(function (n) { return esc(n.country) + ' (' + n.waiting + ')'; }).join(', '); }
+    }).catch(function () { list.textContent = 'Could not load the countries.'; });
+  }
+
+  function post(test) {
+    var keys = [].slice.call(list.querySelectorAll('input:checked')).map(function (i) { return i.value; });
+    if (!keys.length) { say('Choose at least one country.', true); return; }
+    if (!test && !confirm('Send the reminder to ' + keys.length + ' countr' + (keys.length === 1 ? 'y' : 'ies') + ' now?')) return;
+    say(test ? 'Sending a test to you…' : 'Sending…');
+    fetch('{{ url('admin/salesforce/review/reminders') }}', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf },
+      body: JSON.stringify({ keys: keys, subject: document.getElementById('rvRemindSub').value, body: document.getElementById('rvRemindBody').value, test: test, again: document.getElementById('rvRemindAgain').checked }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { say(x.j.message || 'Could not send.', true); return; }
+        var t = test ? 'A test e-mail was sent to you.' : x.j.sent + ' e-mail(s) queued to ' + x.j.groups + ' countr' + (x.j.groups === 1 ? 'y' : 'ies') + '.';
+        if ((x.j.skipped || []).length) t += ' Skipped (reminded recently): ' + x.j.skipped.map(function (s) { return s.country; }).join(', ') + '.';
+        say(t); if (!test) { loaded = false; setTimeout(load, 800); }
+      }).catch(function () { say('Could not send.', true); });
+  }
+  document.getElementById('rvRemindTest').addEventListener('click', function () { post(true); });
+  document.getElementById('rvRemindSend').addEventListener('click', function () { post(false); });
+})();
+</script>
+@endpush
+@endif
 @include('review._tour', ['page' => 'queue', 'staff' => $staff])
 @endpush

@@ -63,7 +63,7 @@
 <header class="top"><div class="in">
   <small>COSECSA MIS</small>
   <h1>How to review applications</h1>
-  <p>Country Representatives and the Secretariat can read an application, look at its documents and give a decision here, without logging in to Salesforce. This guide takes about three minutes.</p>
+  <p>Country Representatives, Programme Directors (where their country has no Country Representative) and the Secretariat can read an application, look at its documents and give a decision here, without logging in to Salesforce. This guide takes about three minutes.</p>
   <a class="cta" href="{{ url('/') }}">Log in to the MIS</a>
 </div></header>
 
@@ -71,16 +71,37 @@
 <nav class="steps"><a href="#s1"><b>1</b>Open the list</a><a href="#s2"><b>2</b>Find an application</a><a href="#s3"><b>3</b>Read it</a><a href="#s4"><b>4</b>Check documents</a><a href="#s5"><b>5</b>Decide</a></nav>
 
 <section class="step" id="s1">
-  <h2><span class="n">1</span>Log in: the list opens first</h2>
-  <p>Choose <strong>Country Representative</strong>, enter your e-mail and password. You land straight on <strong>Applications to review</strong>, which only ever shows applications from your own country. The first time, a short tour lights up each part of the page and says what it does. Press <strong>Show me around</strong> to see it again.</p>
+  <h2><span class="n">1</span>Log in: choose your role, then the list opens</h2>
+  <p>After you enter the MIS address, the first page asks <strong>who you are</strong>. Open the box and choose <strong>Country Representative</strong> (Programme Directors choose <strong>Programme Director</strong>), press <em>Continue</em>, then enter your e-mail and password. Do not choose Examiner or any other role: the applications are only under your review role.</p>
+  <div class="scr">
+    <div class="m-split">
+      <div class="m-box" style="padding:.7rem;">
+        <div style="font-weight:700;margin-bottom:.35rem;">Select Role</div>
+        <div style="border:2px solid var(--brand);border-radius:.4rem;padding:.4rem .6rem;background:var(--card);display:flex;justify-content:space-between;font-weight:700;">Country Representative <span>▾</span></div>
+        <div style="border:1px solid var(--line);border-radius:.4rem;margin-top:.3rem;overflow:hidden;"><div class="m-co">Examiner</div><div class="m-co on">Country Representative</div><div class="m-co" style="border-bottom:0">Programme Director</div></div>
+        <div style="margin-top:.6rem;display:flex;gap:.4rem;"><span class="pill" style="padding:.3rem .8rem;">Reset Role</span><span class="pill" style="padding:.3rem .8rem;background:var(--brand);color:#fff;">Continue →</span></div>
+      </div>
+      <div class="m-box" style="padding:.7rem;">
+        <div style="margin-bottom:.5rem;">Login as <strong>Country Representative</strong></div>
+        <div class="bar" style="height:1.6rem;margin-bottom:.4rem;"></div><div class="bar" style="height:1.6rem;margin-bottom:.6rem;"></div>
+        <span class="pill" style="padding:.3rem .9rem;background:var(--brand);color:#fff;">Login</span>
+      </div>
+    </div>
+    <span class="pin p" style="left:.6rem;top:.6rem;">1</span><span class="pin p" style="left:50%;top:.6rem;">2</span>
+  </div>
+  <ul class="legend">
+    <li><span class="p">1</span><span><strong>Choose your role</strong>: <em>Country Representative</em> (or <em>Programme Director</em>). If you pick another role you will see “not authorized”; press <em>Change role</em> and choose again.</span></li>
+    <li><span class="p">2</span><span><strong>Then your e-mail and password</strong>. It says which role you are logging in as, so check it before you enter them.</span></li>
+  </ul>
+  <p style="margin-top:1rem;">You land straight on <strong>Applications to review</strong>, which only ever shows what is yours: a Country Representative sees their own country, a Programme Director sees the applications to their own hospital. The first time, a short tour lights up each part of the page and says what it does. Press <strong>Show me around</strong> any time to see it again.</p>
   <div class="scr">
     <div class="m-tiles">
       <div class="m-tile"><b>12</b><span>To do</span></div><div class="m-tile q"><b>3</b><span>Questions</span></div><div class="m-tile a"><b>41</b><span>Approved</span></div><div class="m-tile r"><b>5</b><span>Rejected</span></div>
     </div>
-    <span class="pin p" style="right:.7rem;top:.7rem;">1</span>
+    <span class="pin p" style="right:.7rem;top:.7rem;">3</span>
     <div class="bar" style="width:40%"></div>
   </div>
-  <ul class="legend"><li><span class="p">1</span><span><strong>The four counters</strong>: what is waiting for you, which questions you asked are still open, and what is already approved or rejected. Click one to see only those.</span></li></ul>
+  <ul class="legend"><li><span class="p">3</span><span><strong>The four counters</strong>: what is waiting for you, which questions you asked are still open, and what is already approved or rejected. Click one to see only those.</span></li></ul>
 </section>
 
 <section class="step" id="s2">

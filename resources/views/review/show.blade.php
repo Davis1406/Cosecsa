@@ -68,7 +68,9 @@
           <li class="{{ $sc(3) }}"><button type="button" data-decide="approve" title="Approve (A)" {{ $can ? '' : 'disabled' }}><i class="fas fa-check"></i>Approve</button></li>
           <li class="rv-step {{ $sc(4) }}" title="Invoiced"><span>@if($pos > 4)<i class="fas fa-check"></i>@endif Invoiced</span></li>
           <li class="rv-step {{ $sc(5) }}" title="Complete"><span>Complete</span></li>
+          @unless(in_array($stage, ['Invoiced', 'Complete'], true))
           <li class="{{ $ended ? 'reached now' : '' }}"><button type="button" data-decide="reject" title="{{ $ended ? $stage : 'Reject (R)' }}" {{ $can ? '' : 'disabled' }}><i class="fas fa-times"></i>{{ in_array($stage, ['Withdrawn by applicant', 'Closed'], true) ? $stage : 'Reject' }}</button></li>
+          @endunless
         </ol>
         @unless($can)<div class="rv-decide locked"><i class="fas fa-lock"></i><span>At "{{ $a->application_stage }}": past the review stage, so there is nothing to decide here.</span></div>@endunless
         <div class="rv-meta">

@@ -8,6 +8,19 @@
       @include('portal._style')
       @include('portal._hello', ['roleLabel' => 'Programme Director', 'subtitle' => $hospitals->pluck('name')->implode(' · ') ?: null])
 
+      @if(!empty($reviewShared))
+        <a href="{{ url('programme-director/applications') }}" class="portal-card d-block" style="text-decoration:none;border-left:4px solid #a02626;">
+          <div class="portal-card-body d-flex align-items-center flex-wrap" style="gap:1rem;">
+            <div class="portal-tile mb-0" style="border:0;box-shadow:none;padding:0;"><div class="icon" style="width:52px;height:52px;"><i class="fas fa-clipboard-check"></i></div></div>
+            <div>
+              <div style="font-size:1.1rem;font-weight:700;color:#2d2d2d;">{{ (int) $reviewShared->waiting }} application(s) to your hospital waiting for your review</div>
+              <div class="text-muted" style="font-size:.9rem;">{{ implode(', ', $reviewShared->countries ?? []) }} has no Country Representative, so the applications to your hospital are shared with you. Read the documents and approve, ask a question or reject, without leaving the MIS.</div>
+            </div>
+            <span class="btn btn-sm ml-auto font-weight-bold" style="background:#a02626;color:#fff;">Start reviewing <i class="fas fa-arrow-right ml-1"></i></span>
+          </div>
+        </a>
+      @endif
+
       @if($hospitals->isEmpty())
         @include('portal._empty', ['title' => 'No hospital found', 'text' => 'Your login is not linked to a hospital yet.'])
       @endif

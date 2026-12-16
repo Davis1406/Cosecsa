@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Added - Review: Programme Directors, Remind reviewers, downloads (2026-12-19)
+- Programme Directors whose country has no Country Representative with a login get **Review applications** (menu and dashboard card) at `programme-director/applications`, limited to the applications to their hospital; same page and decisions as a Country Rep's. The API decides who qualifies.
+- Secretariat page `admin/salesforce/review`: **Remind reviewers** (choose countries, edit the e-mail, send yourself a test, then send; the e-mail tells them to log in and choose Country Representative / Programme Director), **Download list** (CSV) and **Documents (zip)**.
+- The picture guide's first step now shows the "Select Role" screen and says to choose Country Representative (or Programme Director) before entering the password.
+- The Reject button is hidden once an application is Invoiced or Complete.
+
 ### Changed - Review: full stage path with the decisions in it (2026-12-18)
 - The header strip is now the application's path as in Salesforce: Application Received, Under review, Ask a question, Approve, Invoiced, Complete, Reject. Every step reached is filled in COSECSA maroon (the current one deepest, earlier ones ticked). Under review / Ask a question / Approve / Reject are the buttons (greyed out, and their shortcut keys blocked, once the application is past the review stage); Invoiced and Complete only show where it stands.
 

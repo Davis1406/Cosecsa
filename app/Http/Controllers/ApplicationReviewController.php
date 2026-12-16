@@ -6,8 +6,9 @@ use App\Services\ApiClient;
 use Illuminate\Http\Request;
 
 /**
- * Reviewing Salesforce applications inside the MIS. One controller, two doors: Country Representatives come in by
- * country-rep/applications (they see only their own countries), the Secretariat by admin/salesforce/review (everything).
+ * Reviewing Salesforce applications inside the MIS. One controller, three doors: Country Representatives come in by
+ * country-rep/applications (they see only their own countries), Programme Directors by programme-director/applications (only the applications
+ * to their hospital, and only where the country has no working Country Representative), the Secretariat by admin/salesforce/review (everything).
  * The API re-checks who is asking; this only picks the mode from the address.
  */
 class ApplicationReviewController extends Controller
@@ -19,25 +20,54 @@ class ApplicationReviewController extends Controller
         return $request->is('admin/*');
     }
 
+    private function pd(Request $request): bool
+    {
+        return $request->is('programme-director/*');
+    }
+
     private function mode(Request $request): string
     {
-        return $this->staff($request) ? 'staff' : 'country_rep';
+        return $this->staff($request) ? 'staff' : ($this->pd($request) ? 'programme_director' : 'country_rep');
     }
 
     private function base(Request $request): string
     {
-        return $this->staff($request) ? 'admin/salesforce/review' : 'country-rep/applications';
+        return $this->staff($request) ? 'admin/salesforce/review' : ($this->pd($request) ? 'programme-director/applications' : 'country-rep/applications');
+    }
+
+    private function home(Request $request): string
+    {
+        return $this->staff($request) ? 'admin/salesforce' : ($this->pd($request) ? 'programme-director/dashboard' : 'country-rep/dashboard');
+    }
+
+    /**
+     * For a Programme Director: are applications shared with them (their country has no Country Representative with a login)?
+     * Asked of the API (which owns that rule) and remembered for a few minutes, for the menu and the dashboard.
+     */
+    public static function sharedWithProgrammeDirector(): ?object
+    {
+        $id = auth()->id();
+        if (! $id) {
+            return null;
+        }
+        $a = \Illuminate\Support\Facades\Cache::remember("rv_pd_access_{$id}", 600, function () {
+            $r = app(ApiClient::class)->get('salesforce/review/access', ['mode' => 'programme_director'], 20);
+
+            return $r->successful() ? $r->json() : ['allowed' => false, 'waiting' => 0];
+        });
+
+        return ! empty($a['allowed']) ? (object) $a : null;
     }
 
     public function queue(Request $request)
     {
         $r = $this->api->get('salesforce/review/queue', $request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country', 'late', 'sort']) + ['mode' => $this->mode($request)], 60);
         if ($r->failed()) {
-            return redirect($this->staff($request) ? 'admin/salesforce' : 'country-rep/dashboard')->with('error', $r->json('message') ?: 'Could not load the applications.');
+            return redirect($this->home($request))->with('error', $r->json('message') ?: 'Could not load the applications.');
         }
         $user = auth()->user();
 
-        return view('review.queue', ['q' => $r->object(), 'base' => $this->base($request), 'staff' => $this->staff($request), 'filters' => $request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country', 'late', 'sort']),
+        return view('review.queue', ['q' => $r->object(), 'base' => $this->base($request), 'home' => $this->home($request), 'pd' => $this->pd($request), 'staff' => $this->staff($request), 'filters' => $request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country', 'late', 'sort']),
             'header_title' => 'Applications to review', 'userRoles' => $user->getRoles(), 'activeRole' => $user->getActiveRole(), 'photo' => $user->photoUrl()]);
     }
 
@@ -49,7 +79,7 @@ class ApplicationReviewController extends Controller
         }
 
         return view('review.show', ['d' => $r->object(), 'base' => $this->base($request), 'staff' => $this->staff($request), 'filters' => $request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country']),
-            'header_title' => 'Review application']);
+            'header_title' => 'Review application', 'home' => $this->home($request), 'pd' => $this->pd($request)]);
     }
 
     public function refresh(Request $request, int $id)
@@ -104,5 +134,56 @@ class ApplicationReviewController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=3600',
         ]);
+    }
+
+    // ── Secretariat: take the list out, remind the reviewers ─────────────────────────────────────────────
+
+    /** The list as the Secretariat is looking at it (same filters), as a spreadsheet-friendly CSV. */
+    public function exportList(Request $request)
+    {
+        abort_unless($this->staff($request), 403);
+        $r = $this->api->get('salesforce/review/queue', $request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country', 'late', 'sort']) + ['mode' => 'staff'], 60);
+        abort_if($r->failed(), 502, 'Could not read the list.');
+        $rows = $r->json('rows') ?? [];
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Applicant', 'E-mail', 'Application', 'Country', 'Hospital', 'Programme', 'Level', 'Applied', 'Days waiting', 'Stage']);
+            foreach ($rows as $a) {
+                fputcsv($out, [$a['applicant_name'] ?: $a['name'], $a['applicant_email'], $a['name'], $a['country'], $a['hospital_name'], $a['programme_name'], $a['application_level'] ?? '', $a['date_of_application'], $a['waiting_days'] ?? '', $a['effective_stage']]);
+            }
+            fclose($out);
+        }, 'applications-' . now()->format('Y-m-d') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** The documents of that list in one zip (what is already on the server), with the list inside it. */
+    public function exportDocuments(Request $request)
+    {
+        abort_unless($this->staff($request), 403);
+        $r = $this->api->get('salesforce/review/export/documents', $request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country', 'late']) + ['mode' => 'staff'], 300);
+        if ($r->failed()) {
+            return back()->with('error', $r->json('message') ?: 'The documents could not be packed.');
+        }
+
+        return response($r->body(), 200, ['Content-Type' => 'application/zip', 'Content-Disposition' => 'attachment; filename="applications-' . now()->format('Y-m-d') . '.zip"']);
+    }
+
+    /** Who would be reminded, and the e-mail as it would go (JSON for the box on the page). */
+    public function reminders(Request $request)
+    {
+        abort_unless($this->staff($request), 403);
+        $r = $this->api->get('salesforce/review/reminders', ['mode' => 'staff'], 60);
+
+        return response()->json($r->json() ?: ['message' => 'Could not load the reminders.'], $r->status() ?: 502);
+    }
+
+    public function sendReminders(Request $request)
+    {
+        abort_unless($this->staff($request), 403);
+        $data = $request->validate(['keys' => 'required|array|min:1', 'keys.*' => 'string', 'subject' => 'required|string|max:250', 'body' => 'required|string', 'test' => 'sometimes|boolean', 'again' => 'sometimes|boolean']);
+        $r = $this->api->post('salesforce/review/reminders', $data + ['mode' => 'staff'], 120);
+
+        return response()->json($r->json() ?: ['message' => 'The reminders could not be sent.'], $r->status() ?: 502);
     }
 }

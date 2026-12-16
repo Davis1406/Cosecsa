@@ -1051,6 +1051,13 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
                                 <p>Review applications</p>
                             </a>
                         </li>
+                        @elseif (Auth::user()->getActiveRole() == 4 && \App\Http\Controllers\ApplicationReviewController::sharedWithProgrammeDirector())
+                        <li class="nav-item">
+                            <a href="{{ url('programme-director/applications') }}" class="nav-link @if (Request::segment(2) == 'applications') active @endif">
+                                <i class="nav-icon fas fa-clipboard-check"></i>
+                                <p>Review applications</p>
+                            </a>
+                        </li>
                         @endif
                         <li class="nav-item">
                             <a href="{{ url('messages') }}"
