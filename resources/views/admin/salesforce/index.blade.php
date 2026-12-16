@@ -103,6 +103,9 @@
                         </div>
                     </div>
                     <div class="d-flex" style="gap:.5rem;">
+                        <a href="{{ url('admin/salesforce/review') }}" class="btn btn-light btn-sm font-weight-bold">
+                            <i class="fas fa-clipboard-check mr-1"></i>Review queue
+                        </a>
                         <a href="{{ url('admin/salesforce/populate-trainees') }}" class="btn btn-light btn-sm font-weight-bold">
                             <i class="fas fa-user-graduate mr-1"></i>Populate Trainees
                         </a>

@@ -30,7 +30,19 @@ class PortalController extends Controller
 
     public function countryRep()
     {
-        return $this->show('portal.country-rep', 'My Country', $this->data->countryRep(Auth::id()));
+        // Applications from their countries waiting for them (Salesforce writes "Tanzania, United Republic of" where the MIS says "Tanzania")
+        $names = \Illuminate\Support\Facades\DB::table('country_reps')->join('countries', 'countries.id', '=', 'country_reps.country_id')
+            ->where('country_reps.user_id', Auth::id())->where('country_reps.status', 'active')->pluck('countries.country_name')->all();
+        $waiting = $names ? \Illuminate\Support\Facades\DB::table('salesforce_applications')
+            ->whereIn('application_stage', ['Application Received', 'In the Approval Process', 'Question'])
+            ->whereBetween('date_of_application', ['2026-07-01', '2027-06-30'])
+            ->where(function ($q) use ($names) {
+                foreach ($names as $n) {
+                    $q->orWhere('country', $n)->orWhere('country', 'like', str_replace(['%', '_'], ['\\%', '\\_'], $n) . ',%');
+                }
+            })->selectRaw("sum(application_stage != 'Question') as todo, sum(application_stage = 'Question') as asked")->first() : null;
+
+        return $this->show('portal.country-rep', 'My Country', $this->data->countryRep(Auth::id()) + ['reviewWaiting' => $waiting]);
     }
 
     private function show(string $view, string $title, array $data)

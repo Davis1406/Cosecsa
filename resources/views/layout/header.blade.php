@@ -1044,6 +1044,14 @@ body.dark-mode #globalSearchResults .gs-recent-head a { color:#f48a8a; }
                                 <p>Dashboard</p>
                             </a>
                         </li>
+                        @if (Auth::user()->getActiveRole() == 5)
+                        <li class="nav-item">
+                            <a href="{{ url('country-rep/applications') }}" class="nav-link @if (Request::segment(2) == 'applications') active @endif">
+                                <i class="nav-icon fas fa-clipboard-check"></i>
+                                <p>Review applications</p>
+                            </a>
+                        </li>
+                        @endif
                         <li class="nav-item">
                             <a href="{{ url('messages') }}"
                                 class="nav-link @if (Request::segment(1) == 'messages') active @endif">

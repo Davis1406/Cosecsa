@@ -12,6 +12,19 @@
         @include('portal._empty', ['title' => 'No country found', 'text' => 'Your login is not linked to a country yet.'])
       @endif
 
+      @if(!empty($reviewWaiting))
+        <a href="{{ url('country-rep/applications') }}" class="portal-card d-block" style="text-decoration:none;border-left:4px solid #a02626;">
+          <div class="portal-card-body d-flex align-items-center flex-wrap" style="gap:1rem;">
+            <div class="portal-tile mb-0" style="border:0;box-shadow:none;padding:0;"><div class="icon" style="width:52px;height:52px;"><i class="fas fa-clipboard-check"></i></div></div>
+            <div>
+              <div style="font-size:1.1rem;font-weight:700;color:#2d2d2d;">{{ (int) $reviewWaiting->todo }} application(s) waiting for your review</div>
+              <div class="text-muted" style="font-size:.9rem;">@if((int) $reviewWaiting->asked){{ (int) $reviewWaiting->asked }} with a question out to the applicant · @endif Open documents, see why something is in question, and approve or reject without leaving the MIS.</div>
+            </div>
+            <span class="btn btn-sm ml-auto font-weight-bold" style="background:#a02626;color:#fff;">Start reviewing <i class="fas fa-arrow-right ml-1"></i></span>
+          </div>
+        </a>
+      @endif
+
       @foreach($countries as $c)
         <h4 class="mb-3" style="color:#2d2d2d;"><i class="fas fa-globe-africa mr-2" style="color:#a02626;"></i>{{ $c->country_name }}</h4>
 

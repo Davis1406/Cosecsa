@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+### Added - Review Salesforce applications in the MIS (2026-12-18)
+- Country Representatives: new **Review applications** (sidebar and a card on the dashboard) at `country-rep/applications`. A queue of their
+  countries' applications (To review / Question sent / Approved / Rejected, longest waiting first, search, programme, hospital, late), then one
+  page per applicant: the application in Salesforce's sections, the documents beside it (PDF and images open in the page, zoom, rotate, full
+  screen, 1–9 to switch), the notes that say why it is in question or was rejected, the stage history, and checks (no degree/registration
+  evidence, no training post, hospital accreditation, already in the MIS, other applications from the same e-mail).
+- Approve / Ask a question / Reject from the same page. A question or rejection must say why (quick phrases to start from; a rejection also
+  takes a reason). Undo for a decision that has not reached Salesforce, "go to next" after deciding, and keyboard shortcuts (J/K, A/Q/R, ?).
+- The Secretariat has the same pages for every country at `admin/salesforce/review` (button "Review queue" on the Salesforce list).
+- Decisions are saved at once and shown in the queue; they are written to Salesforce only when the API's write-back is switched on.
+- Files: `ApplicationReviewController`, views `review/queue`, `review/show`, `review/_style`, routes under `portal:5` and `admin/salesforce/review`.
+
 ### Added - Admission letter: Membership for MCS, Fellowship for FCS (2026-12-17)
 - The letter editor has a new `{{qualification}}` field. In the Admission Letter, "…leads to the qualification of Membership of College of Surgeons of
   East, Central and Southern Africa, MCS (ECSA)" now follows the programme: the Membership (MCS) for MCS trainees and the Fellowship

@@ -498,6 +498,14 @@ Route::get('admin/fellowship-by-election/{id}/file/{slot}',  [ElectionApplicatio
 Route::get('admin/salesforce',           [SalesforceSyncController::class, 'index'])->name('admin.salesforce.index');
 Route::post('admin/salesforce/sync',     [SalesforceSyncController::class, 'sync'])->name('admin.salesforce.sync');
 Route::get('admin/salesforce/view/{id}', [SalesforceSyncController::class, 'show'])->name('admin.salesforce.show');
+// Review queue (the Secretariat sees every country; Country Representatives use country-rep/applications)
+Route::get('admin/salesforce/review', [\App\Http\Controllers\ApplicationReviewController::class, 'queue'])->name('admin.salesforce.review');
+Route::get('admin/salesforce/review/file/{fileId}', [\App\Http\Controllers\ApplicationReviewController::class, 'file'])->whereNumber('fileId')->name('admin.salesforce.review.file');
+Route::post('admin/salesforce/review/undo/{reviewId}', [\App\Http\Controllers\ApplicationReviewController::class, 'undo'])->whereNumber('reviewId')->name('admin.salesforce.review.undo');
+Route::post('admin/salesforce/review/push/{reviewId?}', [\App\Http\Controllers\ApplicationReviewController::class, 'push'])->whereNumber('reviewId')->name('admin.salesforce.review.push');
+Route::get('admin/salesforce/review/{id}', [\App\Http\Controllers\ApplicationReviewController::class, 'show'])->whereNumber('id')->name('admin.salesforce.review.show');
+Route::post('admin/salesforce/review/{id}/decision', [\App\Http\Controllers\ApplicationReviewController::class, 'decide'])->whereNumber('id')->name('admin.salesforce.review.decide');
+Route::post('admin/salesforce/review/{id}/refresh', [\App\Http\Controllers\ApplicationReviewController::class, 'refresh'])->whereNumber('id')->name('admin.salesforce.review.refresh');
 Route::get('admin/salesforce/populate-trainees',  [SalesforceSyncController::class, 'populateTraineesPreview'])->name('admin.salesforce.populate-trainees.preview');
 Route::post('admin/salesforce/populate-trainees', [SalesforceSyncController::class, 'populateTraineesApply'])->name('admin.salesforce.populate-trainees.apply');
 
@@ -862,6 +870,15 @@ Route::group(['middleware' => 'portal:4'], function () {
 });
 Route::group(['middleware' => 'portal:5'], function () {
     Route::get('country-rep/dashboard', [\App\Http\Controllers\PortalController::class, 'countryRep'])->name('country-rep.dashboard');
+
+    // Reviewing applications from Salesforce inside the MIS (their own countries only; the API re-checks).
+    $review = \App\Http\Controllers\ApplicationReviewController::class;
+    Route::get('country-rep/applications', [$review, 'queue'])->name('country-rep.applications');
+    Route::get('country-rep/applications/file/{fileId}', [$review, 'file'])->whereNumber('fileId')->name('country-rep.applications.file');
+    Route::post('country-rep/applications/undo/{reviewId}', [$review, 'undo'])->whereNumber('reviewId')->name('country-rep.applications.undo');
+    Route::get('country-rep/applications/{id}', [$review, 'show'])->whereNumber('id')->name('country-rep.applications.show');
+    Route::post('country-rep/applications/{id}/decision', [$review, 'decide'])->whereNumber('id')->name('country-rep.applications.decide');
+    Route::post('country-rep/applications/{id}/refresh', [$review, 'refresh'])->whereNumber('id')->name('country-rep.applications.refresh');
 });
 Route::group(['middleware' => 'portal:8'], function () {
     Route::get('member/dashboard', [\App\Http\Controllers\PortalController::class, 'member'])->name('member.dashboard');
