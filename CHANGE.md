@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added - Switch role from the applications list (2026-12-18)
+- People who are Country Representatives and also hold another role (examiner, programme director, fellow, member) get a "Switch to ..." button in the header of the applications list, since they now open on that page.
+
 ### Changed - Review: decisions in the header, Country Reps open on Applications, first-visit guide, numbered and sortable list (2026-12-18)
 - The Approve / Under review / Ask a question / Reject buttons now sit in the application header card, above the stage path. Once the header scrolls away, a compact copy appears in the top bar.
 - Country Representatives (and impersonation / role switching) now open on "Applications to review" after login instead of the dashboard.

@@ -34,6 +34,16 @@
         <div class="ml-auto d-flex flex-wrap" style="gap:.5rem;" data-tour="guide">
           <button type="button" class="rv-btn ghost sm" id="rvTourBtn"><i class="far fa-question-circle"></i>Show me around</button>
           <a href="{{ route('guide.application-review') }}" target="_blank" rel="noopener" class="rv-btn ghost sm"><i class="fas fa-photo-video"></i>Picture guide</a>
+          @php
+            $myRoles = $staff ? [] : array_values(array_filter(auth()->user()->getRoles(), fn ($r) => (int) $r !== 5));
+            $roleNames = [1 => 'Admin', 2 => 'Trainee', 4 => 'Programme Director', 7 => 'Fellow', 8 => 'Member', 9 => 'Examiner'];
+            $roleIcons = [1 => 'fa-shield-alt', 2 => 'fa-user-graduate', 4 => 'fa-chalkboard-teacher', 7 => 'fa-award', 8 => 'fa-id-badge', 9 => 'fa-user-md'];
+          @endphp
+          @foreach($myRoles as $r)
+            @if(isset($roleNames[$r]))
+              <form action="{{ route('switch.role') }}" method="POST" class="d-inline">@csrf<input type="hidden" name="role" value="{{ $r }}"><button type="submit" class="rv-btn neutral sm" title="Switch to your {{ $roleNames[$r] }} role"><i class="fas fa-exchange-alt"></i>Switch to {{ $roleNames[$r] }}</button></form>
+            @endif
+          @endforeach
           @if($staff)<a href="{{ url('admin/salesforce') }}" class="rv-btn neutral sm"><i class="fas fa-list"></i>Salesforce list</a>@else<a href="{{ url('country-rep/dashboard') }}" class="rv-btn neutral sm"><i class="fas fa-home"></i>Dashboard</a>@endif
           @if($first && ($q->tile ?? 'todo') === 'todo')
             <a id="rvStart" href="{{ url($base . '/' . $first->id) . '?' . http_build_query($ctx + ['tile' => 'todo']) }}" class="rv-btn brand sm"><i class="fas fa-play"></i>Start reviewing</a>
