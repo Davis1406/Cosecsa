@@ -344,7 +344,6 @@
                             <option value="">All</option>
                             <option value="^\s*Sent\s*$">Sent</option>
                             <option value="Not sent">Not sent</option>
-                            <option value="No new trainee|Already in the MIS">No new trainee</option>
                         </select>
                     </div>
                     @endif
@@ -414,10 +413,8 @@
                                             <span class="stage-pill stage-complete" title="{{ $app->admission_letter_sent_at ? 'Sent ' . \Carbon\Carbon::parse($app->admission_letter_sent_at)->format('d M Y') . ' from College Letters' : 'Marked as sent (before letters were sent from College Letters)' }}"><i class="fas fa-check mr-1"></i>Sent</span>
                                         @elseif(($app->admission_letter ?? null) === 'pending')
                                             <span class="stage-pill stage-received" title="This new trainee has not been sent an admission letter yet. College Letters > Admission Letter."><i class="far fa-clock mr-1"></i>Not sent</span>
-                                        @elseif(!empty($app->existing_entry_number))
-                                            <span class="stage-pill stage-default" title="Already in the MIS, so no new trainee was created and no new admission letter is due.">Already in the MIS</span>
                                         @else
-                                            <span class="stage-pill stage-default" title="No trainee record yet (the application has not been populated), so there is no letter to send.">No new trainee</span>
+                                            —
                                         @endif
                                     </td>
                                     @endif

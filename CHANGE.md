@@ -5,7 +5,7 @@
 ## [Unreleased]
 
 ### Changed - Salesforce list: "Letter sent" now reads "Sent" (2026-12-22)
-- The Admission letter column and its filter on the Complete list say "Sent" instead of "Letter sent". The filter matches the whole word, so it does not also pick up "Not sent".
+- The Admission letter column and its filter on the Complete list say "Sent" instead of "Letter sent", and only "Sent" / "Not sent" are shown: "No new trainee" and "Already in the MIS" are gone from the column and the filter (a dash where no letter applies). The filter matches the whole word, so it does not also pick up "Not sent".
 
 ### Fixed - Switch Profile did nothing for examiners with many pages to pre-load (2026-12-22)
 - The examiner dashboard pre-loads exam pages for offline marking, and the menu polls for messages. Requests of that kind still running when someone clicked "Switch Profile" (e.g. to Country Rep) finished afterwards and wrote their older copy of the session back, putting the role back to Examiner. New `StartSessionQuietly` (replaces `StartSession` in the web group): a GET made by the browser itself (fetch / pre-load, not a page the person opened) for `examiner/*` or `messages/*` does not save the session; it only touches the session file so it still counts as activity. Pages the person opens, and every POST, save as before.
