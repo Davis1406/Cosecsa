@@ -108,7 +108,7 @@
   <p>The four decision buttons sit in the header, right under the applicant's name. The stage it is at in Salesforce is shown at the top right of that card.</p>
   <div class="scr">
     <div class="m-head"><div class="t"><div class="m-ico"></div><div><div style="color:var(--muted);font-size:.66rem;font-weight:700">APPLICATION · A. HASSAN – MCS GENERAL SURGERY</div><h4>Amina Hassan</h4></div></div>
-      <div class="m-path m-acts"><span>✓ Approve</span><span>⏳ Under review</span><span>? Ask a question</span><span>✕ Reject</span></div></div>
+      <div class="m-path m-acts"><span class="now">Application Received</span><span>✓ Approve</span><span>⏳ Under review</span><span>? Ask a question</span><span>✕ Reject</span></div></div>
     <span class="pin p" style="right:1rem;top:5.2rem;">1</span>
   </div>
   <ul class="legend">

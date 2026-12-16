@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added - Review: "Application Received" as the first step of the decision strip (2026-12-18)
+- The strip now starts with "Application Received", lit in the COSECSA maroon while the application has not been decided, ticked (soft maroon) once it has moved on. It is not a button. The stage is still shown in the pill at the top right.
+
 ### Changed - Review: smaller, quieter decision buttons (2026-12-18)
 - The four decision chevrons are compact (about 2.2 rem high, grouped on the left) and neutral at rest; the icon takes its colour on hover. On a phone they share the row without icons.
 

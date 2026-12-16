@@ -175,17 +175,21 @@
     .rv-btn.lg { height:2.7rem; padding:0 1.25rem; font-size:.95rem; border-radius:.65rem; }
     /* the four decisions: the stage-path shape, small and quiet. Neutral at rest; the icon takes its colour when you hover */
     .rv-acts { padding:.15rem 1.25rem .85rem; }
-    .rv-acts li { flex:0 0 10.5rem; min-width:0 !important; margin-right:-.4rem !important; padding:0 !important; cursor:pointer; height:2.2rem !important; clip-path:none !important; background:transparent !important; border-radius:0 !important; --rv-act-line:var(--rv-border2); --ic:var(--rv-muted);
+    .rv-acts li { flex:0 0 10.5rem; min-width:0 !important; margin-right:-.4rem !important; padding:0 !important; cursor:pointer; height:2.2rem !important; clip-path:none !important; background:transparent !important; box-shadow:none !important; border-radius:0 !important; --rv-act-line:var(--rv-border2); --ic:var(--rv-muted);
         filter:drop-shadow(1px 0 0 var(--rv-act-line)) drop-shadow(-1px 0 0 var(--rv-act-line)) drop-shadow(0 1px 0 var(--rv-act-line)) drop-shadow(0 -1px 0 var(--rv-act-line)); transition:filter .15s; }
     .rv-acts li:hover { z-index:2; --rv-act-line:var(--rv-border2); }
     .rv-acts li:has([data-decide=approve]) { --ic:#16a34a; } .rv-acts li:has([data-decide=review]) { --ic:#2563eb; } .rv-acts li:has([data-decide=question]) { --ic:#7c3aed; } .rv-acts li:has([data-decide=reject]) { --ic:#dc2626; }
     .rv-acts li button { appearance:none; border:0; margin:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; gap:.45rem; padding:0 .9rem 0 1.15rem; font:inherit; font-size:.8rem; font-weight:700; letter-spacing:.01em; color:var(--rv-text); background:var(--rv-surface); cursor:inherit; white-space:nowrap; outline:0;
         clip-path:polygon(0 0,calc(100% - .65rem) 0,100% 50%,calc(100% - .65rem) 100%,0 100%,.65rem 50%); transition:background .15s; }
-    .rv-acts li:first-child button { padding-left:.9rem; border-radius:2rem 0 0 2rem; clip-path:polygon(0 0,calc(100% - .65rem) 0,100% 50%,calc(100% - .65rem) 100%,0 100%); }
+    .rv-acts li.rv-step { flex-basis:12.5rem; cursor:default; }
+    .rv-acts li.rv-step span { width:100%; height:100%; display:flex; align-items:center; justify-content:center; gap:.4rem; padding:0 .9rem 0 .9rem; font-size:.8rem; font-weight:800; white-space:nowrap; border-radius:2rem 0 0 2rem; clip-path:polygon(0 0,calc(100% - .65rem) 0,100% 50%,calc(100% - .65rem) 100%,0 100%); background:var(--rv-surface); color:var(--rv-muted); }
+    .rv-acts li.rv-step.now { --rv-act-line:var(--rv-brand2); } .rv-acts li.rv-step.now span { background:var(--rv-brand); color:#fff; }
+    .rv-acts li.rv-step.done span { background:var(--rv-brand-soft); color:var(--rv-brand-text); } .rv-acts li.rv-step.done { --rv-act-line:var(--rv-border2); }
+    .rv-acts li.rv-step:hover { --rv-act-line:var(--rv-brand2); } .rv-acts li.rv-step.done:hover { --rv-act-line:var(--rv-border2); }
     .rv-acts li button i { font-size:.78rem; color:var(--rv-muted); transition:color .15s; }
     .rv-acts li:hover button:not(:disabled), .rv-acts li button:focus-visible { background:var(--rv-hover); } .rv-acts li:hover button:not(:disabled) i, .rv-acts li button:focus-visible i { color:var(--ic); }
     .rv-acts li:has(button:disabled) { cursor:not-allowed; } .rv-acts li button:disabled { background:var(--rv-surface2); color:var(--rv-muted); opacity:.65; }
-    @media (max-width:640px) { .rv-acts li { flex:1 1 0; } .rv-acts li button { padding:0 .5rem 0 .8rem; font-size:.74rem; gap:.3rem; } .rv-acts li button i { display:none; } }
+    @media (max-width:640px) { .rv-acts li, .rv-acts li.rv-step { flex:1 1 0; } .rv-acts li.rv-step span { padding:0 .4rem 0 .6rem; font-size:.7rem; } .rv-acts li button { padding:0 .5rem 0 .8rem; font-size:.74rem; gap:.3rem; } .rv-acts li button i { display:none; } }
     .rv-decide.locked { display:flex; color:var(--rv-muted); font-weight:600; font-size:.9rem; gap:.6rem; align-items:center; padding:.6rem .9rem; margin:0 1.25rem .6rem; border:1px dashed var(--rv-border2); border-radius:.7rem; }
     #rvDoc .modal-dialog { max-width:min(1080px,94vw); }
     #rvFit span { margin-left:.1rem; }

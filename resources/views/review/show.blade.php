@@ -54,6 +54,8 @@
           {{-- the four decisions take the place of the stage path, in the same shape --}}
           @php $canReview = $a->application_stage === 'Application Received'; @endphp
           <ol class="rv-path rv-acts" aria-label="Decision" data-tour="decide">
+            {{-- where it stands: lit in the COSECSA maroon while nothing has been decided yet, ticked once it has moved on --}}
+            <li class="rv-step {{ $canReview ? 'now' : 'done' }}" title="{{ $canReview ? 'Not decided yet' : 'Received; now at ' . $stage }}"><span>@if(!$canReview)<i class="fas fa-check"></i>@endif Application Received</span></li>
             <li><button type="button" data-decide="approve" title="Approve (A)"><i class="fas fa-check"></i>Approve</button></li>
             <li><button type="button" data-decide="review" title="{{ $canReview ? 'Mark as under review' : 'Only for an application that has just been received' }}" {{ $canReview ? '' : 'disabled' }}><i class="fas fa-hourglass-half"></i>Under review</button></li>
             <li><button type="button" data-decide="question" title="Ask the applicant a question (Q)"><i class="fas fa-question"></i>Ask a question</button></li>
