@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added - Admission letter: Membership for MCS, Fellowship for FCS (2026-12-17)
+- The letter editor has a new `{{qualification}}` field. In the Admission Letter, "…leads to the qualification of Membership of College of Surgeons of
+  East, Central and Southern Africa, MCS (ECSA)" now follows the programme: the Membership (MCS) for MCS trainees and the Fellowship
+  (…, FCS (ECSA)) for FCS trainees.
+
 ### Changed - Salesforce applications table on small screens, column chooser, admission letter bar (2026-12-16)
 - `admin/salesforce`: on a phone or narrow window the table shows the applicant, stage, admission letter and the view button, and folds the rest
   under the row (tap the + at the start of the row); nothing scrolls sideways.

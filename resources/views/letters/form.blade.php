@@ -56,9 +56,10 @@
 
               <div class="alert alert-light border" style="font-size:.82rem;">
                 <strong>Merge fields</strong> <span class="text-muted">&mdash; click one to put it into the letter body at the cursor</span><br>
-                @foreach(['name','first_name','email','country','programme','hospital','entry_number','exam_year','admission_year','sfs_username','sfs_password','date'] as $mf)
+                @foreach(['name','first_name','email','country','programme','qualification','hospital','entry_number','exam_year','admission_year','sfs_username','sfs_password','date'] as $mf)
                   <button type="button" class="lt-chip" data-field="{{ $mf }}">&#123;&#123;{{ $mf }}&#125;&#125;</button>
                 @endforeach
+                <div class="text-muted mt-1"><code>&#123;&#123;qualification&#125;&#125;</code> becomes the award of the person's programme: <em>Membership of College of Surgeons of East, Central and Southern Africa, MCS (ECSA)</em> for MCS, <em>Fellowship of College of Surgeons of East, Central and Southern Africa, FCS (ECSA)</em> for any FCS programme.</div>
               </div>
 
               @php
