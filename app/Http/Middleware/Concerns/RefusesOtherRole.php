@@ -13,9 +13,24 @@ use Symfony\Component\HttpFoundation\Response;
  */
 trait RefusesOtherRole
 {
+    /**
+     * A request the browser makes by itself (a fetch, an image, a pre-loading of pages) rather than one the person
+     * navigated to. The examiner dashboard pre-loads other examiner pages for offline use; those still in flight when
+     * someone switches role must fail quietly, not leave "You are not authorized" waiting on the next page they open.
+     */
+    protected function isBackgroundRequest(Request $request): bool
+    {
+        $dest = $request->headers->get('Sec-Fetch-Dest');
+
+        return $request->expectsJson() || $request->ajax() || ($dest !== null && ! in_array($dest, ['document', 'iframe', 'frame'], true));
+    }
+
     /** $needsRole is the active role this area is for. */
     protected function refuse(Request $request, int $needsRole): Response
     {
+        if ($this->isBackgroundRequest($request)) {
+            return response()->json(['message' => 'The role now in use on this browser cannot use this page.'], 403);
+        }
         // Working as this very role but not allowed in: there is nowhere to send them ("/" would come straight back).
         if ((int) Auth::user()->getActiveRole() === $needsRole) {
             Auth::logout();

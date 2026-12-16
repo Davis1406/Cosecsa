@@ -24,6 +24,12 @@ class PortalMiddleware
             return $next($request);
         }
 
+        // a background request from a page of the role they just left: fail quietly (no message left for the next page)
+        $dest = $request->headers->get('Sec-Fetch-Dest');
+        if ($request->expectsJson() || $request->ajax() || ($dest !== null && ! in_array($dest, ['document', 'iframe', 'frame'], true))) {
+            return response()->json(['message' => 'The role now in use on this browser cannot use this page.'], 403);
+        }
+
         // Signed in, but working as another role: "/" sends them to that role's own dashboard.
         return redirect('')->with('error', 'You are not authorized to access this page.');
     }

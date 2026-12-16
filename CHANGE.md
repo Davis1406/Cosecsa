@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Fixed - "You are not authorized to access this page" after switching role (2026-12-18)
+- The examiner dashboard pre-loads other examiner pages in the background. Requests still in flight when someone switched role were refused with a redirect that left that message waiting on the next page. Background requests from a page of the role just left now get a quiet 403 instead; normal page visits are refused as before.
+
 ### Added - Switch role from the applications list (2026-12-18)
 - People who are Country Representatives and also hold another role (examiner, programme director, fellow, member) get a "Switch to ..." button in the header of the applications list, since they now open on that page.
 
