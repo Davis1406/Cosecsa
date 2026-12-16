@@ -51,16 +51,17 @@
           <div class="d-flex align-items-center" style="gap:.4rem;"><span class="rv-pill {{ $pill }}">{{ $stage }}</span>@if($pending && $pending->status !== 'sent')<span class="rv-pill" title="The stage you set here">decided here</span>@endif</div>
         </div>
         @if($d->can_decide)
-          <div class="rv-decide" data-tour="decide">
-            <button class="rv-btn success lg" data-decide="approve"><i class="fas fa-check"></i>Approve<kbd>A</kbd></button>
-            @if($a->application_stage === 'Application Received')<button class="rv-btn blue lg" data-decide="review"><i class="fas fa-hourglass-half"></i>Under review</button>@endif
-            <button class="rv-btn ask lg" data-decide="question"><i class="fas fa-question"></i>Ask a question<kbd style="background:rgba(124,58,237,.18)">Q</kbd></button>
-            <button class="rv-btn danger lg" data-decide="reject"><i class="fas fa-times"></i>Reject<kbd>R</kbd></button>
-          </div>
+          {{-- the four decisions take the place of the stage path, in the same shape --}}
+          @php $canReview = $a->application_stage === 'Application Received'; @endphp
+          <ol class="rv-path rv-acts" aria-label="Decision" data-tour="decide">
+            <li><button type="button" data-decide="approve" title="Approve (A)"><i class="fas fa-check"></i>Approve</button></li>
+            <li><button type="button" data-decide="review" title="{{ $canReview ? 'Mark as under review' : 'Only for an application that has just been received' }}" {{ $canReview ? '' : 'disabled' }}><i class="fas fa-hourglass-half"></i>Under review</button></li>
+            <li><button type="button" data-decide="question" title="Ask the applicant a question (Q)"><i class="fas fa-question"></i>Ask a question</button></li>
+            <li><button type="button" data-decide="reject" title="Reject (R)"><i class="fas fa-times"></i>Reject</button></li>
+          </ol>
         @else
           <div class="rv-decide locked"><i class="fas fa-lock"></i><span>At "{{ $a->application_stage }}": past the review stage, so there is nothing to decide here.</span></div>
-        @endif
-        <ol class="rv-path" aria-label="Application stage" data-tour="path">
+        <ol class="rv-path" aria-label="Application stage" >
           @php
             $flow = ['Application Received', 'In the Approval Process', 'Question', 'Approved', 'Invoiced', 'Complete'];
             $pos = array_search($stage, $flow, true);
@@ -73,6 +74,7 @@
           @endforeach
           @if($off)<li class="{{ in_array($stage, ['Rejected', 'Withdrawn by applicant']) ? 'end-bad' : 'end-neutral' }}" title="{{ $stage }}">{{ $stage }}</li>@endif
         </ol>
+        @endif
         <div class="rv-meta">
           @if($a->programme_name)<span><i class="fas fa-graduation-cap"></i><strong>{{ $a->programme_name }}</strong></span>@endif
           @if($a->hospital_name)<span><i class="fas fa-hospital"></i>{{ $a->hospital_name }}</span>@endif

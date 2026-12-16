@@ -173,8 +173,11 @@
 
     /* ───────── round two: decision row in the header, numbered + sortable table, smaller popup, first-visit guide ───────── */
     .rv-btn.lg { height:2.7rem; padding:0 1.25rem; font-size:.95rem; border-radius:.65rem; }
-    .rv-decide { display:flex; gap:.6rem; flex-wrap:wrap; margin:0 1.25rem .95rem; } .rv-decide .rv-btn { flex:1 1 9rem; }
-    .rv-decide.locked { color:var(--rv-muted); font-weight:600; font-size:.9rem; gap:.6rem; align-items:center; padding:.6rem .9rem; border:1px dashed var(--rv-border2); border-radius:.7rem; }
+    .rv-acts { padding-top:.2rem; } .rv-acts li { padding:0; cursor:pointer; height:2.9rem; transition:background .15s, color .15s; }
+    .rv-acts li:hover { background:var(--rv-border); color:var(--rv-text); } .rv-acts li:has(button:disabled) { cursor:not-allowed; opacity:.5; } .rv-acts li:has(button:disabled):hover { background:var(--rv-path-todo); color:var(--rv-path-todo-fg); }
+    .rv-acts li button { appearance:none; background:transparent; border:0; margin:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; gap:.5rem; padding:0 1.1rem 0 1.4rem; font:inherit; color:inherit; cursor:inherit; white-space:nowrap; outline-offset:-3px; }
+    .rv-acts li:first-child button { padding-left:1.1rem; } .rv-acts li button i { font-size:.85rem; }
+    .rv-decide.locked { display:flex; color:var(--rv-muted); font-weight:600; font-size:.9rem; gap:.6rem; align-items:center; padding:.6rem .9rem; margin:0 1.25rem .6rem; border:1px dashed var(--rv-border2); border-radius:.7rem; }
     #rvDoc .modal-dialog { max-width:min(1080px,94vw); }
     #rvFit span { margin-left:.1rem; }
 

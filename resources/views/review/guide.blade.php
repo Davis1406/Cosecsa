@@ -105,16 +105,14 @@
 
 <section class="step" id="s3">
   <h2><span class="n">3</span>Read the application</h2>
-  <p>The decision buttons sit in the header, right under the applicant's name, together with the stage path from Salesforce.</p>
+  <p>The four decision buttons sit in the header, right under the applicant's name. The stage it is at in Salesforce is shown at the top right of that card.</p>
   <div class="scr">
     <div class="m-head"><div class="t"><div class="m-ico"></div><div><div style="color:var(--muted);font-size:.66rem;font-weight:700">APPLICATION · A. HASSAN – MCS GENERAL SURGERY</div><h4>Amina Hassan</h4></div></div>
-      <div class="m-dec"><span class="btn ok">✓ Approve</span><span class="btn bl">Under review</span><span class="btn as">? Ask a question</span><span class="btn no">✕ Reject</span></div>
-      <div class="m-path"><span class="now">Application Received</span><span>In the Approval Process</span><span>Question</span><span>Approved</span><span>Invoiced</span><span>Complete</span></div></div>
-    <span class="pin p" style="right:1rem;top:5rem;">1</span><span class="pin p" style="right:1rem;top:8.1rem;">2</span>
+      <div class="m-path m-acts"><span>✓ Approve</span><span>⏳ Under review</span><span>? Ask a question</span><span>✕ Reject</span></div></div>
+    <span class="pin p" style="right:1rem;top:5.2rem;">1</span>
   </div>
   <ul class="legend">
     <li><span class="p">1</span><span><strong>Your decision</strong>: Approve, mark as under review, ask the applicant a question, or reject.</span></li>
-    <li><span class="p">2</span><span><strong>Stage path</strong>: where the application stands in Salesforce right now.</span></li>
   </ul>
   <div class="tip">Below the header, the applicant's details are on the left. Orange or red notes are things worth checking before you approve, for example no proof of a medical registration, or an earlier application from the same e-mail address.</div>
 </section>

@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed - Review page: the four decisions replace the stage path (2026-12-18)
+- In the application header the stage path is replaced by the four decisions (Approve, Under review, Ask a question, Reject) in the same chevron shape and neutral colours. Under review is greyed out unless the application is at "Application Received". The stage is still shown in the pill at the top right, and the path remains for applications past the review stage.
+
 ### Changed - Review page: the four decisions sit only in the header (2026-12-18)
 - The Approve / Under review / Ask a question / Reject buttons are one row across the application header, with nothing else in that row. The copy in the top bar and the "Your decision" box are gone.
 
