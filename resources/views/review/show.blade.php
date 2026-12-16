@@ -219,7 +219,6 @@
       <textarea class="form-control" id="rvDComment" rows="4" maxlength="4000"></textarea>
       <small class="text-muted" id="rvDHelp"></small></div>
     <div id="rvDError" class="small mt-2" style="display:none;color:var(--rv-bad-fg);font-weight:700;"></div>
-    @if($q->next)<div class="custom-control custom-checkbox mt-3"><input type="checkbox" class="custom-control-input" id="rvGoNext" checked><label class="custom-control-label" for="rvGoNext">Go to the next application afterwards</label></div>@endif
   </div>
   <div class="modal-footer"><button type="button" class="rv-btn neutral" data-dismiss="modal">Cancel</button><button type="button" class="rv-btn" id="rvDSubmit">Save</button></div>
 </div></div></div>
@@ -241,7 +240,7 @@
     decideUrl: @json(url($base . '/' . $a->id . '/decision')),
     undoUrl: @json(url($base . '/undo')),
     nextUrl: @json($go($q->next)), prevUrl: @json($go($q->previous)),
-    thisUrl: @json($go($a->id)), name: @json($a->applicant_name ?: $a->name),
+    thisUrl: @json($go($a->id)), listUrl: @json(url($base) . '?' . http_build_query($ctx + ['tile' => request('tile', 'todo')])), name: @json($a->applicant_name ?: $a->name),
     flags: @json(collect($d->flags)->whereIn('level', ['danger', 'warn'])->pluck('text')->values()),
     csrf: @json(csrf_token()), writeback: @json($d->writeback), stage: @json($a->application_stage),
     programme: @json($a->programme_name), country: @json($a->country)
@@ -431,7 +430,6 @@
     var p = $('#rvDPhrases').empty();
     (phrases[kind] || []).forEach(function (t) { $('<span class="rv-phrase"></span>').text(t).appendTo(p).on('click', function () { var v = $('#rvDComment').val(); $('#rvDComment').val(v ? v.replace(/\s*$/, ' ') + t : t).focus(); }); });
     $('#rvDSubmit').attr('class', 'rv-btn ' + c.btn).text(c.save).prop('disabled', false);
-    if ($('#rvGoNext').length) $('#rvGoNext').prop('checked', localStorage.getItem('rvGoNext') !== '0');
     $('#rvDecision').modal('show');
   }
   document.querySelectorAll('[data-decide]').forEach(function (b) { b.addEventListener('click', function () { openDecision(b.dataset.decide); }); });
@@ -441,8 +439,6 @@
     var err = function (m) { $('#rvDError').text(m).show(); };
     if (decision === 'reject' && !reason) return err('Choose the reason for the rejection.');
     if (c.req && comment.length < 5) return err(decision === 'reject' ? 'Say why it is rejected.' : 'Say what the question is.');
-    var goNext = $('#rvGoNext').length && $('#rvGoNext').is(':checked');
-    if ($('#rvGoNext').length) localStorage.setItem('rvGoNext', goNext ? '1' : '0');
     var btn = $(this).prop('disabled', true).text('Saving…');
     fetch(RV.decideUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': RV.csrf, 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify({ decision: decision, reason: reason, comment: comment }) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -450,8 +446,9 @@
         if (!x.ok) { btn.prop('disabled', false).text(c.save); return err((x.j && x.j.message) || 'It could not be saved.'); }
         var s = x.j.review.status, done = { approve: 'Approved', review: 'Marked under review', question: 'Question recorded', reject: 'Rejected' }[decision] + ': ' + RV.name;
         if (s === 'conflict' || s === 'failed') done = (x.j.review.error || 'It was not applied.');
-        sessionStorage.setItem('rvToast', JSON.stringify({ text: done, review: s === 'held' || s === 'failed' ? x.j.review.id : null, back: RV.thisUrl, bad: s === 'conflict' || s === 'failed' }));
-        location.href = goNext && RV.nextUrl && s !== 'conflict' ? RV.nextUrl : RV.thisUrl;
+        sessionStorage.setItem('rvToast', JSON.stringify({ text: done, review: s === 'held' || s === 'failed' ? x.j.review.id : null, back: RV.thisUrl, name: RV.name, undoUrl: RV.undoUrl, csrf: RV.csrf, bad: s === 'conflict' || s === 'failed' }));
+        // back to the list of applications; one that could not be applied stays open so the reason can be read
+        location.href = s === 'conflict' ? RV.thisUrl : RV.listUrl;
       }).catch(function () { btn.prop('disabled', false).text(c.save); err('The connection failed. Try again.'); });
   });
 

@@ -160,6 +160,7 @@
     </div>
   </section>
 </div>
+<div class="rv-toast" id="rvToast" style="display:none"><span id="rvToastText"></span><a id="rvToastUndo">Undo</a></div>
 @endsection
 
 @push('scripts')
@@ -229,6 +230,24 @@
   if (location.hash.length > 1) { var h = decodeURIComponent(location.hash.slice(1)); if ($('.rv-co').filter(function () { return $(this).data('c') === h; }).length) pick = h; }
   $('.rv-co').removeClass('active').filter(function () { return $(this).data('c') === pick; }).addClass('active'); $('#rvCoSelect').val(pick);
   apply();
+
+  // after a decision the application sends you back here: say what happened, and keep Undo within reach
+  (function () {
+    var t = sessionStorage.getItem('rvToast'); if (!t) return;
+    sessionStorage.removeItem('rvToast'); t = JSON.parse(t);
+    var box = document.getElementById('rvToast'), u = document.getElementById('rvToastUndo');
+    document.getElementById('rvToastText').textContent = t.text; box.style.display = 'flex'; if (t.bad) box.style.background = '#991b1b';
+    if (t.review && t.undoUrl) {
+      u.onclick = function () {
+        fetch(t.undoUrl + '/' + t.review, { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': t.csrf, 'X-Requested-With': 'XMLHttpRequest' } })
+          .then(function (r) { return r.json(); }).then(function (j) {
+            sessionStorage.setItem('rvToast', JSON.stringify({ text: j.cancelled ? 'Taken back: ' + t.name : 'It has already reached Salesforce and cannot be taken back here.', bad: !j.cancelled }));
+            location.href = t.back || location.href;
+          });
+      };
+    } else { u.style.display = 'none'; }
+    setTimeout(function () { box.style.display = 'none'; }, 12000);
+  })();
 })();
 </script>
 @include('review._tour', ['page' => 'queue', 'staff' => $staff])

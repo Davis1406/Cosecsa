@@ -9,7 +9,7 @@
       { sel: '[data-tour="countries"]', title: 'Your countries', text: 'Choose a country to see only its applications. The coloured bar shows how many have waited too long (red).' },
       { sel: '[data-tour="filters"]', title: 'Find someone', text: 'Search by name, e-mail or hospital, or narrow by programme, hospital and intake.' },
       { sel: '[data-tour="table"]', title: 'The list', text: 'The numbers count the applications on the screen. Click a column heading (Applicant, Waiting, Docs, Stage…) to sort; click it again to reverse. Click any row to open that application.' },
-      { sel: '#rvStart', title: 'Start reviewing', text: 'Opens the first one. After each decision you can go straight to the next, so you never come back to the list in between.' },
+      { sel: '#rvStart', title: 'Start reviewing', text: 'Opens the first one. When you have decided, you are brought back to this list, with an Undo in case you slipped.' },
       { sel: '[data-tour="guide"]', title: 'Need this again?', text: 'The "Show me around" button replays this tour, and the picture guide can be opened or shared at any time.' }
     ],
     show: [

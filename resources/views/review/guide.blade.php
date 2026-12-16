@@ -140,7 +140,7 @@
     <li><span class="p" style="background:var(--ask);color:#fff;box-shadow:none">?</span><span><strong>Ask a question</strong>: write what you need. It is added as a note the applicant and the Secretariat can read.</span></li>
     <li><span class="p" style="background:var(--bad);color:#fff;box-shadow:none">✕</span><span><strong>Reject</strong>: choose the reason and say why. Be specific, the applicant will read it.</span></li>
   </ul>
-  <div class="tip"><strong>Made a mistake?</strong> A bar appears after each decision with <em>Undo</em>. Once Salesforce has already received it, ask the Secretariat to change it there.</div>
+  <div class="tip">After you decide, you are brought back to the list of applications. <strong>Made a mistake?</strong> A bar appears there with <em>Undo</em>. Once Salesforce has already received it, ask the Secretariat to change it there.</div>
   <div class="help"><span><span class="key">A</span> Approve</span><span><span class="key">Q</span> Ask</span><span><span class="key">R</span> Reject</span><span><span class="key">J</span> / <span class="key">K</span> Next / previous</span><span><span class="key">?</span> All shortcuts</span></div>
 </section>
 

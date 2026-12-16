@@ -173,10 +173,18 @@
 
     /* ───────── round two: decision row in the header, numbered + sortable table, smaller popup, first-visit guide ───────── */
     .rv-btn.lg { height:2.7rem; padding:0 1.25rem; font-size:.95rem; border-radius:.65rem; }
-    .rv-acts { padding-top:.2rem; } .rv-acts li { padding:0; cursor:pointer; height:2.9rem; transition:background .15s, color .15s; }
-    .rv-acts li:hover { background:var(--rv-border); color:var(--rv-text); } .rv-acts li:has(button:disabled) { cursor:not-allowed; opacity:.5; } .rv-acts li:has(button:disabled):hover { background:var(--rv-path-todo); color:var(--rv-path-todo-fg); }
-    .rv-acts li button { appearance:none; background:transparent; border:0; margin:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; gap:.5rem; padding:0 1.1rem 0 1.4rem; font:inherit; color:inherit; cursor:inherit; white-space:nowrap; outline-offset:-3px; }
-    .rv-acts li:first-child button { padding-left:1.1rem; } .rv-acts li button i { font-size:.85rem; }
+    /* the four decisions: the stage-path shape, drawn as real buttons (white face, dark text, a clear outline) */
+    .rv-acts { padding-top:.35rem; }
+    .rv-acts li { padding:0 !important; cursor:pointer; height:2.9rem; clip-path:none !important; background:transparent !important; border-radius:0 !important; --rv-act-line:#8b97a8;
+        filter:drop-shadow(1px 0 0 var(--rv-act-line)) drop-shadow(-1px 0 0 var(--rv-act-line)) drop-shadow(0 1px 0 var(--rv-act-line)) drop-shadow(0 -1px 0 var(--rv-act-line)); }
+    .rv-acts li:hover { z-index:2; --rv-act-line:var(--rv-brand); }
+    .rv-acts li button { appearance:none; border:0; margin:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; gap:.5rem; padding:0 1.1rem 0 1.5rem; font:inherit; font-size:.9rem; font-weight:800; color:var(--rv-text); background:var(--rv-surface); cursor:inherit; white-space:nowrap; outline:0;
+        clip-path:polygon(0 0,calc(100% - .85rem) 0,100% 50%,calc(100% - .85rem) 100%,0 100%,.85rem 50%); transition:background .15s, color .15s; }
+    .rv-acts li:first-child button { padding-left:1.1rem; border-radius:2rem 0 0 2rem; clip-path:polygon(0 0,calc(100% - .85rem) 0,100% 50%,calc(100% - .85rem) 100%,0 100%); }
+    .rv-acts li:hover button:not(:disabled) { background:var(--rv-brand-soft); color:var(--rv-brand-text); }
+    .rv-acts li button:focus-visible { background:var(--rv-brand-soft); color:var(--rv-brand-text); }
+    .rv-acts li button i { font-size:.9rem; }
+    .rv-acts li:has(button:disabled) { cursor:not-allowed; --rv-act-line:var(--rv-border2); } .rv-acts li button:disabled { background:var(--rv-surface2); color:var(--rv-muted); opacity:.7; }
     .rv-decide.locked { display:flex; color:var(--rv-muted); font-weight:600; font-size:.9rem; gap:.6rem; align-items:center; padding:.6rem .9rem; margin:0 1.25rem .6rem; border:1px dashed var(--rv-border2); border-radius:.7rem; }
     #rvDoc .modal-dialog { max-width:min(1080px,94vw); }
     #rvFit span { margin-left:.1rem; }
