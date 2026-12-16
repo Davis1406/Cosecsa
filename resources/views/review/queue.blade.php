@@ -10,6 +10,8 @@
     $decisionLabel = ['approve' => 'Approved', 'review' => 'Marked as under review', 'question' => 'Question sent', 'reject' => 'Rejected'];
     $rows = collect($q->rows);
     $first = $rows->first();
+    // the Secretariat sees every country: grouped per country, largest group first
+    $groups = $staff ? $rows->groupBy(fn ($r) => $r->country ?: 'No country')->sortByDesc(fn ($g) => $g->count()) : collect(['' => $rows]);
 @endphp
 <div class="content-wrapper" style="background:#f4f6f9;">
   <section class="content">
@@ -54,6 +56,15 @@
         @endforeach
       </div>
 
+      @if($staff && $groups->count() > 1)
+        <div class="d-flex flex-wrap align-items-center mb-3" style="gap:.4rem;" id="rvChips">
+          <span class="small text-muted mr-1">Countries</span>
+          <button type="button" class="rv-chip active" data-c="">All <b>{{ $rows->count() }}</b></button>
+          @foreach($groups as $country => $g)<button type="button" class="rv-chip" data-c="{{ $country }}">{{ $country }} <b>{{ $g->count() }}</b></button>@endforeach
+          <span class="ml-auto"><button type="button" class="btn btn-xs btn-outline-secondary" id="rvExpand">Open all</button> <button type="button" class="btn btn-xs btn-outline-secondary" id="rvCollapse">Close all</button></span>
+        </div>
+      @endif
+
       <form method="GET" action="{{ url($base) }}" class="portal-card">
         <div class="portal-card-body">
           <input type="hidden" name="tile" value="{{ $q->tile }}">
@@ -81,23 +92,28 @@
         <div class="table-responsive">
           <table class="table table-hover rv-table">
             <thead><tr><th>Applicant</th><th>Programme</th><th>Hospital</th><th>Waiting</th><th class="text-center">Documents</th><th>Stage</th><th></th></tr></thead>
-            <tbody>
-              @forelse($rows as $r)
-                @php($href = url($base . '/' . $r->id) . '?' . http_build_query($ctx + ['tile' => $q->tile]))
-                <tr onclick="if(!event.target.closest('a'))location='{{ $href }}'">
-                  <td><strong>{{ $r->applicant_name ?: $r->name }}</strong><div class="small text-muted">{{ $r->applicant_email }}@if($staff) · {{ $r->country }}@endif</div></td>
-                  <td>{{ $r->programme_name }}<div class="small text-muted">{{ $r->application_level }}</div></td>
-                  <td>{{ $r->hospital_name }}</td>
-                  <td data-order="{{ $r->waiting_days }}"><span class="rv-wait {{ ($r->waiting_days ?? 0) > $q->late_after_days ? 'late' : (($r->waiting_days ?? 0) > 7 ? 'soon' : '') }}">{{ $r->waiting_days !== null ? $r->waiting_days . ' d' : '—' }}</span><div class="small text-muted">{{ $r->date_of_application ? \Carbon\Carbon::parse($r->date_of_application)->format('d M Y') : '' }}</div></td>
-                  <td class="text-center">@if($r->file_count === null)<span class="text-muted">—</span>@elseif($r->file_count === 0)<span class="text-danger font-weight-bold" title="Nothing uploaded">0</span>@else<i class="far fa-file-alt text-muted"></i> {{ $r->file_count }}@endif</td>
-                  <td><span class="rv-pill {{ $pill($r->effective_stage) }}">{{ $r->effective_stage }}</span>
-                    @if($r->decision)<div><span class="rv-mine {{ $r->decision->status === 'failed' ? 'bad' : '' }}">{{ $r->decision->status === 'failed' ? 'Not sent: ' . \Illuminate\Support\Str::limit($r->decision->error, 60) : ($decisionLabel[$r->decision->decision] ?? $r->decision->decision) . ' · saved' }}</span></div>@endif</td>
-                  <td class="text-right"><a href="{{ $href }}" class="btn btn-sm btn-outline-danger">Review <i class="fas fa-chevron-right ml-1"></i></a></td>
-                </tr>
-              @empty
-                <tr><td colspan="7"><div class="portal-empty"><i class="fas fa-check-circle"></i>Nothing here{{ ($q->tile ?? 'todo') === 'todo' ? ' — every application has been looked at.' : '.' }}</div></td></tr>
-              @endforelse
-            </tbody>
+            @forelse($groups as $country => $g)
+              <tbody class="rv-grp" data-c="{{ $country }}">
+                @if($staff)
+                  <tr class="rv-group"><td colspan="7"><i class="fas fa-chevron-down mr-2 rv-caret"></i><strong>{{ $country }}</strong> <span class="text-muted">· {{ $g->count() }} application(s)@php($oldest = $g->max('waiting_days'))@if($oldest !== null), longest waiting {{ $oldest }} d @endif</span></td></tr>
+                @endif
+                @foreach($g as $r)
+                  @php($href = url($base . '/' . $r->id) . '?' . http_build_query($ctx + ['tile' => $q->tile]))
+                  <tr class="rv-row" onclick="if(!event.target.closest('a'))location='{{ $href }}'">
+                    <td><strong>{{ $r->applicant_name ?: $r->name }}</strong><div class="small text-muted">{{ $r->applicant_email }}</div></td>
+                    <td>{{ $r->programme_name }}<div class="small text-muted">{{ $r->application_level }}</div></td>
+                    <td>{{ $r->hospital_name }}</td>
+                    <td data-order="{{ $r->waiting_days }}"><span class="rv-wait {{ ($r->waiting_days ?? 0) > $q->late_after_days ? 'late' : (($r->waiting_days ?? 0) > 7 ? 'soon' : '') }}">{{ $r->waiting_days !== null ? $r->waiting_days . ' d' : '—' }}</span><div class="small text-muted">{{ $r->date_of_application ? \Carbon\Carbon::parse($r->date_of_application)->format('d M Y') : '' }}</div></td>
+                    <td class="text-center">@if($r->file_count === null)<span class="text-muted">—</span>@elseif($r->file_count === 0)<span class="text-danger font-weight-bold" title="Nothing uploaded">0</span>@else<i class="far fa-file-alt text-muted"></i> {{ $r->file_count }}@endif</td>
+                    <td><span class="rv-pill {{ $pill($r->effective_stage) }}">{{ $r->effective_stage }}</span>
+                      @if($r->decision)<div><span class="rv-mine {{ $r->decision->status === 'failed' ? 'bad' : '' }}">{{ $r->decision->status === 'failed' ? 'Not sent: ' . \Illuminate\Support\Str::limit($r->decision->error, 60) : ($decisionLabel[$r->decision->decision] ?? $r->decision->decision) . ($q->writeback ? ' · sending' : ' · saved') }}</span></div>@endif</td>
+                    <td class="text-right"><a href="{{ $href }}" class="btn btn-sm btn-outline-danger">Review <i class="fas fa-chevron-right ml-1"></i></a></td>
+                  </tr>
+                @endforeach
+              </tbody>
+            @empty
+              <tbody><tr><td colspan="7"><div class="portal-empty"><i class="fas fa-check-circle"></i>Nothing here{{ ($q->tile ?? 'todo') === 'todo' ? ' — every application has been looked at.' : '.' }}</div></td></tr></tbody>
+            @endforelse
           </table>
         </div>
       </div>
@@ -106,3 +122,15 @@
   </section>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+  var $ = window.jQuery;
+  $('.rv-group').on('click', function () { var tb = $(this).closest('tbody'); tb.toggleClass('closed'); tb.find('.rv-row').toggle(!tb.hasClass('closed')); $(this).find('.rv-caret').toggleClass('fa-chevron-down fa-chevron-right'); });
+  $('#rvChips .rv-chip').on('click', function () { var c = $(this).data('c'); $('#rvChips .rv-chip').removeClass('active'); $(this).addClass('active'); $('.rv-grp').each(function () { $(this).toggle(c === '' || $(this).data('c') === c); }); });
+  $('#rvExpand').on('click', function () { $('.rv-grp.closed .rv-group').trigger('click'); });
+  $('#rvCollapse').on('click', function () { $('.rv-grp:not(.closed) .rv-group').trigger('click'); });
+})();
+</script>
+@endpush

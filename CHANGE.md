@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Changed - Review page: decision on top, big documents, popup viewer, per-country staff list (2026-12-18)
+- Approve / Ask a question / Reject now sit in a bar at the top of the review page (it stays in view while scrolling), with Queue and Next / Previous.
+- Fewer details: Funding, Declarations and Secretariat are gone, and nothing already in the header is repeated. The stage History is shown to the
+  Secretariat only.
+- Documents are a grid of large previews (first page of a PDF, the picture for an image). Clicking one opens it in a popup with previous / next,
+  zoom, rotate left / right (also for PDFs, which are now drawn with PDF.js in `public/plugins/pdfjs`), open in a new tab and download. A document
+  turned the right way up stays that way next time (remembered in the browser).
+- Secretariat queue (`admin/salesforce/review`): grouped per country, with country buttons showing the counts, and groups that open and close.
+
 ### Added - Review Salesforce applications in the MIS (2026-12-18)
 - Country Representatives: new **Review applications** (sidebar and a card on the dashboard) at `country-rep/applications`. A queue of their
   countries' applications (To review / Question sent / Approved / Rejected, longest waiting first, search, programme, hospital, late), then one

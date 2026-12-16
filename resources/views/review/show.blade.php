@@ -13,7 +13,6 @@
     $pill = ['Application Received' => 'received', 'In the Approval Process' => 'review', 'Question' => 'question', 'Approved' => 'approved', 'Invoiced' => 'approved', 'Complete' => 'approved', 'Rejected' => 'rejected', 'Withdrawn by applicant' => 'rejected', 'Closed' => 'rejected'][$stage] ?? '';
     $waited = $a->date_of_application ? (int) Carbon::parse($a->date_of_application)->diffInDays(now()) : null;
     $notes = collect($d->notes);
-    $reasonRow = collect($d->sections)->flatMap(fn ($s) => $s->rows)->firstWhere('label', 'Rejected reason');
     $why = in_array($a->application_stage, ['Question', 'Rejected', 'Closed', 'Withdrawn by applicant'], true) || $notes->isNotEmpty();
     $files = collect($d->files)->map(fn ($f) => ['id' => $f->id, 'title' => $f->title, 'ext' => $f->extension, 'preview' => $f->preview, 'size' => $f->size, 'author' => $f->author, 'at' => $f->at ? Carbon::parse($f->at)->format('d M Y') : null, 'url' => url($base . '/file/' . $f->id)])->values();
     $pending = $d->pending;
@@ -21,22 +20,31 @@
 @endphp
 <div class="content-wrapper" style="background:#f4f6f9;">
   <section class="content">
-    <div class="container-fluid" style="padding-top:.75rem;">
+    <div class="container-fluid" style="padding-top:.4rem;">
       @include('_message')
       @include('portal._style')
       @include('review._style')
 
-      <div class="rv-bar">
+      {{-- where you are, and the decision: always on top --}}
+      <div class="rv-top">
         <a href="{{ url($base) . '?' . http_build_query($ctx + ['tile' => request('tile', 'todo')]) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left mr-1"></i>Queue</a>
-        @if($q->position)<span class="pos">{{ $q->position }} of {{ $q->total }}</span>@endif
-        <a @if($go($q->previous)) href="{{ $go($q->previous) }}" @endif class="btn btn-sm btn-outline-dark {{ $q->previous ? '' : 'disabled' }}" id="rvPrev" title="Previous (K)"><i class="fas fa-chevron-left"></i></a>
-        <a @if($go($q->next)) href="{{ $go($q->next) }}" @endif class="btn btn-sm btn-outline-dark {{ $q->next ? '' : 'disabled' }}" id="rvNext" title="Next (J)">Next <i class="fas fa-chevron-right ml-1"></i></a>
-        <form method="POST" action="{{ url($base . '/' . $a->id . '/refresh') }}" class="ml-auto">@csrf
+        @if($q->position)<span class="rv-pos">{{ $q->position }} of {{ $q->total }}</span>@endif
+        <a @if($go($q->previous)) href="{{ $go($q->previous) }}" @endif class="btn btn-sm btn-outline-dark {{ $q->previous ? '' : 'disabled' }}" title="Previous (K)"><i class="fas fa-chevron-left"></i></a>
+        <a @if($go($q->next)) href="{{ $go($q->next) }}" @endif class="btn btn-sm btn-outline-dark {{ $q->next ? '' : 'disabled' }}" title="Next (J)">Next <i class="fas fa-chevron-right ml-1"></i></a>
+        <span class="sp"></span>
+        @if($d->can_decide)
+          <button class="btn btn-success" data-decide="approve">Approve<kbd>A</kbd></button>
+          @if($a->application_stage === 'Application Received')<button class="btn btn-outline-primary" data-decide="review">Under review</button>@endif
+          <button class="btn btn-ask" data-decide="question">Ask a question<kbd style="background:#ede9fe">Q</kbd></button>
+          <button class="btn btn-danger" data-decide="reject">Reject<kbd>R</kbd></button>
+        @else
+          <span class="locked"><i class="fas fa-lock mr-1"></i>At "{{ $a->application_stage }}": past the review stage</span>
+        @endif
+        <form method="POST" action="{{ url($base . '/' . $a->id . '/refresh') }}" class="ml-2">@csrf
           @foreach($ctx as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
-          <span class="text-muted small mr-1">{{ $a->review_synced_at ? 'Read from Salesforce ' . Carbon::parse($a->review_synced_at)->diffForHumans() : 'Not read from Salesforce yet' }}</span>
-          <button class="btn btn-sm btn-outline-secondary" title="Read this application again from Salesforce"><i class="fas fa-sync-alt mr-1"></i>Refresh</button>
+          <button class="btn btn-sm btn-link text-muted px-1" title="{{ $a->review_synced_at ? 'Read from Salesforce ' . Carbon::parse($a->review_synced_at)->diffForHumans() . '. Click to read it again.' : 'Not read from Salesforce yet' }}"><i class="fas fa-sync-alt"></i></button>
         </form>
-        <button type="button" class="btn btn-sm btn-link text-muted" data-toggle="modal" data-target="#rvHelp" title="Keyboard shortcuts"><i class="far fa-keyboard"></i></button>
+        <button type="button" class="btn btn-sm btn-link text-muted px-1" data-toggle="modal" data-target="#rvHelp" title="Keyboard shortcuts"><i class="far fa-keyboard"></i></button>
       </div>
       @if($d->refreshed === false)<div class="alert alert-warning py-2"><i class="fas fa-exclamation-triangle mr-1"></i>Salesforce could not be reached just now, so this is the last copy kept here.</div>@endif
 
@@ -45,10 +53,9 @@
           <h3>{{ $a->applicant_name ?: $a->name }}</h3>
           <span class="rv-pill {{ $pill }}">{{ $stage }}</span>
           @if($pending && $pending->status !== 'sent')<span class="rv-pill" title="The stage you set here">decided here</span>@endif
-          <span class="ml-auto text-muted small">{{ $a->name }}</span>
         </div>
         <div class="rv-meta">
-          @if($a->programme_name)<span><i class="fas fa-graduation-cap"></i>{{ $a->programme_name }}@if($a->application_level) ({{ $a->application_level }})@endif</span>@endif
+          @if($a->programme_name)<span><i class="fas fa-graduation-cap"></i>{{ $a->programme_name }}@if($a->application_level) ({{ \Illuminate\Support\Str::before($a->application_level, ' Training') }})@endif</span>@endif
           @if($a->hospital_name)<span><i class="fas fa-hospital"></i>{{ $a->hospital_name }}</span>@endif
           @if($a->country)<span><i class="fas fa-globe-africa"></i>{{ $a->country }}</span>@endif
           @if($a->applicant_email)<span><i class="far fa-envelope"></i><a href="mailto:{{ $a->applicant_email }}">{{ $a->applicant_email }}</a></span>@endif
@@ -64,109 +71,118 @@
       </div>
 
       <div class="row">
-        <div class="col-lg-5 order-2 order-lg-1">
-        @if($pending)
-          <div class="rv-pending {{ $pending->status }}">
-            <i class="fas {{ in_array($pending->status, ['failed', 'conflict']) ? 'fa-exclamation-circle text-danger' : 'fa-clock text-primary' }}"></i>
-            <div style="flex:1;min-width:220px;">
-              <strong>{{ $dec[$pending->decision] ?? $pending->decision }}</strong>
-              by {{ $pending->user_name ?? 'you' }}, {{ Carbon::parse($pending->created_at)->diffForHumans() }}.
-              @if($pending->status === 'held'){{ $d->writeback ? 'Waiting to be sent to Salesforce.' : ($staff ? 'Saved here; writing to Salesforce is switched off.' : 'Saved. The Secretariat confirms it in Salesforce.') }}
-              @elseif($pending->status === 'failed')Salesforce did not accept it: {{ $pending->error }}
-              @else{{ $pending->error }}@endif
-              @if($pending->comment)<div class="rv-note">{{ $pending->comment }}</div>@endif
+        <div class="col-lg-4 order-2 order-lg-1">
+          @if($pending)
+            <div class="rv-pending {{ $pending->status }}">
+              <i class="fas {{ in_array($pending->status, ['failed', 'conflict']) ? 'fa-exclamation-circle text-danger' : 'fa-clock text-primary' }}"></i>
+              <div style="flex:1;min-width:200px;">
+                <strong>{{ $dec[$pending->decision] ?? $pending->decision }}</strong>
+                by {{ $pending->user_name ?? 'you' }}, {{ Carbon::parse($pending->created_at)->diffForHumans() }}.
+                @if($pending->status === 'held'){{ $d->writeback ? 'Waiting to be sent to Salesforce.' : ($staff ? 'Saved here; writing to Salesforce is switched off.' : 'Saved. The Secretariat confirms it in Salesforce.') }}
+                @elseif($pending->status === 'failed')Salesforce did not accept it: {{ $pending->error }}
+                @else{{ $pending->error }}@endif
+                @if($pending->comment)<div class="rv-note">{{ $pending->comment }}</div>@endif
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-dark" id="rvUndo" data-id="{{ $pending->id }}"><i class="fas fa-undo mr-1"></i>Undo</button>
+              @if($staff && $d->writeback)<form method="POST" action="{{ url($base . '/push/' . $pending->id) }}">@csrf<button class="btn btn-sm btn-dark">Send now</button></form>@endif
             </div>
-            <button type="button" class="btn btn-sm btn-outline-dark" id="rvUndo" data-id="{{ $pending->id }}"><i class="fas fa-undo mr-1"></i>Undo</button>
-            @if($staff && $d->writeback)<form method="POST" action="{{ url($base . '/push/' . $pending->id) }}">@csrf<button class="btn btn-sm btn-dark">Send now</button></form>@endif
-          </div>
-        @endif
+          @endif
 
-        @if($why)
-          <div class="rv-why {{ $a->application_stage === 'Question' ? 'question' : (in_array($a->application_stage, ['Rejected', 'Closed', 'Withdrawn by applicant']) ? 'rejected' : '') }}">
-            <h6><i class="fas fa-question-circle mr-1"></i>@if($a->application_stage === 'Question')Why this is in question @elseif(in_array($a->application_stage, ['Rejected', 'Closed']))Why this was {{ strtolower($a->application_stage) }} @else Notes on this application @endif</h6>
-            @if($reasonRow)<div><strong>Reason recorded in Salesforce:</strong> {{ $reasonRow->value }}</div>@endif
-            @forelse($notes as $n)
-              <div class="rv-note"><small><strong>{{ $n->author ?? 'Secretariat' }}</strong> · {{ $n->at ? Carbon::parse($n->at)->format('d M Y H:i') : '' }}@if($n->title && !str_starts_with($n->title, 'Untitled')) · {{ $n->title }}@endif</small>{{ $n->text }}</div>
-            @empty
-              <div class="text-muted small mt-1">No note was written with this stage in Salesforce.</div>
-            @endforelse
-          </div>
-        @endif
+          @if($why)
+            <div class="rv-why {{ $a->application_stage === 'Question' ? 'question' : (in_array($a->application_stage, ['Rejected', 'Closed', 'Withdrawn by applicant']) ? 'rejected' : '') }}">
+              <h6><i class="fas fa-question-circle mr-1"></i>@if($a->application_stage === 'Question')Why this is in question @elseif(in_array($a->application_stage, ['Rejected', 'Closed']))Why this was {{ strtolower($a->application_stage) }} @else Notes @endif</h6>
+              @if(!empty($d->rejected_reason))<div><strong>Reason recorded in Salesforce:</strong> {{ $d->rejected_reason }}</div>@endif
+              @forelse($notes as $n)
+                <div class="rv-note"><small><strong>{{ $n->author ?? 'Secretariat' }}</strong> · {{ $n->at ? Carbon::parse($n->at)->format('d M Y H:i') : '' }}</small>{{ $n->text }}</div>
+              @empty
+                <div class="text-muted small mt-1">No note was written with this stage in Salesforce.</div>
+              @endforelse
+            </div>
+          @endif
 
-          <div class="d-flex mb-2" style="gap:.4rem;"><button type="button" class="btn btn-xs btn-outline-secondary" id="rvOpenAll">Open all</button><button type="button" class="btn btn-xs btn-outline-secondary" id="rvCloseAll">Close all</button></div>
-          @foreach($d->sections as $i => $s)
-            <details class="rv-card" @if($i < 4) open @endif>
-              <summary>{{ $s->title }}</summary>
+          @foreach($d->sections as $s)
+            <div class="rv-card">
+              <div class="rv-card-head" style="cursor:default;">{{ $s->title }}</div>
               <div class="rv-card-body"><dl class="rv-kv">
                 @foreach($s->rows as $r)
                   <dt>{{ $r->label }}</dt><dd class="{{ $r->value === 'No' && str_contains($r->label, 'evidence') ? 'no' : '' }}">{{ $r->value }}</dd>
                 @endforeach
               </dl></div>
-            </details>
-          @endforeach
-          <details class="rv-card" open>
-            <summary><i class="fas fa-stream"></i>History ({{ count($d->timeline) }})</summary>
-            <div class="rv-card-body">
-              @if(count($d->timeline))
-              <ul class="rv-tl">
-                @foreach($d->timeline as $t)
-                  <li class="{{ $t->type }}">
-                    @if($t->type === 'created')<strong>Application submitted</strong>
-                    @else Moved <strong>{{ $t->from ?: '—' }}</strong> → <strong>{{ $t->to }}</strong>@endif
-                    <small>{{ $t->by ?? 'Salesforce' }} · {{ $t->at ? Carbon::parse($t->at)->format('d M Y H:i') : '' }} · {{ $t->source }}@if($t->type === 'decision' && $t->status !== 'sent') · {{ ['held' => 'waiting to be sent', 'failed' => 'not accepted', 'conflict' => 'not applied', 'cancelled' => 'taken back'][$t->status] ?? $t->status }}@endif</small>
-                    @if(!empty($t->comment))<div class="rv-note mt-1">{{ $t->comment }}</div>@endif
-                  </li>
-                @endforeach
-              </ul>
-              @else<div class="text-muted small">No history yet.</div>@endif
             </div>
-          </details>
+          @endforeach
+
+          @if($staff)
+            <details class="rv-card">
+              <summary><i class="fas fa-stream"></i>History ({{ count($d->timeline) }})</summary>
+              <div class="rv-card-body">
+                @if(count($d->timeline))
+                <ul class="rv-tl">
+                  @foreach($d->timeline as $t)
+                    <li class="{{ $t->type }}">
+                      @if($t->type === 'created')<strong>Application submitted</strong>
+                      @else Moved <strong>{{ $t->from ?: '—' }}</strong> → <strong>{{ $t->to }}</strong>@endif
+                      <small>{{ $t->by ?? 'Salesforce' }} · {{ $t->at ? Carbon::parse($t->at)->format('d M Y H:i') : '' }} · {{ $t->source }}@if($t->type === 'decision' && $t->status !== 'sent') · {{ ['held' => 'waiting to be sent', 'failed' => 'not accepted', 'conflict' => 'not applied', 'cancelled' => 'taken back'][$t->status] ?? $t->status }}@endif</small>
+                      @if(!empty($t->comment))<div class="rv-note mt-1">{{ $t->comment }}</div>@endif
+                    </li>
+                  @endforeach
+                </ul>
+                @else<div class="text-muted small">No history yet.</div>@endif
+              </div>
+            </details>
+          @endif
         </div>
 
-        <div class="col-lg-7 order-1 order-lg-2">
-          <div class="rv-card rv-viewer" id="rvViewer">
-            <div class="rv-card-head" style="cursor:default;"><i class="far fa-folder-open"></i>Documents ({{ $files->count() }})</div>
+        <div class="col-lg-8 order-1 order-lg-2">
+          <div class="rv-card">
+            <div class="rv-card-head" style="cursor:default;"><i class="far fa-folder-open"></i>Documents ({{ $files->count() }})<span class="ml-auto text-muted font-weight-normal small">Click a document to open it</span></div>
             @if($files->isEmpty())
-              <div class="rv-stage"><div class="none"><i class="far fa-file fa-3x mb-2"></i><div><strong>No documents were uploaded with this application.</strong></div><div class="small">Ask the applicant to upload them (send a question), or reject if they are required.</div></div></div>
+              <div class="rv-empty"><i class="far fa-file fa-3x mb-2"></i><div><strong>No documents were uploaded with this application.</strong></div><div class="small">Ask the applicant to upload them (send a question), or reject if they are required.</div></div>
             @else
-              <div class="rv-files" id="rvFiles">
+              <div class="rv-grid" id="rvGrid">
                 @foreach($files as $i => $f)
-                  <div class="rv-file" data-i="{{ $i }}" title="{{ $f['title'] }}"><kbd>{{ $i + 1 }}</kbd><i class="far {{ $f['preview'] === 'pdf' ? 'fa-file-pdf' : ($f['preview'] === 'image' ? 'fa-file-image' : 'fa-file') }}"></i>{{ \Illuminate\Support\Str::limit($f['title'], 26) }}</div>
+                  <div class="rv-thumb" data-i="{{ $i }}">
+                    <div class="rv-tbox" data-kind="{{ $f['preview'] }}" data-id="{{ $f['id'] }}">
+                      @if($f['preview'] === 'image')<img loading="lazy" src="{{ $f['url'] }}" alt="{{ $f['title'] }}">
+                      @elseif($f['preview'] === 'pdf')<canvas class="pdfthumb" aria-label="{{ $f['title'] }}"></canvas>
+                      @else<div class="big"><i class="far fa-file fa-4x"></i><span>{{ strtoupper($f['ext'] ?: 'file') }}</span></div>@endif
+                      <div class="over"><span><i class="fas fa-search-plus mr-1"></i>Open</span></div>
+                    </div>
+                    <div class="rv-tcap"><span class="n">{{ $i + 1 }}</span><div class="t" title="{{ $f['title'] }}">{{ $f['title'] }}<small>{{ strtoupper($f['ext'] ?: '') }}{{ $f['size'] ? ' · ' . max(1, round($f['size'] / 1024)) . ' KB' : '' }}{{ $f['at'] ? ' · ' . $f['at'] : '' }}</small></div></div>
+                  </div>
                 @endforeach
               </div>
-              <div class="rv-vtools">
-                <span class="title" id="rvTitle"></span>
-                <span class="text-muted" id="rvSub"></span>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="rvZoomOut" title="Zoom out (−)"><i class="fas fa-search-minus"></i></button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="rvZoomIn" title="Zoom in (+)"><i class="fas fa-search-plus"></i></button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="rvRotate" title="Rotate (R)"><i class="fas fa-redo"></i></button>
-                <a class="btn btn-sm btn-outline-secondary" id="rvOpen" target="_blank" rel="noopener" title="Open in a new tab"><i class="fas fa-external-link-alt"></i></a>
-                <a class="btn btn-sm btn-outline-secondary" id="rvDownload" title="Download"><i class="fas fa-download"></i></a>
-                <button type="button" class="btn btn-sm btn-outline-secondary" id="rvFull" title="Full screen (F)"><i class="fas fa-expand"></i></button>
-              </div>
-              <div class="rv-stage" id="rvStage"></div>
             @endif
           </div>
         </div>
-      </div>
-
-      <div class="rv-decide">
-        @if($d->can_decide)
-          <button class="btn btn-success" data-decide="approve">Approve<kbd>A</kbd></button>
-          @if($a->application_stage === 'Application Received')<button class="btn btn-outline-primary" data-decide="review">Under review</button>@endif
-          <button class="btn btn-outline-secondary" style="border-color:#7c3aed;color:#6d28d9;" data-decide="question">Ask a question<kbd style="background:#ede9fe">Q</kbd></button>
-          <button class="btn btn-danger" data-decide="reject">Reject<kbd>R</kbd></button>
-          <span class="hint">J / K next · previous application &nbsp; 1–9 documents</span>
-        @else
-          <span class="text-muted"><i class="fas fa-lock mr-1"></i>This application is at "{{ $a->application_stage }}", so it is past the review stage.</span>
-          @if($q->next)<a href="{{ $go($q->next) }}" class="btn btn-outline-dark ml-auto">Next application <i class="fas fa-chevron-right ml-1"></i></a>@endif
-        @endif
       </div>
     </div>
   </section>
 </div>
 
 <div class="rv-toast" id="rvToast"><span id="rvToastText"></span><a id="rvToastUndo">Undo</a></div>
+
+{{-- document popup --}}
+<div class="modal fade" id="rvDoc" tabindex="-1" role="dialog" aria-label="Document"><div class="modal-dialog" role="document"><div class="modal-content">
+  <div class="rv-vtools">
+    <span class="title" id="rvTitle"></span>
+    <span class="text-muted small" id="rvSub"></span>
+    <span class="grp" id="rvImgTools">
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="rvZoomOut" title="Zoom out (−)"><i class="fas fa-search-minus"></i></button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="rvZoomIn" title="Zoom in (+)"><i class="fas fa-search-plus"></i></button>
+    </span>
+    <span class="grp">
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="rvRotL" title="Rotate left (L)"><i class="fas fa-undo"></i></button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="rvRotR" title="Rotate right (R)"><i class="fas fa-redo"></i></button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="rvRotReset" title="Straighten again"><span class="rv-rot" id="rvRotLabel">0°</span></button>
+    </span>
+    <span class="grp">
+      <a class="btn btn-sm btn-outline-secondary" id="rvOpen" target="_blank" rel="noopener" title="Open in a new tab"><i class="fas fa-external-link-alt"></i></a>
+      <a class="btn btn-sm btn-outline-secondary" id="rvDownload" title="Download"><i class="fas fa-download"></i></a>
+      <button type="button" class="btn btn-sm btn-dark" data-dismiss="modal" title="Close (Esc)"><i class="fas fa-times"></i></button>
+    </span>
+  </div>
+  <div class="rv-stage" id="rvStage"></div>
+</div></div></div>
 
 <div class="modal fade" id="rvDecision" tabindex="-1" role="dialog"><div class="modal-dialog modal-dialog-centered" role="document"><div class="modal-content">
   <div class="modal-header"><h5 class="modal-title" id="rvDTitle"></h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
@@ -188,58 +204,140 @@
 <div class="modal fade" id="rvHelp" tabindex="-1"><div class="modal-dialog modal-sm modal-dialog-centered"><div class="modal-content">
   <div class="modal-header"><h6 class="modal-title">Keyboard shortcuts</h6><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
   <div class="modal-body small"><table class="table table-sm mb-0">
-    @foreach([['J or →', 'Next application'], ['K or ←', 'Previous application'], ['1 – 9', 'Open that document'], ['[ and ]', 'Previous · next document'], ['+ / −', 'Zoom the document'], ['R', 'Reject'], ['A', 'Approve'], ['Q', 'Ask a question'], ['F', 'Document full screen'], ['?', 'This list']] as [$k, $t])<tr><td><kbd>{{ $k }}</kbd></td><td>{{ $t }}</td></tr>@endforeach
+    @foreach([['A / Q / R', 'Approve · ask a question · reject'], ['J or →', 'Next application'], ['K or ←', 'Previous application'], ['1 – 9', 'Open that document'], ['In a document:', ''], ['← →', 'Previous · next document'], ['R / L', 'Rotate right · left'], ['+ / −', 'Zoom (images)'], ['Esc', 'Close']] as [$k, $t])<tr><td><kbd>{{ $k }}</kbd></td><td>{{ $t }}</td></tr>@endforeach
   </table></div>
 </div></div></div>
 @endsection
 
 @push('scripts')
+<script src="{{ asset('plugins/pdfjs/pdf.min.js') }}"></script>
 <script>
 (function () {
   var RV = {
     files: @json($files),
     decideUrl: @json(url($base . '/' . $a->id . '/decision')),
     undoUrl: @json(url($base . '/undo')),
-    nextUrl: @json($go($q->next)), prevUrl: @json($go($q->previous)), queueUrl: @json(url($base) . '?' . http_build_query($ctx + ['tile' => request('tile', 'todo')])),
+    nextUrl: @json($go($q->next)), prevUrl: @json($go($q->previous)),
     thisUrl: @json($go($a->id)), name: @json($a->applicant_name ?: $a->name),
     flags: @json(collect($d->flags)->whereIn('level', ['danger', 'warn'])->pluck('text')->values()),
-    csrf: @json(csrf_token()), staff: @json($staff), writeback: @json($d->writeback)
+    csrf: @json(csrf_token())
   };
-  var $ = window.jQuery, cur = -1, zoom = 100, rot = 0;
+  var $ = window.jQuery, cur = -1, zoom = 1;
+  var el = function (id) { return document.getElementById(id); };
   var phrases = {
     question: ['Please upload a clear copy of your medical degree certificate.', 'Please upload your current medical registration or practising licence.', 'Please confirm your training post and supervising surgeon.', 'The documents are unreadable. Please upload them again.'],
     reject: ['Does not hold the required medical qualification.', 'Full licence not available.', 'Training post not confirmed.', 'The hospital is not accredited for this programme.', 'Duplicate application.']
   };
 
-  // ── documents ──
-  function show(i) {
-    if (!RV.files.length) return;
-    cur = Math.max(0, Math.min(RV.files.length - 1, i)); zoom = 100; rot = 0;
-    var f = RV.files[cur], stage = document.getElementById('rvStage');
-    document.querySelectorAll('.rv-file').forEach(function (e, k) { e.classList.toggle('active', k === cur); });
-    document.getElementById('rvTitle').textContent = f.title + (f.ext ? '.' + f.ext : '');
-    document.getElementById('rvSub').textContent = [f.size ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : '', f.author, f.at].filter(Boolean).join(' · ');
-    document.getElementById('rvOpen').href = f.url;
-    document.getElementById('rvDownload').href = f.url + '?download=1';
-    var img = f.preview === 'image';
-    ['rvZoomIn', 'rvZoomOut', 'rvRotate'].forEach(function (id) { document.getElementById(id).style.display = img ? '' : 'none'; });
+  // ── rotation: kept per document (a scan that arrives sideways is straightened once and stays straight) ──
+  function getRot(f) { return parseInt(localStorage.getItem('rv.rot.' + f.id) || '0', 10) || 0; }
+  function setRot(f, r) { r = ((r % 360) + 360) % 360; if (r) localStorage.setItem('rv.rot.' + f.id, r); else localStorage.removeItem('rv.rot.' + f.id); return r; }
+
+  // PDFs are drawn by PDF.js so that turning and zooming act on the pages themselves (the browser's own viewer cannot be turned).
+  var pdfjs = window.pdfjsLib, docs = {};
+  if (pdfjs) pdfjs.GlobalWorkerOptions.workerSrc = @json(asset('plugins/pdfjs/pdf.worker.min.js'));
+  function loadPdf(url) { return docs[url] || (docs[url] = pdfjs.getDocument({ url: url, isEvalSupported: false }).promise); }
+  // draw one page into a canvas so that it is `cssW` wide on the screen, turned by rot; returns the size it took
+  function drawPage(page, canvas, rot, cssW, maxH) {
+    var turn = ((page.rotate || 0) + rot) % 360, base = page.getViewport({ scale: 1, rotation: turn });
+    var scale = cssW / base.width; if (maxH && base.height * scale > maxH) scale = maxH / base.height;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), vp = page.getViewport({ scale: scale * dpr, rotation: turn });
+    canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+    canvas.style.width = Math.floor(vp.width / dpr) + 'px'; canvas.style.height = Math.floor(vp.height / dpr) + 'px';
+    return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+  }
+
+  // Put an element (an image) centred in a box, turned by rot degrees. For a quarter turn its width and height swap so it fills the box.
+  function place(node, box, rot) {
+    var w = box.clientWidth, h = box.clientHeight, side = rot % 180 !== 0;
+    node.style.width = (side ? h : w) + 'px'; node.style.height = (side ? w : h) + 'px';
+    node.style.transform = 'translate(-50%,-50%) rotate(' + rot + 'deg)';
+  }
+  function thumbs() {
+    document.querySelectorAll('.rv-tbox[data-kind]').forEach(function (box) {
+      var f = RV.files.find(function (x) { return String(x.id) === box.dataset.id; }); if (!f) return;
+      if (f.preview === 'image') {
+        var im = box.querySelector('img'); if (!im) return;
+        var go = function () { place(im, box, getRot(f)); im.style.objectFit = 'contain'; }; go(); if (!im.dataset.bound) { im.dataset.bound = 1; im.addEventListener('load', go); }
+      } else if (f.preview === 'pdf' && pdfjs) {
+        var cv = box.querySelector('canvas'); if (!cv) return;
+        loadPdf(f.url).then(function (doc) { return doc.getPage(1); }).then(function (page) {
+          var rot = getRot(f), turn = ((page.rotate || 0) + rot) % 360, vp = page.getViewport({ scale: 1, rotation: turn });
+          var w = Math.min(box.clientWidth, (box.clientHeight / vp.height) * vp.width);
+          return drawPage(page, cv, rot, w, box.clientHeight);
+        }).catch(function () { box.innerHTML = '<div class="big"><i class="far fa-file-pdf fa-4x"></i><span>PDF</span></div><div class="over"><span><i class="fas fa-search-plus mr-1"></i>Open</span></div>'; });
+      }
+    });
+  }
+
+  // ── the popup ──
+  var token = 0;
+  function paint() {
+    var f = RV.files[cur], stage = el('rvStage'), rot = getRot(f), my = ++token;
     stage.innerHTML = '';
-    if (f.preview === 'pdf') { var fr = document.createElement('iframe'); fr.src = f.url + '#view=FitH'; fr.title = f.title; stage.appendChild(fr); }
-    else if (img) { var im = document.createElement('img'); im.src = f.url; im.alt = f.title; im.id = 'rvImg'; im.style.width = '100%'; stage.appendChild(im); }
-    else { stage.innerHTML = '<div class="none"><i class="far fa-file fa-3x mb-2"></i><div>This kind of file cannot be shown in the page.</div><a class="btn btn-light btn-sm mt-2" href="' + f.url + '?download=1"><i class="fas fa-download mr-1"></i>Download it</a></div>'; }
+    el('rvTitle').textContent = (cur + 1) + '/' + RV.files.length + '  ' + f.title + (f.ext ? '.' + f.ext : '');
+    el('rvSub').textContent = [f.size ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : '', f.author, f.at].filter(Boolean).join(' · ');
+    el('rvOpen').href = f.url; el('rvDownload').href = f.url + '?download=1';
+    el('rvRotLabel').textContent = rot + '°';
+    el('rvImgTools').style.display = f.preview === 'download' ? 'none' : '';
+    ['rvRotL', 'rvRotR', 'rvRotReset'].forEach(function (id) { el(id).style.display = f.preview === 'download' ? 'none' : ''; });
+    if (f.preview === 'pdf' && pdfjs) {
+      var holder = document.createElement('div'); holder.className = 'rv-pages'; stage.appendChild(holder);
+      loadPdf(f.url).then(function (doc) {
+        if (my !== token) return;
+        // the first page fits the window as turned (width and height), at zoom 1; every page is drawn that wide
+        return doc.getPage(1).then(function (p1) {
+          if (my !== token) return;
+          var vp = p1.getViewport({ scale: 1, rotation: ((p1.rotate || 0) + rot) % 360 });
+          var cssW = vp.width * Math.min((stage.clientWidth - 28) / vp.width, (stage.clientHeight - 28) / vp.height) * zoom, chain = Promise.resolve();
+          for (var n = 1; n <= doc.numPages; n++) (function (n) {
+            var cv = document.createElement('canvas'); cv.className = 'rv-page'; holder.appendChild(cv);
+            chain = chain.then(function () { if (my !== token) return; return doc.getPage(n).then(function (pg) { return drawPage(pg, cv, rot, cssW, 0); }); });
+          })(n);
+        });
+      }).catch(function () { if (my === token) { stage.innerHTML = ''; var fr = document.createElement('iframe'); fr.src = f.url + '#view=FitH'; fr.className = 'rv-fallback'; stage.appendChild(fr); } });
+    } else if (f.preview === 'pdf') {
+      var fr2 = document.createElement('iframe'); fr2.src = f.url + '#view=FitH'; fr2.className = 'rv-fallback'; stage.appendChild(fr2);
+    } else if (f.preview === 'image') {
+      var wrap = document.createElement('div'); wrap.className = 'rv-imgwrap'; var im2 = document.createElement('img'); im2.alt = f.title; wrap.appendChild(im2); stage.appendChild(wrap);
+      im2.onload = function () { sizeImg(im2, wrap, rot); }; im2.src = f.url;
+    } else {
+      stage.innerHTML = '<div class="none"><i class="far fa-file fa-3x mb-2"></i><div>This kind of file cannot be shown in the page.</div><a class="btn btn-light btn-sm mt-2" href="' + f.url + '?download=1"><i class="fas fa-download mr-1"></i>Download it</a></div>';
+    }
+    if (RV.files.length > 1) {
+      stage.insertAdjacentHTML('beforeend', '<button class="arrow l" id="rvPrevDoc" title="Previous document"><i class="fas fa-chevron-left"></i></button><button class="arrow r" id="rvNextDoc" title="Next document"><i class="fas fa-chevron-right"></i></button>');
+      el('rvPrevDoc').onclick = function () { open(cur - 1); }; el('rvNextDoc').onclick = function () { open(cur + 1); };
+    }
   }
-  function applyImg() { var im = document.getElementById('rvImg'); if (im) { im.style.width = zoom + '%'; im.style.transform = 'rotate(' + rot + 'deg)'; } }
-  document.querySelectorAll('.rv-file').forEach(function (e) { e.addEventListener('click', function () { show(+e.dataset.i); }); });
-  var el = function (id) { return document.getElementById(id); };
-  if (el('rvZoomIn')) {
-    el('rvZoomIn').onclick = function () { zoom = Math.min(400, zoom + 25); applyImg(); };
-    el('rvZoomOut').onclick = function () { zoom = Math.max(25, zoom - 25); applyImg(); };
-    el('rvRotate').onclick = function () { rot = (rot + 90) % 360; applyImg(); };
-    el('rvFull').onclick = function () { el('rvViewer').classList.toggle('full'); };
+  // fit the picture (as turned) inside the stage, times the zoom; the wrapper takes the turned size so scrolling covers all of it
+  function sizeImg(im, wrap, rot) {
+    var stage = el('rvStage'), side = rot % 180 !== 0, nw = im.naturalWidth, nh = im.naturalHeight;
+    var rw = side ? nh : nw, rh = side ? nw : nh;
+    var fit = Math.min((stage.clientWidth - 28) / rw, (stage.clientHeight - 28) / rh);
+    var s = Math.max(0.02, fit * zoom);
+    im.style.width = (nw * s) + 'px'; im.style.height = (nh * s) + 'px';
+    im.style.transform = 'translate(-50%,-50%) rotate(' + rot + 'deg)';
+    wrap.style.width = (rw * s) + 'px'; wrap.style.height = (rh * s) + 'px';
   }
-  document.getElementById('rvOpenAll').onclick = function () { document.querySelectorAll('details.rv-card').forEach(function (d) { d.open = true; }); };
-  document.getElementById('rvCloseAll').onclick = function () { document.querySelectorAll('details.rv-card').forEach(function (d) { d.open = false; }); };
-  show(0);
+  function relayout() {
+    if (cur < 0) return; var f = RV.files[cur], stage = el('rvStage');
+    if (f.preview === 'pdf') { paint(); }
+    else if (f.preview === 'image') { var im = stage.querySelector('img'); if (im && im.naturalWidth) sizeImg(im, im.parentNode, getRot(f)); }
+  }
+  function open(i) {
+    if (!RV.files.length) return; cur = (i + RV.files.length) % RV.files.length; zoom = 1;
+    if (!$('#rvDoc').hasClass('show')) { $('#rvDoc').modal('show'); $('#rvDoc').one('shown.bs.modal', paint); } else paint();
+  }
+  function rotate(d) { var f = RV.files[cur]; setRot(f, getRot(f) + d); relayout(); el('rvRotLabel').textContent = getRot(f) + '°'; thumbs(); }
+  el('rvRotR') && (el('rvRotR').onclick = function () { rotate(90); });
+  el('rvRotL') && (el('rvRotL').onclick = function () { rotate(-90); });
+  el('rvRotReset') && (el('rvRotReset').onclick = function () { var f = RV.files[cur]; setRot(f, 0); relayout(); el('rvRotLabel').textContent = '0°'; thumbs(); });
+  el('rvZoomIn') && (el('rvZoomIn').onclick = function () { zoom = Math.min(5, zoom * 1.25); relayout(); });
+  el('rvZoomOut') && (el('rvZoomOut').onclick = function () { zoom = Math.max(0.3, zoom / 1.25); relayout(); });
+  $('#rvDoc').on('hidden.bs.modal', function () { token++; el('rvStage').innerHTML = ''; cur = -1; });
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(relayout, 200); });
+  document.querySelectorAll('.rv-thumb').forEach(function (t) { t.addEventListener('click', function () { open(+t.dataset.i); }); });
+  thumbs();
 
   // ── deciding ──
   var decision = null;
@@ -306,16 +404,19 @@
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var tg = (e.target.tagName || '').toLowerCase();
-    if (tg === 'input' || tg === 'textarea' || tg === 'select' || document.body.classList.contains('modal-open')) return;
-    var k = e.key, go = function (u) { if (u) location.href = u; };
-    if (k === 'j' || k === 'ArrowRight') go(RV.nextUrl); else if (k === 'k' || k === 'ArrowLeft') go(RV.prevUrl);
-    else if (/^[1-9]$/.test(k) && RV.files[+k - 1]) show(+k - 1);
-    else if (k === ']') show(cur + 1); else if (k === '[') show(cur - 1);
-    else if (k === '+' || k === '=') { if (el('rvZoomIn')) el('rvZoomIn').click(); } else if (k === '-') { if (el('rvZoomOut')) el('rvZoomOut').click(); }
-    else if (k === 'f') { if (el('rvFull')) el('rvFull').click(); }
+    if (tg === 'input' || tg === 'textarea' || tg === 'select') return;
+    var k = e.key.toLowerCase(), go = function (u) { if (u) location.href = u; };
+    if ($('#rvDoc').hasClass('show')) {   // inside a document
+      if (k === 'arrowright' || k === ']') open(cur + 1); else if (k === 'arrowleft' || k === '[') open(cur - 1);
+      else if (k === 'r') rotate(90); else if (k === 'l') rotate(-90);
+      else if (k === '+' || k === '=') el('rvZoomIn').click(); else if (k === '-') el('rvZoomOut').click();
+      return;
+    }
+    if (document.body.classList.contains('modal-open')) return;
+    if (k === 'j' || k === 'arrowright') go(RV.nextUrl); else if (k === 'k' || k === 'arrowleft') go(RV.prevUrl);
+    else if (/^[1-9]$/.test(k) && RV.files[+k - 1]) open(+k - 1);
     else if (k === 'a') openDecision('approve'); else if (k === 'q') openDecision('question'); else if (k === 'r') openDecision('reject');
     else if (k === '?') $('#rvHelp').modal('show');
-    else if (k === 'Escape') el('rvViewer').classList.remove('full');
   });
 })();
 </script>
