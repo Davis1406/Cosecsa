@@ -34,7 +34,7 @@
             <label class="rm-lbl" for="rmBody">E-mail</label>
             <textarea id="rmBody" class="form-control" rows="14"></textarea>
             <div class="rm-hint" style="margin-top:.5rem">
-              Filled in for each person: <code>[Name]</code> their name · <code>@{{number}}</code> applications waiting · <code>{country}</code> · <code>{role}</code> the role they must choose · <code>{for}</code> whose applications · <code>{login}</code> the MIS address · <code>{guide}</code> the picture guide.
+              Filled in for each person: <code>[Name]</code> their name · <code>@{{number}}</code> applications waiting · <code>{country}</code> · <code>{role}</code> the role they must choose · <code>{for}</code> whose applications · <code>{login}</code> the MIS address · <code>{guide}</code> the picture guide. The block between <code>@{{#new_login}}</code> and <code>@{{/new_login}}</code> carries <code>@{{username_label}}</code>, <code>@{{username}}</code> and <code>@{{password}}</code> and is only for people given a login; the <code>current_login</code> block is for those who keep their own password.
               <a href="#" id="rmReset" style="margin-left:.4rem">Start again from the standard message</a>
             </div>
           </div>
@@ -76,6 +76,8 @@
       {{-- ── Send bar ── --}}
       <div class="rm-bar">
         <div id="rmMsg" class="rm-hint" style="flex:1;min-width:220px"></div>
+        <label class="rm-hint mb-0" title="Only used when the message carries the login block">Login details:
+          <select id="rmCreds" class="rm-sel" style="margin-left:.3rem"><option value="new">new password for those who have never signed in</option><option value="all">new password for everyone (resets passwords)</option></select></label>
         <label class="rm-hint mb-0"><input type="checkbox" id="rmAgain"> Send even if reminded in the last 12 hours</label>
         <button type="button" class="rv-btn neutral sm" id="rmTest"><i class="far fa-paper-plane"></i>Send me a test</button>
         <button type="button" class="rv-btn brand sm" id="rmSend"><i class="fas fa-paper-plane"></i>Send reminders</button>
@@ -142,6 +144,7 @@ $(function () {
         return '<div class="rm-r"><div class="who"><b>' + esc(r.name) + '</b> &lt;' + esc(r.to) + '&gt; <span class="rm-pill ' + (r.role === 'Programme Director' ? 'pd' : '') + '">' + esc(r.role) + '</span>' +
           (r.source === 'added' ? ' <span class="rm-hint">added by you</span>' : '') +
           (r.cc && r.cc.length ? '<small>copy: ' + esc(r.cc.join(', ')) + '</small>' : '') +
+          (r.user_id ? '<small>Signs in with <b>' + esc(r.username_label) + '</b> ' + esc(r.username) + ' · ' + (r.last_login ? 'last signed in ' + esc(String(r.last_login).slice(0, 10)) + ' (keeps their password)' : '<b>never signed in</b> (gets a new password)') + '</small>' : '') +
           (r.access === false ? '<div class="rm-warn" style="margin:.3rem 0 0"><i class="fas fa-exclamation-triangle"></i>' + esc(r.note) + '</div>' : '') +
           '</div><button type="button" class="rm-x" data-rm="' + i + '" data-email="' + esc(r.to) + '" title="Take off this list">&times;</button></div>';
       }).join('');
@@ -191,10 +194,32 @@ $(function () {
     var r = g && g.recipients[0];
     var role = r ? r.role : 'Country Representative';
     var hospitals = (r && r.hospitals && r.hospitals.length) ? r.hospitals : [];
+    var gets = !r || (r.user_id && ($('#rmCreds').val() === 'all' || !r.last_login));
     return {
+      gets: !!gets, label: (r && r.username_label) || 'Email', username: (r && r.username) || 'you@example.org',
       name: r ? r.name : 'Dr. Example', number: r ? r.waiting : 12, country: g ? g.country : 'Kenya', role: role,
       for: role === 'Country Representative' || !hospitals.length ? 'from ' + (g ? g.country : 'Kenya') : 'to ' + hospitals.filter(function (h, i, a) { return a.indexOf(h) === i; }).join(' and ') + ' (your country has no Country Representative, so these are shared with you)'
     };
+  }
+  var O = '{' + '{', C = '}' + '}';
+  // the editor puts a marker typed on its own line into a paragraph of its own: drop that paragraph with it
+  function unwrap(t, name) { return t.replace(new RegExp('<p[^>]*>(?:\\s|&nbsp;)*(\\{\\{[#/]' + name + '\\}\\})(?:\\s|&nbsp;|<br\\s*/?>)*</p>', 'g'), '$1'); }
+  function section(t, name, keep) {
+    t = unwrap(t, name);
+    if (!keep) t = t.replace(new RegExp('\\{\\{#' + name + '\\}\\}[\\s\\S]*?\\{\\{/' + name + '\\}\\}', 'g'), '');
+    return t.split(O + '#' + name + C).join('').split(O + '/' + name + C).join('');
+  }
+  // the login passage: for someone given a login (their real username, an example password) or for someone who keeps their own password
+  function loginParts(t, c) {
+    t = section(t, 'new_login', c.gets); t = section(t, 'current_login', !c.gets);
+    var pw = '<span title="A new password is made when you send">Ab3dEf</span>';
+    return t.split(O + 'username_label' + C).join(esc(c.label)).split(O + 'username' + C).join(esc(c.username)).split(O + 'password' + C).join(pw);
+  }
+  // to share outside the MIS no password is ever written: the login passage says it comes by e-mail
+  function forShare(t) {
+    t = unwrap(section(t, 'current_login', false), 'new_login');
+    t = t.replace(new RegExp('\\{\\{#new_login\\}\\}[\\s\\S]*?\\{\\{/new_login\\}\\}', 'g'), '<p>Your username and password are sent to you by e-mail.</p>');
+    return t;
   }
   function fill(t, c, strong) {
     var b = function (x) { return strong ? '<strong>' + esc(x) + '</strong>' : x; };
@@ -207,8 +232,9 @@ $(function () {
     '<td style="padding:18px 12px 18px 0;vertical-align:middle;"><div style="color:#fff;font-family:Arial,sans-serif;"><div style="font-size:18px;font-weight:700;">COSECSA</div><div style="font-size:11px;color:#f5c6c6;margin-top:2px;">College of Surgeons of East, Central and Southern Africa</div></div></td></tr></table><div style="height:4px;background:#FEC503;"></div>';
   var footerHtml = '<div style="background:#f9f9f9;border-top:1px solid #e8e8e8;padding:20px 28px;font-family:Arial,sans-serif;"><div style="font-size:13px;font-weight:700;color:#a02626;">COSECSA</div><hr style="border:none;border-top:1px solid #e0e0e0;margin:10px 0;"><p style="font-size:11px;color:#888;margin:0;line-height:1.6;">College of Surgeons of East, Central and Southern Africa<br>Email: ' + esc(FROM) + ' &nbsp;|&nbsp; Web: www.cosecsa.org</p></div>';
 
-  function emailHtml(c) {
-    var body = fill($('#rmBody').summernote('code'), c, true);
+  function emailHtml(c, share) {
+    var code = $('#rmBody').summernote('code');
+    var body = fill(share ? forShare(code) : loginParts(code, c), c, true);
     return '<div class="body" style="padding:28px 28px 20px;color:#2d2d2d;font-size:14px;line-height:1.7;font-family:Arial,sans-serif;">' + body + '</div>';
   }
   function preview() {
@@ -242,11 +268,11 @@ $(function () {
   function shareText() {
     if (textEdited) return;
     var c = current();
-    $('#rmText').val(toText(fill($('#rmBody').summernote('code'), c, false)));
+    $('#rmText').val(toText(fill(forShare($('#rmBody').summernote('code')), c, false)));
     $('#rmWhatsapp').attr('href', 'https://wa.me/?text=' + encodeURIComponent($('#rmText').val()));
   }
   function refresh() { preview(); shareText(); }
-  $('#rmAs').on('change', function () { textEdited = false; refresh(); });
+  $('#rmAs, #rmCreds').on('change', function () { textEdited = false; refresh(); });
   $('#rmText').on('input', function () { textEdited = true; $('#rmWhatsapp').attr('href', 'https://wa.me/?text=' + encodeURIComponent(this.value)); });
   $('#rmRegen').on('click', function () { textEdited = false; shareText(); });
   $('.rm-toggle button').on('click', function () { $('.rm-toggle button').removeClass('active'); $(this).addClass('active'); $('#rmFrame').css('width', $(this).data('width') + 'px'); });
@@ -267,7 +293,7 @@ $(function () {
     } else { legacy(); }
   }
   $('#rmCopyText').on('click', function () { copy($('#rmText').val(), null, function (ok) { shared(ok ? 'Copied. Paste it in WhatsApp or any other app.' : 'Could not copy: select the text and copy it.'); }); });
-  $('#rmCopyHtml').on('click', function () { var c = current(); copy(toText(fill($('#rmBody').summernote('code'), c, false)), '<div>' + headerHtml + emailHtml(c) + footerHtml + '</div>', function (ok) { shared(ok ? 'Copied with its layout. Paste it into an e-mail.' : 'Could not copy.'); }); });
+  $('#rmCopyHtml').on('click', function () { var c = current(); copy(toText(fill(forShare($('#rmBody').summernote('code')), c, false)), '<div>' + headerHtml + emailHtml(c, true) + footerHtml + '</div>', function (ok) { shared(ok ? 'Copied with its layout. Paste it into an e-mail.' : 'Could not copy.'); }); });
   $('#rmCopyLink').on('click', function () { copy(WEB, null, function (ok) { shared(ok ? 'Copied ' + WEB : 'Could not copy.'); }); });
 
   // ── Sending ───────────────────────────────────────────────────────────────────────────────
@@ -278,12 +304,16 @@ $(function () {
     if (test && !keys.length) keys = D.groups.filter(function (g) { return g.recipients.length; }).slice(0, 1).map(function (g) { return g.key; });
     if (!keys.length) { say('There is no one to remind.', true); return; }
     var people = D.groups.filter(function (g) { return keys.indexOf(g.key) > -1; }).reduce(function (n, g) { return n + g.recipients.length; }, 0);
-    if (!test && !confirm('Send the reminder to ' + people + ' people in ' + keys.length + ' countr' + (keys.length === 1 ? 'y' : 'ies') + ' now?')) return;
+    var hasLogin = $('#rmBody').summernote('code').indexOf(O + 'password' + C) > -1;
+    if (!test && !confirm('Send the reminder to ' + people + ' people in ' + keys.length + ' countr' + (keys.length === 1 ? 'y' : 'ies') + ' now?' +
+      (hasLogin ? '\n\nIt carries login details: ' + ($('#rmCreds').val() === 'all' ? 'EVERYONE gets a new password, including people who have signed in before.' : 'a new password is made only for people who have never signed in.') : ''))) return;
     say(test ? 'Sending a test to you…' : 'Sending…');
-    post(@json(url('admin/salesforce/review/reminders')), { keys: keys, subject: $('#rmSubject').val(), body: $('#rmBody').summernote('code'), test: test, again: $('#rmAgain').prop('checked') })
+    post(@json(url('admin/salesforce/review/reminders')), { keys: keys, subject: $('#rmSubject').val(), body: $('#rmBody').summernote('code'), test: test, again: $('#rmAgain').prop('checked'), credentials: $('#rmCreds').val() })
       .then(function (j) {
         var t = test ? 'A test e-mail was sent to you.' : j.sent + ' e-mail(s) are on their way to ' + j.groups + ' countr' + (j.groups === 1 ? 'y' : 'ies') + '.';
+        if (!test && (j.logins || j.kept)) t += ' Login details sent to ' + j.logins + '; ' + j.kept + ' keep their own password.';
         if ((j.skipped || []).length) t += ' Skipped (reminded recently): ' + j.skipped.map(function (s) { return s.country; }).join(', ') + '.';
+        if ((j.failed || []).length) t += ' Not sent: ' + j.failed.map(function (f) { return f.to + ' (' + f.why + ')'; }).join('; ');
         say(t);
         if (!test) fetch(@json(url('admin/salesforce/review/reminders')), { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (n) { D.groups = n.groups; D.nobody = n.nobody; picked = {}; render(); });
       }).catch(function (err) { say(err.message, true); });

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added - Review reminders: login details in the first e-mail (2026-12-21)
+- The standard message now includes the person's login: Fellowship No for Fellows, otherwise their e-mail, plus a new password (same logic as the examiner login e-mail). Each recipient on the Remind reviewers page shows what they sign in with and whether they have signed in before.
+- "Login details" choice at send time: a new password only for people who have never signed in (default; others are told to use the password they already have), or for everyone.
+- The preview shows the login block for the person chosen; text copied for WhatsApp never contains a password. A test e-mail shows an example login and changes nothing.
+
 ### Changed - Review: reminders have their own page, with an editor and live preview (2026-12-20)
 - **Remind reviewers** is now a page (`admin/salesforce/review/remind`), laid out like Draft Emails: choose countries, edit the subject and message in the same editor, and see the e-mail as it will look (desktop / phone, per country) as you type.
 - Each country lists who will be reminded. Add an e-mail (name and role optional) or take someone off; the list remembers it. A person added who cannot open the applications of that country (no login, or not a Country Representative / Programme Director for it) is flagged in orange.
