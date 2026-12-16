@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed - Review: full stage path with the decisions in it (2026-12-18)
+- The header strip is now the application's path as in Salesforce: Application Received, Under review, Ask a question, Approve, Invoiced, Complete, Reject. Every step reached is filled in COSECSA maroon (the current one deepest, earlier ones ticked). Under review / Ask a question / Approve / Reject are the buttons (greyed out, and their shortcut keys blocked, once the application is past the review stage); Invoiced and Complete only show where it stands.
+
 ### Added - Review: "Application Received" as the first step of the decision strip (2026-12-18)
 - The strip now starts with "Application Received", lit in the COSECSA maroon while the application has not been decided, ticked (soft maroon) once it has moved on. It is not a button. The stage is still shown in the pill at the top right.
 

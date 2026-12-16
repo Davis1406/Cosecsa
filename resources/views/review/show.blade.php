@@ -50,33 +50,27 @@
           </div>
           <div class="d-flex align-items-center" style="gap:.4rem;"><span class="rv-pill {{ $pill }}">{{ $stage }}</span>@if($pending && $pending->status !== 'sent')<span class="rv-pill" title="The stage you set here">decided here</span>@endif</div>
         </div>
-        @if($d->can_decide)
-          {{-- the four decisions take the place of the stage path, in the same shape --}}
-          @php $canReview = $a->application_stage === 'Application Received'; @endphp
-          <ol class="rv-path rv-acts" aria-label="Decision" data-tour="decide">
-            {{-- where it stands: lit in the COSECSA maroon while nothing has been decided yet, ticked once it has moved on --}}
-            <li class="rv-step {{ $canReview ? 'now' : 'done' }}" title="{{ $canReview ? 'Not decided yet' : 'Received; now at ' . $stage }}"><span>@if(!$canReview)<i class="fas fa-check"></i>@endif Application Received</span></li>
-            <li><button type="button" data-decide="approve" title="Approve (A)"><i class="fas fa-check"></i>Approve</button></li>
-            <li><button type="button" data-decide="review" title="{{ $canReview ? 'Mark as under review' : 'Only for an application that has just been received' }}" {{ $canReview ? '' : 'disabled' }}><i class="fas fa-hourglass-half"></i>Under review</button></li>
-            <li><button type="button" data-decide="question" title="Ask the applicant a question (Q)"><i class="fas fa-question"></i>Ask a question</button></li>
-            <li><button type="button" data-decide="reject" title="Reject (R)"><i class="fas fa-times"></i>Reject</button></li>
-          </ol>
-        @else
-          <div class="rv-decide locked"><i class="fas fa-lock"></i><span>At "{{ $a->application_stage }}": past the review stage, so there is nothing to decide here.</span></div>
-        <ol class="rv-path" aria-label="Application stage" >
-          @php
-            $flow = ['Application Received', 'In the Approval Process', 'Question', 'Approved', 'Invoiced', 'Complete'];
-            $pos = array_search($stage, $flow, true);
-            if ($stage === 'Payment Verification Pending') $pos = 4;
-            $off = $pos === false && !in_array($stage, ['Payment Verification Pending'], true);   // Rejected, Withdrawn, Closed ...
-          @endphp
-          @foreach($flow as $i => $step)
-            @php($cls = $off ? '' : ($i < $pos ? 'done' : ($i === $pos ? 'now' : '')))
-            <li class="{{ $cls }}" title="{{ $step }}">@if($cls === 'done')<i class="fas fa-check"></i>@else{{ $step }}@endif</li>
-          @endforeach
-          @if($off)<li class="{{ in_array($stage, ['Rejected', 'Withdrawn by applicant']) ? 'end-bad' : 'end-neutral' }}" title="{{ $stage }}">{{ $stage }}</li>@endif
+        {{-- The stage path with the decisions in it: the steps already reached are filled in COSECSA maroon (the current one deepest),
+             Under review / Ask a question / Approve / Reject are buttons, the others only show where it stands. --}}
+        @php
+          $flow = ['Application Received', 'In the Approval Process', 'Question', 'Approved', 'Invoiced', 'Complete'];
+          $pos = array_search($stage, $flow, true);
+          if ($stage === 'Payment Verification Pending') $pos = 4;
+          if ($pos === false) $pos = -1;                      // Rejected, Withdrawn, Closed ...
+          $can = $d->can_decide; $canReview = $can && $a->application_stage === 'Application Received';
+          $sc = fn ($i) => $pos < 0 ? '' : ($i < $pos ? 'reached' : ($i === $pos ? 'reached now' : ''));
+          $ended = in_array($stage, ['Rejected', 'Withdrawn by applicant', 'Closed'], true);
+        @endphp
+        <ol class="rv-path rv-acts" aria-label="Stage and decision" data-tour="decide">
+          <li class="rv-step {{ $sc(0) }}" title="Application Received"><span>@if($pos > 0)<i class="fas fa-check"></i>@endif Application Received</span></li>
+          <li class="{{ $sc(1) }}"><button type="button" data-decide="review" title="{{ $canReview ? 'Mark as under review' : 'Only for an application that has just been received' }}" {{ $canReview ? '' : 'disabled' }}><i class="fas fa-hourglass-half"></i>Under review</button></li>
+          <li class="{{ $sc(2) }}"><button type="button" data-decide="question" title="Ask the applicant a question (Q)" {{ $can ? '' : 'disabled' }}><i class="fas fa-question"></i>Ask a question</button></li>
+          <li class="{{ $sc(3) }}"><button type="button" data-decide="approve" title="Approve (A)" {{ $can ? '' : 'disabled' }}><i class="fas fa-check"></i>Approve</button></li>
+          <li class="rv-step {{ $sc(4) }}" title="Invoiced"><span>@if($pos > 4)<i class="fas fa-check"></i>@endif Invoiced</span></li>
+          <li class="rv-step {{ $sc(5) }}" title="Complete"><span>Complete</span></li>
+          <li class="{{ $ended ? 'reached now' : '' }}"><button type="button" data-decide="reject" title="{{ $ended ? $stage : 'Reject (R)' }}" {{ $can ? '' : 'disabled' }}><i class="fas fa-times"></i>{{ in_array($stage, ['Withdrawn by applicant', 'Closed'], true) ? $stage : 'Reject' }}</button></li>
         </ol>
-        @endif
+        @unless($can)<div class="rv-decide locked"><i class="fas fa-lock"></i><span>At "{{ $a->application_stage }}": past the review stage, so there is nothing to decide here.</span></div>@endunless
         <div class="rv-meta">
           @if($a->programme_name)<span><i class="fas fa-graduation-cap"></i><strong>{{ $a->programme_name }}</strong></span>@endif
           @if($a->hospital_name)<span><i class="fas fa-hospital"></i>{{ $a->hospital_name }}</span>@endif
@@ -417,7 +411,7 @@
   };
   function esc(t) { return $('<div>').text(t == null ? '' : t).html(); }
   function openDecision(kind) {
-    if (!document.querySelector('[data-decide="' + kind + '"]')) return;
+    var bt = document.querySelector('[data-decide="' + kind + '"]'); if (!bt || bt.disabled) return;
     decision = kind; var c = cfg[kind];
     $('#rvDIcon').attr('class', 'ic ' + kind).find('i').attr('class', 'fas ' + c.icon);
     $('#rvDTitle').text(c.title); $('#rvDLabel').text(c.label); $('#rvDHelp').text(c.help); $('#rvDLead').text('Please confirm');
