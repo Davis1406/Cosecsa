@@ -504,6 +504,9 @@ Route::get('admin/salesforce/view/{id}', [SalesforceSyncController::class, 'show
 Route::get('admin/salesforce/review', [\App\Http\Controllers\ApplicationReviewController::class, 'queue'])->name('admin.salesforce.review');
 Route::get('admin/salesforce/review/export/list', [\App\Http\Controllers\ApplicationReviewController::class, 'exportList'])->name('admin.salesforce.review.export.list');
 Route::get('admin/salesforce/review/export/documents', [\App\Http\Controllers\ApplicationReviewController::class, 'exportDocuments'])->name('admin.salesforce.review.export.documents');
+Route::get('admin/salesforce/review/remind', [\App\Http\Controllers\ApplicationReviewController::class, 'remindPage'])->name('admin.salesforce.review.remind');
+Route::post('admin/salesforce/review/reminders/recipients', [\App\Http\Controllers\ApplicationReviewController::class, 'addRecipient'])->name('admin.salesforce.review.reminders.add');
+Route::post('admin/salesforce/review/reminders/recipients/remove', [\App\Http\Controllers\ApplicationReviewController::class, 'removeRecipient'])->name('admin.salesforce.review.reminders.remove');
 Route::get('admin/salesforce/review/reminders', [\App\Http\Controllers\ApplicationReviewController::class, 'reminders'])->name('admin.salesforce.review.reminders');
 Route::post('admin/salesforce/review/reminders', [\App\Http\Controllers\ApplicationReviewController::class, 'sendReminders'])->name('admin.salesforce.review.reminders.send');
 Route::get('admin/salesforce/review/file/{fileId}', [\App\Http\Controllers\ApplicationReviewController::class, 'file'])->whereNumber('fileId')->name('admin.salesforce.review.file');

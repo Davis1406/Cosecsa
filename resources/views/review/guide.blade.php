@@ -59,6 +59,10 @@
 </style>
 </head>
 <body>
+@php
+  $pd = request('as') === 'pd';
+  $role = $pd ? 'Programme Director' : 'Country Representative';
+@endphp
 <button class="theme" id="theme" type="button">Light / dark</button>
 <header class="top"><div class="in">
   <small>COSECSA MIS</small>
@@ -72,17 +76,17 @@
 
 <section class="step" id="s1">
   <h2><span class="n">1</span>Log in: choose your role, then the list opens</h2>
-  <p>After you enter the MIS address, the first page asks <strong>who you are</strong>. Open the box and choose <strong>Country Representative</strong> (Programme Directors choose <strong>Programme Director</strong>), press <em>Continue</em>, then enter your e-mail and password. Do not choose Examiner or any other role: the applications are only under your review role.</p>
+  <p>After you enter the MIS address, the first page asks <strong>who you are</strong>. Open the box and choose <strong>{{ $role }}</strong>, press <em>Continue</em>, then enter your e-mail and password. Do not choose {{ $pd ? 'Country Representative' : 'Programme Director' }} or any other role: the applications are only under your review role.</p>
   <div class="scr">
     <div class="m-split">
       <div class="m-box" style="padding:.7rem;">
         <div style="font-weight:700;margin-bottom:.35rem;">Select Role</div>
-        <div style="border:2px solid var(--brand);border-radius:.4rem;padding:.4rem .6rem;background:var(--card);display:flex;justify-content:space-between;font-weight:700;">Country Representative <span>▾</span></div>
-        <div style="border:1px solid var(--line);border-radius:.4rem;margin-top:.3rem;overflow:hidden;"><div class="m-co">Examiner</div><div class="m-co on">Country Representative</div><div class="m-co" style="border-bottom:0">Programme Director</div></div>
+        <div style="border:2px solid var(--brand);border-radius:.4rem;padding:.4rem .6rem;background:var(--card);display:flex;justify-content:space-between;font-weight:700;">{{ $role }} <span>▾</span></div>
+        <div style="border:1px solid var(--line);border-radius:.4rem;margin-top:.3rem;overflow:hidden;"><div class="m-co">Examiner</div><div class="m-co {{ $pd ? '' : 'on' }}">Country Representative</div><div class="m-co {{ $pd ? 'on' : '' }}" style="border-bottom:0">Programme Director</div></div>
         <div style="margin-top:.6rem;display:flex;gap:.4rem;"><span class="pill" style="padding:.3rem .8rem;">Reset Role</span><span class="pill" style="padding:.3rem .8rem;background:var(--brand);color:#fff;">Continue →</span></div>
       </div>
       <div class="m-box" style="padding:.7rem;">
-        <div style="margin-bottom:.5rem;">Login as <strong>Country Representative</strong></div>
+        <div style="margin-bottom:.5rem;">Login as <strong>{{ $role }}</strong></div>
         <div class="bar" style="height:1.6rem;margin-bottom:.4rem;"></div><div class="bar" style="height:1.6rem;margin-bottom:.6rem;"></div>
         <span class="pill" style="padding:.3rem .9rem;background:var(--brand);color:#fff;">Login</span>
       </div>
@@ -90,7 +94,7 @@
     <span class="pin p" style="left:.6rem;top:.6rem;">1</span><span class="pin p" style="left:50%;top:.6rem;">2</span>
   </div>
   <ul class="legend">
-    <li><span class="p">1</span><span><strong>Choose your role</strong>: <em>Country Representative</em> (or <em>Programme Director</em>). If you pick another role you will see “not authorized”; press <em>Change role</em> and choose again.</span></li>
+    <li><span class="p">1</span><span><strong>Choose your role</strong>: <em>{{ $role }}</em>. If you pick another role you will see “not authorized”; press <em>Change role</em> and choose again.</span></li>
     <li><span class="p">2</span><span><strong>Then your e-mail and password</strong>. It says which role you are logging in as, so check it before you enter them.</span></li>
   </ul>
   <p style="margin-top:1rem;">You land straight on <strong>Applications to review</strong>, which only ever shows what is yours: a Country Representative sees their own country, a Programme Director sees the applications to their own hospital. The first time, a short tour lights up each part of the page and says what it does. Press <strong>Show me around</strong> any time to see it again.</p>

@@ -63,7 +63,7 @@ class ImpersonationController extends Controller
         Auth::login($target);
         session(['active_role' => $activeRole]);
 
-        return redirect(self::DASHBOARDS[$activeRole])->with('success', "Now viewing as {$target->name}");
+        return redirect($activeRole === 4 && \App\Http\Controllers\ApplicationReviewController::sharedWithProgrammeDirector() ? 'programme-director/applications' : self::DASHBOARDS[$activeRole])->with('success', "Now viewing as {$target->name}");
     }
 
     /**

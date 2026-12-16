@@ -244,7 +244,8 @@ class AuthController extends Controller
             case 1: return redirect('admin/dashboard');
             case 2: return redirect('trainee/dashboard');
             case 3: return redirect('candidate/dashboard');
-            case 4: return redirect('programme-director/dashboard');
+            // Programme Directors whose country has no Country Representative open on the applications shared with them
+            case 4: return redirect(\App\Http\Controllers\ApplicationReviewController::sharedWithProgrammeDirector() ? 'programme-director/applications' : 'programme-director/dashboard');
             // Country Representatives open on the applications to review (their dashboard is one click away)
             case 5: return redirect('country-rep/applications');
             case 7: return redirect('fellow/dashboard');

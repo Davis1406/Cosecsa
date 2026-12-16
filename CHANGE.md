@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Changed - Review: reminders have their own page, with an editor and live preview (2026-12-20)
+- **Remind reviewers** is now a page (`admin/salesforce/review/remind`), laid out like Draft Emails: choose countries, edit the subject and message in the same editor, and see the e-mail as it will look (desktop / phone, per country) as you type.
+- Each country lists who will be reminded. Add an e-mail (name and role optional) or take someone off; the list remembers it. A person added who cannot open the applications of that country (no login, or not a Country Representative / Programme Director for it) is flagged in orange.
+- **Share it somewhere else**: a chat-ready text version (WhatsApp `*bold*`), Copy text, Open in WhatsApp, Copy as formatted e-mail, Copy login link.
+- Eligible Programme Directors (country with no working Country Representative) now land on the applications after login, role switch and impersonation, like Country Representatives.
+
 ### Added - Review: Programme Directors, Remind reviewers, downloads (2026-12-19)
 - Programme Directors whose country has no Country Representative with a login get **Review applications** (menu and dashboard card) at `programme-director/applications`, limited to the applications to their hospital; same page and decisions as a Country Rep's. The API decides who qualifies.
 - Secretariat page `admin/salesforce/review`: **Remind reviewers** (choose countries, edit the e-mail, send yourself a test, then send; the e-mail tells them to log in and choose Country Representative / Programme Director), **Download list** (CSV) and **Documents (zip)**.

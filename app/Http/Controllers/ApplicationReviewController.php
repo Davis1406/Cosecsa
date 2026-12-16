@@ -169,6 +169,34 @@ class ApplicationReviewController extends Controller
         return response($r->body(), 200, ['Content-Type' => 'application/zip', 'Content-Disposition' => 'attachment; filename="applications-' . now()->format('Y-m-d') . '.zip"']);
     }
 
+    /** The page where the reminder is written, previewed, copied to other channels and sent. */
+    public function remindPage(Request $request)
+    {
+        abort_unless($this->staff($request), 403);
+        $r = $this->api->get('salesforce/review/reminders', ['mode' => 'staff'], 60);
+        if ($r->failed()) {
+            return redirect('admin/salesforce/review')->with('error', $r->json('message') ?: 'Could not load the reminders.');
+        }
+
+        return view('review.remind', ['d' => $r->json(), 'header_title' => 'Remind reviewers', 'me' => auth()->user()?->name]);
+    }
+
+    public function addRecipient(Request $request)
+    {
+        abort_unless($this->staff($request), 403);
+        $r = $this->api->post('salesforce/review/reminders/recipients', $request->only(['country', 'email', 'name', 'role']) + ['mode' => 'staff']);
+
+        return response()->json($r->json() ?: ['message' => 'Could not add that person.'], $r->status() ?: 502);
+    }
+
+    public function removeRecipient(Request $request)
+    {
+        abort_unless($this->staff($request), 403);
+        $r = $this->api->post('salesforce/review/reminders/recipients/remove', $request->only(['country', 'email']) + ['mode' => 'staff']);
+
+        return response()->json($r->json() ?: ['message' => 'Could not take that person off.'], $r->status() ?: 502);
+    }
+
     /** Who would be reminded, and the e-mail as it would go (JSON for the box on the page). */
     public function reminders(Request $request)
     {
