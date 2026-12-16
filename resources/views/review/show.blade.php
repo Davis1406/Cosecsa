@@ -18,48 +18,64 @@
     $pending = $d->pending;
     $dec = ['approve' => 'Approved', 'review' => 'Marked as under review', 'question' => 'Question sent to the applicant', 'reject' => 'Rejected'];
 @endphp
-<div class="content-wrapper" style="background:#f4f6f9;">
+<div class="content-wrapper rv-page">
   <section class="content">
     <div class="container-fluid" style="padding-top:.4rem;">
       @include('_message')
-      @include('portal._style')
       @include('review._style')
 
       {{-- where you are, and the decision: always on top --}}
       <div class="rv-top">
-        <a href="{{ url($base) . '?' . http_build_query($ctx + ['tile' => request('tile', 'todo')]) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-left mr-1"></i>Queue</a>
+        <a href="{{ url($base) . '?' . http_build_query($ctx + ['tile' => request('tile', 'todo')]) }}" class="rv-btn neutral sm"><i class="fas fa-arrow-left"></i>Queue</a>
         @if($q->position)<span class="rv-pos">{{ $q->position }} of {{ $q->total }}</span>@endif
-        <a @if($go($q->previous)) href="{{ $go($q->previous) }}" @endif class="btn btn-sm btn-outline-dark {{ $q->previous ? '' : 'disabled' }}" title="Previous (K)"><i class="fas fa-chevron-left"></i></a>
-        <a @if($go($q->next)) href="{{ $go($q->next) }}" @endif class="btn btn-sm btn-outline-dark {{ $q->next ? '' : 'disabled' }}" title="Next (J)">Next <i class="fas fa-chevron-right ml-1"></i></a>
+        <a @if($go($q->previous)) href="{{ $go($q->previous) }}" @endif class="rv-btn neutral sm icon {{ $q->previous ? '' : 'disabled' }}" title="Previous (K)"><i class="fas fa-chevron-left"></i></a>
+        <a @if($go($q->next)) href="{{ $go($q->next) }}" @endif class="rv-btn neutral sm {{ $q->next ? '' : 'disabled' }}" title="Next (J)">Next<i class="fas fa-chevron-right"></i></a>
         <span class="sp"></span>
         @if($d->can_decide)
-          <button class="btn btn-success" data-decide="approve">Approve<kbd>A</kbd></button>
-          @if($a->application_stage === 'Application Received')<button class="btn btn-outline-primary" data-decide="review">Under review</button>@endif
-          <button class="btn btn-ask" data-decide="question">Ask a question<kbd style="background:#ede9fe">Q</kbd></button>
-          <button class="btn btn-danger" data-decide="reject">Reject<kbd>R</kbd></button>
+          <button class="rv-btn success" data-decide="approve"><i class="fas fa-check"></i>Approve<kbd>A</kbd></button>
+          @if($a->application_stage === 'Application Received')<button class="rv-btn blue" data-decide="review"><i class="fas fa-hourglass-half"></i>Under review</button>@endif
+          <button class="rv-btn ask" data-decide="question"><i class="fas fa-question"></i>Ask a question<kbd style="background:rgba(124,58,237,.18)">Q</kbd></button>
+          <button class="rv-btn danger" data-decide="reject"><i class="fas fa-times"></i>Reject<kbd>R</kbd></button>
         @else
           <span class="locked"><i class="fas fa-lock mr-1"></i>At "{{ $a->application_stage }}": past the review stage</span>
         @endif
-        <form method="POST" action="{{ url($base . '/' . $a->id . '/refresh') }}" class="ml-2">@csrf
+        <span class="rv-split"></span>
+        <form method="POST" action="{{ url($base . '/' . $a->id . '/refresh') }}" class="d-inline">@csrf
           @foreach($ctx as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
-          <button class="btn btn-sm btn-link text-muted px-1" title="{{ $a->review_synced_at ? 'Read from Salesforce ' . Carbon::parse($a->review_synced_at)->diffForHumans() . '. Click to read it again.' : 'Not read from Salesforce yet' }}"><i class="fas fa-sync-alt"></i></button>
+          <button class="rv-btn ghost sm icon" title="{{ $a->review_synced_at ? 'Read from Salesforce ' . Carbon::parse($a->review_synced_at)->diffForHumans() . '. Click to read it again.' : 'Not read from Salesforce yet' }}"><i class="fas fa-sync-alt"></i></button>
         </form>
-        <button type="button" class="btn btn-sm btn-link text-muted px-1" data-toggle="modal" data-target="#rvHelp" title="Keyboard shortcuts"><i class="far fa-keyboard"></i></button>
+        <button type="button" class="rv-btn ghost sm icon" data-toggle="modal" data-target="#rvHelp" title="Keyboard shortcuts"><i class="far fa-keyboard"></i></button>
       </div>
-      @if($d->refreshed === false)<div class="alert alert-warning py-2"><i class="fas fa-exclamation-triangle mr-1"></i>Salesforce could not be reached just now, so this is the last copy kept here.</div>@endif
+      @if($d->refreshed === false)<div class="rv-flag warn mb-3" style="display:flex;"><i class="fas fa-exclamation-triangle mt-1"></i><span>Salesforce could not be reached just now, so this is the last copy kept here.</span></div>@endif
 
       <div class="rv-head">
-        <div class="d-flex flex-wrap align-items-center" style="gap:.6rem;">
-          <h3>{{ $a->applicant_name ?: $a->name }}</h3>
-          <span class="rv-pill {{ $pill }}">{{ $stage }}</span>
-          @if($pending && $pending->status !== 'sent')<span class="rv-pill" title="The stage you set here">decided here</span>@endif
+        <div class="rv-head-top">
+          <div class="rv-ico"><i class="fas fa-file-signature"></i></div>
+          <div style="min-width:0;flex:1;">
+            <div class="cap">Application · {{ $a->name }}</div>
+            <h3>{{ $a->applicant_name ?: $a->name }}</h3>
+          </div>
+          <div class="d-flex align-items-center" style="gap:.4rem;"><span class="rv-pill {{ $pill }}">{{ $stage }}</span>@if($pending && $pending->status !== 'sent')<span class="rv-pill" title="The stage you set here">decided here</span>@endif</div>
         </div>
+        <ol class="rv-path" aria-label="Application stage">
+          @php
+            $flow = ['Application Received', 'In the Approval Process', 'Question', 'Approved', 'Invoiced', 'Complete'];
+            $pos = array_search($stage, $flow, true);
+            if ($stage === 'Payment Verification Pending') $pos = 4;
+            $off = $pos === false && !in_array($stage, ['Payment Verification Pending'], true);   // Rejected, Withdrawn, Closed ...
+          @endphp
+          @foreach($flow as $i => $step)
+            @php($cls = $off ? '' : ($i < $pos ? 'done' : ($i === $pos ? 'now' : '')))
+            <li class="{{ $cls }}" title="{{ $step }}">@if($cls === 'done')<i class="fas fa-check"></i>@else{{ $step }}@endif</li>
+          @endforeach
+          @if($off)<li class="{{ in_array($stage, ['Rejected', 'Withdrawn by applicant']) ? 'end-bad' : 'end-neutral' }}" title="{{ $stage }}">{{ $stage }}</li>@endif
+        </ol>
         <div class="rv-meta">
-          @if($a->programme_name)<span><i class="fas fa-graduation-cap"></i>{{ $a->programme_name }}@if($a->application_level) ({{ \Illuminate\Support\Str::before($a->application_level, ' Training') }})@endif</span>@endif
+          @if($a->programme_name)<span><i class="fas fa-graduation-cap"></i><strong>{{ $a->programme_name }}</strong></span>@endif
           @if($a->hospital_name)<span><i class="fas fa-hospital"></i>{{ $a->hospital_name }}</span>@endif
           @if($a->country)<span><i class="fas fa-globe-africa"></i>{{ $a->country }}</span>@endif
           @if($a->applicant_email)<span><i class="far fa-envelope"></i><a href="mailto:{{ $a->applicant_email }}">{{ $a->applicant_email }}</a></span>@endif
-          @if($a->date_of_application)<span><i class="far fa-calendar"></i>Applied {{ Carbon::parse($a->date_of_application)->format('d M Y') }}@if($waited !== null && in_array($a->application_stage, ['Application Received', 'In the Approval Process', 'Question'])) <strong class="{{ $waited > 14 ? 'text-danger' : '' }}">({{ $waited }} days ago)</strong>@endif</span>@endif
+          @if($a->date_of_application)<span><i class="far fa-calendar"></i>Applied {{ Carbon::parse($a->date_of_application)->format('d M Y') }}@if($waited !== null && in_array($a->application_stage, ['Application Received', 'In the Approval Process', 'Question'])) <strong style="{{ $waited > 14 ? 'color:var(--rv-bad-fg)' : '' }}">({{ $waited }} days ago)</strong>@endif</span>@endif
         </div>
         @if(count($d->flags))
           <div class="rv-flags">
@@ -83,8 +99,8 @@
                 @else{{ $pending->error }}@endif
                 @if($pending->comment)<div class="rv-note">{{ $pending->comment }}</div>@endif
               </div>
-              <button type="button" class="btn btn-sm btn-outline-dark" id="rvUndo" data-id="{{ $pending->id }}"><i class="fas fa-undo mr-1"></i>Undo</button>
-              @if($staff && $d->writeback)<form method="POST" action="{{ url($base . '/push/' . $pending->id) }}">@csrf<button class="btn btn-sm btn-dark">Send now</button></form>@endif
+              <button type="button" class="rv-btn neutral sm" id="rvUndo" data-id="{{ $pending->id }}"><i class="fas fa-undo"></i>Undo</button>
+              @if($staff && $d->writeback)<form method="POST" action="{{ url($base . '/push/' . $pending->id) }}">@csrf<button class="rv-btn brand sm">Send now</button></form>@endif
             </div>
           @endif
 
@@ -167,38 +183,39 @@
     <span class="title" id="rvTitle"></span>
     <span class="text-muted small" id="rvSub"></span>
     <span class="grp" id="rvImgTools">
-      <button type="button" class="btn btn-sm btn-outline-secondary" id="rvZoomOut" title="Zoom out (−)"><i class="fas fa-search-minus"></i></button>
-      <button type="button" class="btn btn-sm btn-outline-secondary" id="rvZoomIn" title="Zoom in (+)"><i class="fas fa-search-plus"></i></button>
+      <button type="button" class="rv-btn neutral sm icon" id="rvZoomOut" title="Zoom out (−)"><i class="fas fa-search-minus"></i></button>
+      <button type="button" class="rv-btn neutral sm icon" id="rvZoomIn" title="Zoom in (+)"><i class="fas fa-search-plus"></i></button>
     </span>
     <span class="grp">
-      <button type="button" class="btn btn-sm btn-outline-secondary" id="rvRotL" title="Rotate left (L)"><i class="fas fa-undo"></i></button>
-      <button type="button" class="btn btn-sm btn-outline-secondary" id="rvRotR" title="Rotate right (R)"><i class="fas fa-redo"></i></button>
-      <button type="button" class="btn btn-sm btn-outline-secondary" id="rvRotReset" title="Straighten again"><span class="rv-rot" id="rvRotLabel">0°</span></button>
+      <button type="button" class="rv-btn neutral sm icon" id="rvRotL" title="Rotate left (L)"><i class="fas fa-undo"></i></button>
+      <button type="button" class="rv-btn neutral sm icon" id="rvRotR" title="Rotate right (R)"><i class="fas fa-redo"></i></button>
+      <button type="button" class="rv-btn neutral sm" id="rvRotReset" title="Straighten again"><span class="rv-rot" id="rvRotLabel">0°</span></button>
     </span>
     <span class="grp">
-      <a class="btn btn-sm btn-outline-secondary" id="rvOpen" target="_blank" rel="noopener" title="Open in a new tab"><i class="fas fa-external-link-alt"></i></a>
-      <a class="btn btn-sm btn-outline-secondary" id="rvDownload" title="Download"><i class="fas fa-download"></i></a>
-      <button type="button" class="btn btn-sm btn-dark" data-dismiss="modal" title="Close (Esc)"><i class="fas fa-times"></i></button>
+      <a class="rv-btn neutral sm icon" id="rvOpen" target="_blank" rel="noopener" title="Open in a new tab"><i class="fas fa-external-link-alt"></i></a>
+      <a class="rv-btn neutral sm icon" id="rvDownload" title="Download"><i class="fas fa-download"></i></a>
+      <button type="button" class="rv-btn brand sm icon" data-dismiss="modal" title="Close (Esc)"><i class="fas fa-times"></i></button>
     </span>
   </div>
   <div class="rv-stage" id="rvStage"></div>
 </div></div></div>
 
-<div class="modal fade" id="rvDecision" tabindex="-1" role="dialog"><div class="modal-dialog modal-dialog-centered" role="document"><div class="modal-content">
-  <div class="modal-header"><h5 class="modal-title" id="rvDTitle"></h5><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
+<div class="modal fade" id="rvDecision" tabindex="-1" role="dialog"><div class="modal-dialog modal-dialog-centered" role="document"><div class="modal-content" style="border-radius:.9rem;overflow:hidden;">
+  <div class="rv-mh"><div class="ic" id="rvDIcon"><i class="fas"></i></div><div style="flex:1;"><h5 id="rvDTitle"></h5><div class="who" id="rvDLead"></div></div><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
   <div class="modal-body">
-    <div id="rvDLead" class="mb-2 text-muted small"></div>
-    <div id="rvDWarn" class="alert alert-warning py-2 small" style="display:none;"></div>
+    <div id="rvDSummary" class="rv-sum"></div>
+    <div id="rvDConfirm" class="rv-confirm-note" style="display:none;"><i class="fas fa-info-circle mt-1"></i><span id="rvDConfirmText"></span></div>
+    <div id="rvDWarn" class="rv-flag warn mb-3" style="display:none;"></div>
     <div class="form-group" id="rvDReasonWrap" style="display:none;"><label class="font-weight-bold">Reason for rejecting <span class="text-danger">*</span></label>
       <select class="form-control" id="rvDReason"><option value="">Choose…</option>@foreach($d->reject_reasons as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></div>
-    <div class="form-group mb-1"><label class="font-weight-bold" id="rvDLabel">Comment</label>
+    <div class="form-group mb-1" id="rvDCommentWrap"><label class="font-weight-bold" id="rvDLabel">Comment</label>
       <div class="rv-phrases" id="rvDPhrases"></div>
       <textarea class="form-control" id="rvDComment" rows="4" maxlength="4000"></textarea>
       <small class="text-muted" id="rvDHelp"></small></div>
-    <div id="rvDError" class="text-danger small mt-2" style="display:none;"></div>
+    <div id="rvDError" class="small mt-2" style="display:none;color:var(--rv-bad-fg);font-weight:700;"></div>
     @if($q->next)<div class="custom-control custom-checkbox mt-3"><input type="checkbox" class="custom-control-input" id="rvGoNext" checked><label class="custom-control-label" for="rvGoNext">Go to the next application afterwards</label></div>@endif
   </div>
-  <div class="modal-footer"><button type="button" class="btn btn-light" data-dismiss="modal">Cancel</button><button type="button" class="btn" id="rvDSubmit">Save</button></div>
+  <div class="modal-footer"><button type="button" class="rv-btn neutral" data-dismiss="modal">Cancel</button><button type="button" class="rv-btn" id="rvDSubmit">Save</button></div>
 </div></div></div>
 
 <div class="modal fade" id="rvHelp" tabindex="-1"><div class="modal-dialog modal-sm modal-dialog-centered"><div class="modal-content">
@@ -220,7 +237,8 @@
     nextUrl: @json($go($q->next)), prevUrl: @json($go($q->previous)),
     thisUrl: @json($go($a->id)), name: @json($a->applicant_name ?: $a->name),
     flags: @json(collect($d->flags)->whereIn('level', ['danger', 'warn'])->pluck('text')->values()),
-    csrf: @json(csrf_token())
+    csrf: @json(csrf_token()), writeback: @json($d->writeback), stage: @json($a->application_stage),
+    programme: @json($a->programme_name), country: @json($a->country)
   };
   var $ = window.jQuery, cur = -1, zoom = 1;
   var el = function (id) { return document.getElementById(id); };
@@ -291,7 +309,7 @@
           var vp = p1.getViewport({ scale: 1, rotation: ((p1.rotate || 0) + rot) % 360 });
           var cssW = vp.width * Math.min((stage.clientWidth - 28) / vp.width, (stage.clientHeight - 28) / vp.height) * zoom, chain = Promise.resolve();
           for (var n = 1; n <= doc.numPages; n++) (function (n) {
-            var cv = document.createElement('canvas'); cv.className = 'rv-page'; holder.appendChild(cv);
+            var cv = document.createElement('canvas'); cv.className = 'rv-page-c'; holder.appendChild(cv);
             chain = chain.then(function () { if (my !== token) return; return doc.getPage(n).then(function (pg) { return drawPage(pg, cv, rot, cssW, 0); }); });
           })(n);
         });
@@ -342,28 +360,33 @@
   // ── deciding ──
   var decision = null;
   var cfg = {
-    approve: { title: 'Approve this application', btn: 'btn-success', save: 'Approve', req: false, label: 'Comment (optional)', help: '' },
-    review: { title: 'Mark as under review', btn: 'btn-primary', save: 'Save', req: false, label: 'Comment (optional)', help: '' },
-    question: { title: 'Ask the applicant a question', btn: 'btn-primary', save: 'Send question', req: true, label: 'What do you need to know or see?', help: 'Written as a note on the application in Salesforce, so the applicant and the Secretariat can read it.' },
-    reject: { title: 'Reject this application', btn: 'btn-danger', save: 'Reject', req: true, label: 'Why is it rejected?', help: 'Written as a note on the application in Salesforce. Be specific: the applicant and the Secretariat will read it.' }
+    approve: { icon: 'fa-check', title: 'Approve this application?', btn: 'success', save: 'Yes, approve', req: false, to: 'Approved', label: 'Comment (optional)', help: '', rows: 2 },
+    review: { icon: 'fa-hourglass-half', title: 'Mark as under review?', btn: 'blue', save: 'Yes, mark it', req: false, to: 'In the Approval Process', label: 'Comment (optional)', help: '', rows: 2 },
+    question: { icon: 'fa-question', title: 'Ask the applicant a question', btn: 'ask', save: 'Send question', req: true, to: 'Question', label: 'What do you need to know or see?', help: 'Written as a note on the application in Salesforce, so the applicant and the Secretariat can read it.', rows: 4 },
+    reject: { icon: 'fa-times', title: 'Reject this application?', btn: 'danger', save: 'Yes, reject', req: true, to: 'Rejected', label: 'Why is it rejected?', help: 'Written as a note on the application in Salesforce. Be specific: the applicant and the Secretariat will read it.', rows: 4 }
   };
+  function esc(t) { return $('<div>').text(t == null ? '' : t).html(); }
   function openDecision(kind) {
     if (!document.querySelector('[data-decide="' + kind + '"]')) return;
     decision = kind; var c = cfg[kind];
-    $('#rvDTitle').text(c.title); $('#rvDLabel').text(c.label); $('#rvDHelp').text(c.help);
-    $('#rvDLead').text(RV.name);
+    $('#rvDIcon').attr('class', 'ic ' + kind).find('i').attr('class', 'fas ' + c.icon);
+    $('#rvDTitle').text(c.title); $('#rvDLabel').text(c.label); $('#rvDHelp').text(c.help); $('#rvDLead').text('Please confirm');
+    $('#rvDSummary').html('<div><span>Applicant</span><strong>' + esc(RV.name) + '</strong></div>' + (RV.programme ? '<div><span>Programme</span><span>' + esc(RV.programme) + '</span></div>' : '') +
+      (RV.country ? '<div><span>Country</span><span>' + esc(RV.country) + '</span></div>' : '') + '<div><span>Stage</span><span>' + esc(RV.stage) + ' &rarr; <strong>' + esc(c.to) + '</strong></span></div>');
+    $('#rvDConfirmText').text(RV.writeback ? 'This is sent to Salesforce straight away and the application moves to "' + c.to + '".' : 'This is saved here. The Secretariat then moves the application to "' + c.to + '" in Salesforce.');
+    $('#rvDConfirm').show();
     $('#rvDReasonWrap').toggle(kind === 'reject'); $('#rvDReason').val('');
-    $('#rvDComment').val(''); $('#rvDError').hide();
-    var w = (kind === 'approve' && RV.flags.length) ? 'Before approving: ' + RV.flags.join(' ') : '';
+    $('#rvDComment').val('').attr('rows', c.rows); $('#rvDError').hide();
+    var w = (kind === 'approve' && RV.flags.length) ? 'Still open: ' + RV.flags.join(' ') : '';
     $('#rvDWarn').text(w).toggle(!!w);
     var p = $('#rvDPhrases').empty();
     (phrases[kind] || []).forEach(function (t) { $('<span class="rv-phrase"></span>').text(t).appendTo(p).on('click', function () { var v = $('#rvDComment').val(); $('#rvDComment').val(v ? v.replace(/\s*$/, ' ') + t : t).focus(); }); });
-    $('#rvDSubmit').attr('class', 'btn ' + c.btn).text(c.save).prop('disabled', false);
+    $('#rvDSubmit').attr('class', 'rv-btn ' + c.btn).text(c.save).prop('disabled', false);
     if ($('#rvGoNext').length) $('#rvGoNext').prop('checked', localStorage.getItem('rvGoNext') !== '0');
     $('#rvDecision').modal('show');
   }
   document.querySelectorAll('[data-decide]').forEach(function (b) { b.addEventListener('click', function () { openDecision(b.dataset.decide); }); });
-  $('#rvDecision').on('shown.bs.modal', function () { $(decision === 'reject' ? '#rvDReason' : '#rvDComment').focus(); });
+  $('#rvDecision').on('shown.bs.modal', function () { if (decision === 'reject') $('#rvDReason').focus(); else if (decision === 'question') $('#rvDComment').focus(); else $('#rvDSubmit').focus(); });
   $('#rvDSubmit').on('click', function () {
     var c = cfg[decision], comment = $('#rvDComment').val().trim(), reason = $('#rvDReason').val();
     var err = function (m) { $('#rvDError').text(m).show(); };

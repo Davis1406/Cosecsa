@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Changed - Review pages redesigned for light and dark mode (2026-12-18)
+- New look for the review queue and review page that follows the MIS light / dark theme: Salesforce-style stage path across the top of an application,
+  proper Approve / Question / Reject buttons, and a confirmation popup before anything is decided (Approve asks "Approve this application?" with the
+  applicant, programme and the stage it moves to; Reject and Question still need their reason).
+- Secretariat queue: a country panel on the left (counts, how many are late, search) replaces the row of country buttons; choosing a country shows
+  only its applications. On a phone it becomes a drop-down.
+- Programme descriptions ("Membership Training Programme…") removed from the lists, and the hospital accreditation line from the checks.
+
 ### Changed - Review page: decision on top, big documents, popup viewer, per-country staff list (2026-12-18)
 - Approve / Ask a question / Reject now sit in a bar at the top of the review page (it stays in view while scrolling), with Queue and Next / Previous.
 - Fewer details: Funding, Declarations and Secretariat are gone, and nothing already in the header is repeated. The stage History is shown to the
