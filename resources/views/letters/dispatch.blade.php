@@ -70,7 +70,11 @@
                     <tr>
                       <td>{{ $i + 1 }}</td>
                       <td>
-                        {{ $r->name ?: '—' }}
+                        @if($r->status === 'sent')
+                          <a href="#" class="dp-open font-weight-bold" data-id="{{ $r->id }}" title="Preview this letter">{{ $r->name ?: '—' }}</a>
+                        @else
+                          {{ $r->name ?: '—' }}
+                        @endif
                         @if($r->edited)<span class="badge badge-light border ml-1" title="The letter was edited after it was sent">edited</span>@endif
                         @if($r->written_on)<span class="badge badge-light border ml-1" title="Written on the PDF after it was sent">written on</span>@endif
                       </td>
@@ -88,7 +92,7 @@
                       </td>
                       <td class="text-right text-nowrap">
                         @if($r->status === 'sent')
-                          <a href="{{ url('admin/letters/sent/' . $r->id . '/view') }}" class="btn btn-sm btn-cosecsa-outline"><i class="fas fa-eye mr-1"></i> View</a>
+                          <button type="button" class="btn btn-sm btn-cosecsa-outline dp-open" data-id="{{ $r->id }}"><i class="fas fa-eye mr-1"></i> Preview</button>
                           @if($r->has_pdf)
                             <a href="{{ url('admin/letters/sent/' . $r->id . '/download') }}" class="btn btn-sm btn-cosecsa-outline"><i class="fas fa-file-pdf mr-1"></i> PDF</a>
                           @endif
@@ -107,4 +111,95 @@
       </div>
     </section>
   </div>
+
+  {{-- The letter as it went out, and its e-mail, without leaving this page --}}
+  <div class="modal fade" id="dpModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document">
+      <div class="modal-content">
+        <div class="modal-header py-2">
+          <h5 class="modal-title"><i class="fas fa-eye mr-1"></i> <span id="dpWho"></span> <small class="text-muted ml-2" id="dpPos"></small></h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+        </div>
+        <div class="modal-body p-0">
+          <div class="px-3 pt-2 small" id="dpMeta" style="min-height:3.2em;"></div>
+          <div id="dpError" class="alert alert-warning mx-3 mt-2 mb-0 d-none"></div>
+          <ul class="nav nav-tabs px-3 pt-1">
+            <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#dpLetterPane">Letter</a></li>
+            <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#dpEmailPane">E-mail</a></li>
+          </ul>
+          <div class="tab-content">
+            <div class="tab-pane fade show active" id="dpLetterPane"><iframe id="dpLetter" title="Letter" sandbox="allow-scripts" style="width:100%;height:70vh;border:0;background:#e9ecef;"></iframe></div>
+            <div class="tab-pane fade" id="dpEmailPane"><iframe id="dpEmail" title="E-mail" sandbox style="width:100%;height:70vh;border:0;background:#fff;"></iframe></div>
+          </div>
+        </div>
+        <div class="modal-footer py-2 justify-content-between">
+          <div>
+            <button type="button" class="btn btn-light" id="dpPrev" title="Previous letter (left arrow)"><i class="fas fa-chevron-left"></i> Previous</button>
+            <button type="button" class="btn btn-light" id="dpNext" title="Next letter (right arrow)">Next <i class="fas fa-chevron-right"></i></button>
+          </div>
+          <div>
+            <a href="#" class="btn btn-cosecsa-outline" id="dpPdf"><i class="fas fa-file-pdf mr-1"></i> PDF as sent</a>
+            <a href="#" class="btn btn-cosecsa-outline" id="dpFull" title="The full page, where this one letter can be edited or written on"><i class="fas fa-pen mr-1"></i> Edit / write on</a>
+            <button type="button" class="btn btn-light" data-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 @endsection
+
+@push('scripts')
+<script>
+$(function () {
+    var SITE = @json(url('/'));
+    var ids = $('#dispatchTable .dp-open').filter('button').map(function () { return String($(this).data('id')); }).get();   // the letters that went out, in table order
+    var pos = -1, token = 0;
+    function esc(s) { return $('<div>').text(s == null ? '' : s).html(); }
+
+    function show(i) {
+        if (i < 0 || i >= ids.length) { return; }
+        pos = i; var id = ids[i], mine = ++token;
+        $('#dpWho').text('Loading…'); $('#dpPos').text(''); $('#dpMeta').empty(); $('#dpError').addClass('d-none');
+        $('#dpPrev').prop('disabled', i === 0); $('#dpNext').prop('disabled', i === ids.length - 1);
+        $('#dpPdf').attr('href', SITE + '/admin/letters/sent/' + id + '/download');
+        $('#dpFull').attr('href', SITE + '/admin/letters/sent/' + id + '/view');
+        fetch(SITE + '/admin/letters/sent/' + id + '/peek', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+              if (mine !== token) { return; }   // a newer one was asked for meanwhile
+              var row = $('#dispatchTable .dp-open[data-id="' + id + '"]').first().closest('tr');
+              var name = $.trim(row.find('a.dp-open').first().text());
+              $('#dpWho').text(name || 'Letter'); $('#dpPos').text((i + 1) + ' of ' + ids.length);
+              if (!res.ok) {
+                  $('#dpError').text((res.d && res.d.message) || 'This letter cannot be shown.').removeClass('d-none');
+                  document.getElementById('dpLetter').srcdoc = ''; document.getElementById('dpEmail').srcdoc = '';
+                  return;
+              }
+              var d = res.d;
+              $('#dpMeta').html('To: <strong>' + esc(d.sent_to || 'no e-mail address') + '</strong><br>Subject: <strong>' + esc(d.subject) + '</strong>'
+                  + '<br>Letter dated <strong>' + esc(d.letter_date) + '</strong>, sent ' + esc(d.sent_at || '')
+                  + (d.has_edits ? ' <span class="badge badge-light border">edited</span>' : '') + (d.has_annotation ? ' <span class="badge badge-light border">written on</span>' : ''));
+              document.getElementById('dpLetter').srcdoc = d.letter_html;
+              document.getElementById('dpEmail').srcdoc = d.email_html;
+          })
+          .catch(function () { if (mine === token) { $('#dpError').text('No connection. The letter could not be loaded.').removeClass('d-none'); } });
+    }
+
+    $('#dispatchTable').on('click', '.dp-open', function (e) {
+        e.preventDefault();
+        var i = ids.indexOf(String($(this).data('id')));
+        if (i < 0) { return; }
+        $('#dpModal a[href="#dpLetterPane"]').tab('show');
+        $('#dpModal').modal('show');
+        show(i);
+    });
+    $('#dpPrev').on('click', function () { show(pos - 1); });
+    $('#dpNext').on('click', function () { show(pos + 1); });
+    $(document).on('keydown', function (e) {
+        if (!$('#dpModal').hasClass('show')) { return; }
+        if (e.key === 'ArrowLeft') { show(pos - 1); } else if (e.key === 'ArrowRight') { show(pos + 1); }
+    });
+    $('#dpModal').on('hidden.bs.modal', function () { token++; document.getElementById('dpLetter').srcdoc = ''; document.getElementById('dpEmail').srcdoc = ''; });
+});
+</script>
+@endpush

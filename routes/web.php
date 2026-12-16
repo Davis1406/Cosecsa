@@ -227,6 +227,7 @@ Route::group(['middleware' => ['admin', 'permission']], function(){
     Route::post('admin/letters/officers', [\App\Http\Controllers\LetterController::class, 'officersUpdate'])->name('admin.letters.officers.update');
     Route::get('admin/letters/for/{source}/{recordId}', [\App\Http\Controllers\LetterController::class, 'forProfile'])->name('admin.letters.for');
     Route::get('admin/letters/sent/{id}/view', [\App\Http\Controllers\LetterController::class, 'sentView'])->name('admin.letters.sent.view');
+    Route::get('admin/letters/sent/{id}/peek', [\App\Http\Controllers\LetterController::class, 'sentPeek'])->name('admin.letters.sent.peek');
     Route::get('admin/letters/sent/{id}/pdf', [\App\Http\Controllers\LetterController::class, 'sentPdf'])->name('admin.letters.sent.pdf');
     Route::get('admin/letters/sent/{id}/pdf-source', [\App\Http\Controllers\LetterController::class, 'sentPdfSource'])->name('admin.letters.sent.pdf-source');
     Route::get('admin/letters/sent/{id}/original', [\App\Http\Controllers\LetterController::class, 'downloadOriginalSentPdf'])->name('admin.letters.sent.original');

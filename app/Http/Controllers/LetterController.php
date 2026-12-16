@@ -386,6 +386,19 @@ class LetterController extends Controller
         return view('letters.sent_view', ['id' => $id, 'letter' => $response->json(), 'header_title' => ($response->json('letter') ?? 'Letter')]);
     }
 
+    // The sent letter and its e-mail as JSON, for the preview window on the dispatch page (nothing opens in a new tab).
+    public function sentPeek(Request $request, $id)
+    {
+        $response = $this->api->get("letters/sent/{$id}/view", array_filter($request->only('letter_date')));
+
+        return response()->json(
+            $response->successful()
+                ? $response->json()
+                : ['message' => $response->json('message') ?? 'This letter cannot be shown.'],
+            $response->successful() ? 200 : ($response->status() ?: 502)
+        );
+    }
+
     // The letter as a PDF made now from the current details.
     public function sentPdf(Request $request, $id)
     {

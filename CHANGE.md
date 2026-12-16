@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added - Preview a sent letter on the dispatch page (2026-12-16)
+- On `admin/letters/dispatch/{id}` a recipient's name or **Preview** opens the letter in a window over the page, with its e-mail on a second tab, the
+  subject, the address it went to and the letter date. **Previous / Next** (or the arrow keys) step through the dispatch; **PDF as sent** downloads
+  it and **Edit / write on** opens the full page. Nothing opens in a new tab.
+
 ### Added - Office-bearers, dispatch details and admission letter tags (2026-12-16)
 - **Office-bearers** (College Letters > Office-bearers, `admin/letters/officers`): the President, Treasurer, Secretary General and Registrar printed at
   the bottom of letters and transcripts are edited on one page (title, name, country); the President and Treasurer now follow the COSECSA council page.
