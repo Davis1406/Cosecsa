@@ -245,7 +245,8 @@ class AuthController extends Controller
             case 2: return redirect('trainee/dashboard');
             case 3: return redirect('candidate/dashboard');
             case 4: return redirect('programme-director/dashboard');
-            case 5: return redirect('country-rep/dashboard');
+            // Country Representatives open on the applications to review (their dashboard is one click away)
+            case 5: return redirect('country-rep/applications');
             case 7: return redirect('fellow/dashboard');
             case 8: return redirect('member/dashboard');
             case 9: return redirect($this->examinerLanding());

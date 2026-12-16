@@ -32,12 +32,12 @@
         <a @if($go($q->next)) href="{{ $go($q->next) }}" @endif class="rv-btn neutral sm {{ $q->next ? '' : 'disabled' }}" title="Next (J)">Next<i class="fas fa-chevron-right"></i></a>
         <span class="sp"></span>
         @if($d->can_decide)
-          <button class="rv-btn success" data-decide="approve"><i class="fas fa-check"></i>Approve<kbd>A</kbd></button>
-          @if($a->application_stage === 'Application Received')<button class="rv-btn blue" data-decide="review"><i class="fas fa-hourglass-half"></i>Under review</button>@endif
-          <button class="rv-btn ask" data-decide="question"><i class="fas fa-question"></i>Ask a question<kbd style="background:rgba(124,58,237,.18)">Q</kbd></button>
-          <button class="rv-btn danger" data-decide="reject"><i class="fas fa-times"></i>Reject<kbd>R</kbd></button>
-        @else
-          <span class="locked"><i class="fas fa-lock mr-1"></i>At "{{ $a->application_stage }}": past the review stage</span>
+          <span class="rv-mini" id="rvMini">
+            <button class="rv-btn success sm" data-decide="approve"><i class="fas fa-check"></i>Approve</button>
+            @if($a->application_stage === 'Application Received')<button class="rv-btn blue sm" data-decide="review"><i class="fas fa-hourglass-half"></i>Under review</button>@endif
+            <button class="rv-btn ask sm" data-decide="question"><i class="fas fa-question"></i>Ask</button>
+            <button class="rv-btn danger sm" data-decide="reject"><i class="fas fa-times"></i>Reject</button>
+          </span>
         @endif
         <span class="rv-split"></span>
         <form method="POST" action="{{ url($base . '/' . $a->id . '/refresh') }}" class="d-inline">@csrf
@@ -45,10 +45,11 @@
           <button class="rv-btn ghost sm icon" title="{{ $a->review_synced_at ? 'Read from Salesforce ' . Carbon::parse($a->review_synced_at)->diffForHumans() . '. Click to read it again.' : 'Not read from Salesforce yet' }}"><i class="fas fa-sync-alt"></i></button>
         </form>
         <button type="button" class="rv-btn ghost sm icon" data-toggle="modal" data-target="#rvHelp" title="Keyboard shortcuts"><i class="far fa-keyboard"></i></button>
+        <button type="button" class="rv-btn ghost sm icon" id="rvTourBtn" title="Show me around"><i class="far fa-question-circle"></i></button>
       </div>
       @if($d->refreshed === false)<div class="rv-flag warn mb-3" style="display:flex;"><i class="fas fa-exclamation-triangle mt-1"></i><span>Salesforce could not be reached just now, so this is the last copy kept here.</span></div>@endif
 
-      <div class="rv-head">
+      <div class="rv-head" id="rvHead">
         <div class="rv-head-top">
           <div class="rv-ico"><i class="fas fa-file-signature"></i></div>
           <div style="min-width:0;flex:1;">
@@ -57,7 +58,20 @@
           </div>
           <div class="d-flex align-items-center" style="gap:.4rem;"><span class="rv-pill {{ $pill }}">{{ $stage }}</span>@if($pending && $pending->status !== 'sent')<span class="rv-pill" title="The stage you set here">decided here</span>@endif</div>
         </div>
-        <ol class="rv-path" aria-label="Application stage">
+        @if($d->can_decide)
+          <div class="rv-decide" data-tour="decide">
+            <div class="lead"><strong>Your decision</strong><span>Approve, or ask or reject with a note. You confirm before anything is sent.</span></div>
+            <div class="btns">
+              <button class="rv-btn success lg" data-decide="approve"><i class="fas fa-check"></i>Approve<kbd>A</kbd></button>
+              @if($a->application_stage === 'Application Received')<button class="rv-btn blue lg" data-decide="review"><i class="fas fa-hourglass-half"></i>Under review</button>@endif
+              <button class="rv-btn ask lg" data-decide="question"><i class="fas fa-question"></i>Ask a question<kbd style="background:rgba(124,58,237,.18)">Q</kbd></button>
+              <button class="rv-btn danger lg" data-decide="reject"><i class="fas fa-times"></i>Reject<kbd>R</kbd></button>
+            </div>
+          </div>
+        @else
+          <div class="rv-decide locked"><i class="fas fa-lock"></i><span>At "{{ $a->application_stage }}": past the review stage, so there is nothing to decide here.</span></div>
+        @endif
+        <ol class="rv-path" aria-label="Application stage" data-tour="path">
           @php
             $flow = ['Application Received', 'In the Approval Process', 'Question', 'Approved', 'Invoiced', 'Complete'];
             $pos = array_search($stage, $flow, true);
@@ -87,7 +101,7 @@
       </div>
 
       <div class="row">
-        <div class="col-lg-4 order-2 order-lg-1">
+        <div class="col-lg-4 order-2 order-lg-1" data-tour="details">
           @if($pending)
             <div class="rv-pending {{ $pending->status }}">
               <i class="fas {{ in_array($pending->status, ['failed', 'conflict']) ? 'fa-exclamation-circle text-danger' : 'fa-clock text-primary' }}"></i>
@@ -149,7 +163,7 @@
         </div>
 
         <div class="col-lg-8 order-1 order-lg-2">
-          <div class="rv-card">
+          <div class="rv-card" data-tour="docs">
             <div class="rv-card-head" style="cursor:default;"><i class="far fa-folder-open"></i>Documents ({{ $files->count() }})<span class="ml-auto text-muted font-weight-normal small">Click a document to open it</span></div>
             @if($files->isEmpty())
               <div class="rv-empty"><i class="far fa-file fa-3x mb-2"></i><div><strong>No documents were uploaded with this application.</strong></div><div class="small">Ask the applicant to upload them (send a question), or reject if they are required.</div></div>
@@ -185,6 +199,7 @@
     <span class="grp" id="rvImgTools">
       <button type="button" class="rv-btn neutral sm icon" id="rvZoomOut" title="Zoom out (−)"><i class="fas fa-search-minus"></i></button>
       <button type="button" class="rv-btn neutral sm icon" id="rvZoomIn" title="Zoom in (+)"><i class="fas fa-search-plus"></i></button>
+      <button type="button" class="rv-btn neutral sm" id="rvFit" title="Switch between filling the width and showing the whole page (F)"><i class="fas fa-arrows-alt-h"></i><span>Fit width</span></button>
     </span>
     <span class="grp">
       <button type="button" class="rv-btn neutral sm icon" id="rvRotL" title="Rotate left (L)"><i class="fas fa-undo"></i></button>
@@ -221,7 +236,7 @@
 <div class="modal fade" id="rvHelp" tabindex="-1"><div class="modal-dialog modal-sm modal-dialog-centered"><div class="modal-content">
   <div class="modal-header"><h6 class="modal-title">Keyboard shortcuts</h6><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button></div>
   <div class="modal-body small"><table class="table table-sm mb-0">
-    @foreach([['A / Q / R', 'Approve · ask a question · reject'], ['J or →', 'Next application'], ['K or ←', 'Previous application'], ['1 – 9', 'Open that document'], ['In a document:', ''], ['← →', 'Previous · next document'], ['R / L', 'Rotate right · left'], ['+ / −', 'Zoom (images)'], ['Esc', 'Close']] as [$k, $t])<tr><td><kbd>{{ $k }}</kbd></td><td>{{ $t }}</td></tr>@endforeach
+    @foreach([['A / Q / R', 'Approve · ask a question · reject'], ['J or →', 'Next application'], ['K or ←', 'Previous application'], ['1 – 9', 'Open that document'], ['In a document:', ''], ['← →', 'Previous · next document'], ['R / L', 'Rotate right · left'], ['F', 'Fit the width · whole page (PDF)'], ['+ / −', 'Zoom'], ['Esc', 'Close']] as [$k, $t])<tr><td><kbd>{{ $k }}</kbd></td><td>{{ $t }}</td></tr>@endforeach
   </table></div>
 </div></div></div>
 @endsection
@@ -240,7 +255,7 @@
     csrf: @json(csrf_token()), writeback: @json($d->writeback), stage: @json($a->application_stage),
     programme: @json($a->programme_name), country: @json($a->country)
   };
-  var $ = window.jQuery, cur = -1, zoom = 1;
+  var $ = window.jQuery, cur = -1, zoom = 1, fitMode = localStorage.getItem('rv.fit') === 'page' ? 'page' : 'width';
   var el = function (id) { return document.getElementById(id); };
   var phrases = {
     question: ['Please upload a clear copy of your medical degree certificate.', 'Please upload your current medical registration or practising licence.', 'Please confirm your training post and supervising surgeon.', 'The documents are unreadable. Please upload them again.'],
@@ -263,6 +278,36 @@
     canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
     canvas.style.width = Math.floor(vp.width / dpr) + 'px'; canvas.style.height = Math.floor(vp.height / dpr) + 'px';
     return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+  }
+
+  // Scans arrive with wide white margins. Find the printed part of a page (as fractions of the page) so the view can zoom onto it.
+  var boxes = {};
+  function contentBox(page, rot, key) {
+    if (boxes[key]) return Promise.resolve(boxes[key]);
+    var turn = ((page.rotate || 0) + rot) % 360, base = page.getViewport({ scale: 1, rotation: turn }), vp = page.getViewport({ scale: 280 / base.width, rotation: turn });
+    var c = document.createElement('canvas'); c.width = Math.max(1, Math.floor(vp.width)); c.height = Math.max(1, Math.floor(vp.height));
+    var full = { x0: 0, y0: 0, w: 1, h: 1 };
+    return page.render({ canvasContext: c.getContext('2d'), viewport: vp, background: '#ffffff' }).promise.then(function () {
+      var w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, cols = new Array(w).fill(0), rows = new Array(h).fill(0);
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) { var i = (y * w + x) * 4; if (d[i] < 225 || d[i + 1] < 225 || d[i + 2] < 225) { cols[x]++; rows[y]++; } }
+      var first = function (a) { for (var i = 0; i < a.length; i++) if (a[i] >= 2) return i; return -1; }, last = function (a) { for (var i = a.length - 1; i >= 0; i--) if (a[i] >= 2) return i; return -1; };
+      var x0 = first(cols), x1 = last(cols), y0 = first(rows), y1 = last(rows);
+      if (x0 < 0 || y0 < 0) return (boxes[key] = full);
+      var px = 0.03, py = 0.02, fx0 = Math.max(0, x0 / w - px), fx1 = Math.min(1, (x1 + 1) / w + px), fy0 = Math.max(0, y0 / h - py), fy1 = Math.min(1, (y1 + 1) / h + py);
+      // nothing worth cutting, or an implausibly small scrap (a stamp on a blank page): show the whole page
+      if (fx1 - fx0 > 0.9 || fx1 - fx0 < 0.2 || fy1 - fy0 < 0.12) return (boxes[key] = full);
+      return (boxes[key] = { x0: fx0, y0: fy0, w: fx1 - fx0, h: fy1 - fy0 });
+    }).catch(function () { return full; });
+  }
+  // draw only the printed part of a page, F css pixels being the width of the whole page
+  function drawRegion(page, canvas, rot, F, box) {
+    var turn = ((page.rotate || 0) + rot) % 360, base = page.getViewport({ scale: 1, rotation: turn }), aspect = base.height / base.width;
+    var visW = box.w * F, visH = box.h * F * aspect, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (visW * visH * dpr * dpr > 16e6) dpr = Math.sqrt(16e6 / (visW * visH));
+    var vp = page.getViewport({ scale: (F / base.width) * dpr, rotation: turn });
+    canvas.width = Math.max(1, Math.floor(visW * dpr)); canvas.height = Math.max(1, Math.floor(visH * dpr));
+    canvas.style.width = Math.floor(visW) + 'px'; canvas.style.height = Math.floor(visH) + 'px';
+    return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: [1, 0, 0, 1, -box.x0 * vp.width, -box.y0 * vp.height], background: '#ffffff' }).promise;
   }
 
   // Put an element (an image) centred in a box, turned by rot degrees. For a quarter turn its width and height swap so it fills the box.
@@ -290,6 +335,7 @@
 
   // ── the popup ──
   var token = 0;
+  function fitLabel() { var b = el('rvFit'); b.querySelector('span').textContent = fitMode === 'width' ? 'Fit width' : 'Whole page'; b.querySelector('i').className = 'fas ' + (fitMode === 'width' ? 'fa-arrows-alt-h' : 'fa-expand'); }
   function paint() {
     var f = RV.files[cur], stage = el('rvStage'), rot = getRot(f), my = ++token;
     stage.innerHTML = '';
@@ -297,22 +343,33 @@
     el('rvSub').textContent = [f.size ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : '', f.author, f.at].filter(Boolean).join(' · ');
     el('rvOpen').href = f.url; el('rvDownload').href = f.url + '?download=1';
     el('rvRotLabel').textContent = rot + '°';
+    el('rvFit').style.display = f.preview === 'pdf' ? '' : 'none'; fitLabel();
     el('rvImgTools').style.display = f.preview === 'download' ? 'none' : '';
     ['rvRotL', 'rvRotR', 'rvRotReset'].forEach(function (id) { el(id).style.display = f.preview === 'download' ? 'none' : ''; });
     if (f.preview === 'pdf' && pdfjs) {
       var holder = document.createElement('div'); holder.className = 'rv-pages'; stage.appendChild(holder);
       loadPdf(f.url).then(function (doc) {
         if (my !== token) return;
-        // the first page fits the window as turned (width and height), at zoom 1; every page is drawn that wide
-        return doc.getPage(1).then(function (p1) {
-          if (my !== token) return;
-          var vp = p1.getViewport({ scale: 1, rotation: ((p1.rotate || 0) + rot) % 360 });
-          var cssW = vp.width * Math.min((stage.clientWidth - 28) / vp.width, (stage.clientHeight - 28) / vp.height) * zoom, chain = Promise.resolve();
-          for (var n = 1; n <= doc.numPages; n++) (function (n) {
-            var cv = document.createElement('canvas'); cv.className = 'rv-page-c'; holder.appendChild(cv);
-            chain = chain.then(function () { if (my !== token) return; return doc.getPage(n).then(function (pg) { return drawPage(pg, cv, rot, cssW, 0); }); });
-          })(n);
-        });
+        // every page is zoomed onto its printed part: that fills the width of the window ("Fit width"), or the whole
+        // printed part is kept on screen ("Whole page"); the zoom buttons then act on top of that
+        var stageW = stage.clientWidth - 34, stageH = stage.clientHeight - 28, chain = Promise.resolve();
+        for (var n = 1; n <= doc.numPages; n++) (function (n) {
+          var cv = document.createElement('canvas'); cv.className = 'rv-page-c'; holder.appendChild(cv);
+          chain = chain.then(function () {
+            if (my !== token) return;
+            return doc.getPage(n).then(function (pg) {
+              return contentBox(pg, rot, f.id + ':' + rot + ':' + n).then(function (box) {
+                if (my !== token) return;
+                var base = pg.getViewport({ scale: 1, rotation: ((pg.rotate || 0) + rot) % 360 }), aspect = base.height / base.width;
+                var F = Math.min(stageW / box.w, stageW * 2.4);
+                if (fitMode === 'page') F = Math.min(F, stageH / (box.h * aspect));
+                F = Math.max(80, F * zoom);
+                return drawRegion(pg, cv, rot, F, box);
+              });
+            });
+          });
+        })(n);
+        return chain;
       }).catch(function () { if (my === token) { stage.innerHTML = ''; var fr = document.createElement('iframe'); fr.src = f.url + '#view=FitH'; fr.className = 'rv-fallback'; stage.appendChild(fr); } });
     } else if (f.preview === 'pdf') {
       var fr2 = document.createElement('iframe'); fr2.src = f.url + '#view=FitH'; fr2.className = 'rv-fallback'; stage.appendChild(fr2);
@@ -350,6 +407,7 @@
   el('rvRotR') && (el('rvRotR').onclick = function () { rotate(90); });
   el('rvRotL') && (el('rvRotL').onclick = function () { rotate(-90); });
   el('rvRotReset') && (el('rvRotReset').onclick = function () { var f = RV.files[cur]; setRot(f, 0); relayout(); el('rvRotLabel').textContent = '0°'; thumbs(); });
+  el('rvFit').onclick = function () { fitMode = fitMode === 'width' ? 'page' : 'width'; localStorage.setItem('rv.fit', fitMode); zoom = 1; fitLabel(); relayout(); };
   el('rvZoomIn') && (el('rvZoomIn').onclick = function () { zoom = Math.min(5, zoom * 1.25); relayout(); });
   el('rvZoomOut') && (el('rvZoomOut').onclick = function () { zoom = Math.max(0.3, zoom / 1.25); relayout(); });
   $('#rvDoc').on('hidden.bs.modal', function () { token++; el('rvStage').innerHTML = ''; cur = -1; });
@@ -423,6 +481,12 @@
     setTimeout(function () { box.style.display = 'none'; }, 12000);
   }
 
+  // once the header (with the decision buttons) scrolls out of sight, a compact copy of the buttons appears in the top bar
+  (function () {
+    var head = el('rvHead'), top = document.querySelector('.rv-top'); if (!head || !top || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(function (en) { top.classList.toggle('scrolled', !en[0].isIntersecting && en[0].boundingClientRect.top < 0); }, { rootMargin: '-60px 0px 0px 0px', threshold: 0 }).observe(head);
+  })();
+
   // ── keyboard ──
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -432,7 +496,7 @@
     if ($('#rvDoc').hasClass('show')) {   // inside a document
       if (k === 'arrowright' || k === ']') open(cur + 1); else if (k === 'arrowleft' || k === '[') open(cur - 1);
       else if (k === 'r') rotate(90); else if (k === 'l') rotate(-90);
-      else if (k === '+' || k === '=') el('rvZoomIn').click(); else if (k === '-') el('rvZoomOut').click();
+      else if (k === 'f') el('rvFit').click(); else if (k === '+' || k === '=') el('rvZoomIn').click(); else if (k === '-') el('rvZoomOut').click();
       return;
     }
     if (document.body.classList.contains('modal-open')) return;
@@ -443,4 +507,5 @@
   });
 })();
 </script>
+@include('review._tour', ['page' => 'show', 'staff' => $staff])
 @endpush

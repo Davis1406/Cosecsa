@@ -14,7 +14,7 @@ class ImpersonationController extends Controller
         2 => 'trainee/dashboard',
         3 => 'candidate/dashboard',
         4 => 'programme-director/dashboard',
-        5 => 'country-rep/dashboard',
+        5 => 'country-rep/applications',
         7 => 'fellow/dashboard',
         8 => 'member/dashboard',
         9 => 'examiner/dashboard',

@@ -170,4 +170,30 @@
     .rv-stage .arrow.l { left:1.4vw; } .rv-stage .arrow.r { right:1.4vw; } .rv-stage .arrow:hover { background:var(--rv-brand); transform:scale(1.08); }
     .rv-rot { font-size:.74rem; font-weight:800; }
     @media (max-width:991px) { #rvDoc .modal-dialog { max-width:100vw; margin:0; } #rvDoc .modal-content { height:100vh; border-radius:0; } .rv-tbox { height:330px; } .rv-path li { min-width:6rem; font-size:.74rem; } }
+
+    /* ───────── round two: decision row in the header, numbered + sortable table, smaller popup, first-visit guide ───────── */
+    .rv-btn.lg { height:2.7rem; padding:0 1.25rem; font-size:.95rem; border-radius:.65rem; }
+    .rv-decide { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin:0 1.25rem .9rem; padding:.8rem 1rem; border:1px solid var(--rv-border); border-radius:.8rem; background:var(--rv-surface2); }
+    .rv-decide .lead { flex:1 1 220px; min-width:0; } .rv-decide .lead strong { display:block; font-size:.74rem; text-transform:uppercase; letter-spacing:.06em; color:var(--rv-text); } .rv-decide .lead span { font-size:.82rem; color:var(--rv-muted); }
+    .rv-decide .btns { display:flex; gap:.55rem; flex-wrap:wrap; }
+    .rv-decide.locked { color:var(--rv-muted); font-weight:600; font-size:.9rem; gap:.6rem; }
+    .rv-mini { display:none; gap:.35rem; flex-wrap:wrap; } .rv-top.scrolled .rv-mini { display:inline-flex; }
+    #rvDoc .modal-dialog { max-width:min(1080px,94vw); }
+    #rvFit span { margin-left:.1rem; }
+
+    table.rv-table th.rv-sortable { cursor:pointer; user-select:none; } table.rv-table th.rv-sortable:hover { color:var(--rv-text); }
+    table.rv-table th.rv-sortable i { margin-left:.3rem; opacity:.35; font-size:.7rem; } table.rv-table th.rv-sortable.on { color:var(--rv-brand-text); } table.rv-table th.rv-sortable.on i { opacity:1; }
+    table.rv-table .rv-n { width:2.6rem; text-align:right; color:var(--rv-muted); font-weight:700; font-variant-numeric:tabular-nums; padding-right:.4rem; }
+    table.rv-table .rv-col-country { display:none; } table.rv-table.flat .rv-col-country { display:table-cell; }
+    .rv-seg { display:inline-flex; border:1px solid var(--rv-border2); border-radius:.5rem; overflow:hidden; } .rv-seg button { border:0; background:var(--rv-surface); color:var(--rv-muted); font-size:.75rem; font-weight:700; padding:.2rem .65rem; cursor:pointer; }
+    .rv-seg button.on { background:var(--rv-brand); color:#fff; }
+
+    /* guided tour: a lit-up spot, a note beside it */
+    .rv-tour-dim { position:fixed; inset:0; z-index:2000; background:transparent; }
+    .rv-tour-spot { position:fixed; z-index:2001; border-radius:.7rem; box-shadow:0 0 0 9999px rgba(8,12,24,.66), 0 0 0 3px #fbbf24; pointer-events:none; transition:all .25s ease; }
+    .rv-tour-pop { position:fixed; z-index:2002; width:min(340px,calc(100vw - 24px)); background:var(--rv-surface); color:var(--rv-text); border:1px solid var(--rv-border2); border-radius:.85rem; box-shadow:var(--rv-shadow-lg); padding:1rem 1.1rem .9rem; }
+    .rv-tour-pop h6 { margin:0 0 .3rem; font-size:1rem; font-weight:800; } .rv-tour-pop p { margin:0 0 .8rem; font-size:.9rem; line-height:1.45; color:var(--rv-text); }
+    .rv-tour-pop .foot { display:flex; align-items:center; gap:.5rem; } .rv-tour-pop .foot .sp { flex:1; } .rv-tour-pop .step { font-size:.75rem; font-weight:700; color:var(--rv-muted); }
+    .rv-tour-pop a.skip { font-size:.78rem; color:var(--rv-muted) !important; cursor:pointer; text-decoration:underline; }
+    .rv-tour-pop .guide { display:block; margin-top:.7rem; padding-top:.6rem; border-top:1px solid var(--rv-border); font-size:.8rem; }
 </style>

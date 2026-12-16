@@ -31,7 +31,9 @@
             @if($q->last_sync) &nbsp;·&nbsp; Salesforce last read {{ \Carbon\Carbon::parse($q->last_sync)->diffForHumans() }} @endif
           </div>
         </div>
-        <div class="ml-auto d-flex" style="gap:.5rem;">
+        <div class="ml-auto d-flex flex-wrap" style="gap:.5rem;" data-tour="guide">
+          <button type="button" class="rv-btn ghost sm" id="rvTourBtn"><i class="far fa-question-circle"></i>Show me around</button>
+          <a href="{{ route('guide.application-review') }}" target="_blank" rel="noopener" class="rv-btn ghost sm"><i class="fas fa-photo-video"></i>Picture guide</a>
           @if($staff)<a href="{{ url('admin/salesforce') }}" class="rv-btn neutral sm"><i class="fas fa-list"></i>Salesforce list</a>@else<a href="{{ url('country-rep/dashboard') }}" class="rv-btn neutral sm"><i class="fas fa-home"></i>Dashboard</a>@endif
           @if($first && ($q->tile ?? 'todo') === 'todo')
             <a id="rvStart" href="{{ url($base . '/' . $first->id) . '?' . http_build_query($ctx + ['tile' => 'todo']) }}" class="rv-btn brand sm"><i class="fas fa-play"></i>Start reviewing</a>
@@ -53,13 +55,13 @@
         </div>
       @endif
 
-      <div class="rv-tiles">
+      <div class="rv-tiles" data-tour="tiles">
         @foreach($q->tiles as $t)
           <a class="rv-tile t-{{ $t->key }} {{ $t->key === $q->tile ? 'active' : '' }}" href="{{ $tileUrl($t->key) }}"><div class="d-flex align-items-center"><div><div class="n">{{ number_format($t->count) }}</div><div class="l">{{ $t->label }}</div></div><i class="fas {{ $tileIcons[$t->key] ?? 'fa-circle' }} ml-auto" style="font-size:1.5rem;opacity:.25;"></i></div></a>
         @endforeach
       </div>
 
-      <form method="GET" action="{{ url($base) }}" class="rv-card">
+      <form method="GET" action="{{ url($base) }}" class="rv-card" data-tour="filters">
         <input type="hidden" name="tile" value="{{ $q->tile }}">
         <div class="rv-filters">
           <div style="flex:2 1 200px;"><label>Search</label><input type="search" name="q" value="{{ $filters['q'] ?? '' }}" class="form-control form-control-sm" placeholder="Name, e-mail, hospital…"></div>
@@ -85,7 +87,7 @@
 
       <div class="{{ $grouped ? 'rv-split-view' : '' }}">
         @if($grouped)
-          <aside class="rv-card rv-rail">
+          <aside class="rv-card rv-rail" data-tour="countries">
             <div class="rv-card-head"><span><i class="fas fa-globe-africa mr-1"></i>Countries</span><span class="text-muted" style="text-transform:none;letter-spacing:0;font-weight:600;">{{ $groups->count() }}</span></div>
             <div class="rv-rail-search"><input type="search" class="form-control form-control-sm" id="rvCoSearch" placeholder="Find a country…"></div>
             <div class="rv-rail-list">
@@ -102,23 +104,32 @@
           </aside>
         @endif
 
-        <div class="rv-card" style="margin:0;">
+        <div class="rv-card" style="margin:0;" data-tour="table">
           <div class="rv-listhead">
             <span id="rvListTitle">{{ $grouped ? 'All countries' : ($staff ? 'All countries' : implode(' · ', $q->countries ?? [])) }}</span><small id="rvListCount">{{ number_format($q->total) }} application(s)</small>
-            @if($grouped)<span class="ml-auto d-flex" style="gap:.3rem;"><button type="button" class="rv-btn neutral xs" id="rvExpand">Open all</button><button type="button" class="rv-btn neutral xs" id="rvCollapse">Close all</button></span>@endif
+            @if($grouped)<span class="ml-auto d-flex align-items-center" style="gap:.5rem;"><span class="rv-seg" title="Show the list in one piece or under each country"><button type="button" class="on" data-view="grouped">By country</button><button type="button" data-view="flat">One list</button></span><span class="d-flex" id="rvFold" style="gap:.3rem;"><button type="button" class="rv-btn neutral xs" id="rvExpand">Open all</button><button type="button" class="rv-btn neutral xs" id="rvCollapse">Close all</button></span></span>@endif
           </div>
           <div class="table-responsive">
-            <table class="rv-table">
-              <thead><tr><th>Applicant</th><th>Programme</th><th>Hospital</th><th>Waiting</th><th class="text-center" title="Documents">Docs</th><th>Stage</th><th></th></tr></thead>
+            <table class="rv-table {{ $grouped ? '' : 'nogroups' }}" id="rvTable">
+              <thead><tr><th class="rv-n" title="Number on this screen">#</th>
+                <th class="rv-sortable" data-k="name">Applicant<i class="fas fa-sort"></i></th>
+                <th class="rv-sortable rv-col-country" data-k="country">Country<i class="fas fa-sort"></i></th>
+                <th class="rv-sortable" data-k="programme">Programme<i class="fas fa-sort"></i></th>
+                <th class="rv-sortable" data-k="hospital">Hospital<i class="fas fa-sort"></i></th>
+                <th class="rv-sortable" data-k="waiting" data-num="1">Waiting<i class="fas fa-sort"></i></th>
+                <th class="rv-sortable text-center" data-k="docs" data-num="1" title="Documents">Docs<i class="fas fa-sort"></i></th>
+                <th class="rv-sortable" data-k="stage">Stage<i class="fas fa-sort"></i></th><th></th></tr></thead>
               @forelse($groups as $country => $g)
                 <tbody class="rv-grp" data-c="{{ $country }}">
                   @if($grouped)
-                    <tr class="rv-group"><td colspan="7"><i class="fas fa-chevron-down mr-2 rv-caret" style="color:var(--rv-muted);"></i>{{ $country }} <span class="text-muted font-weight-normal">· {{ $g->count() }} application(s)@php($oldest = $g->max('waiting_days'))@if($oldest !== null), longest waiting {{ $oldest }} d @endif</span></td></tr>
+                    <tr class="rv-group"><td colspan="9"><i class="fas fa-chevron-down mr-2 rv-caret" style="color:var(--rv-muted);"></i>{{ $country }} <span class="text-muted font-weight-normal">· {{ $g->count() }} application(s)@php($oldest = $g->max('waiting_days'))@if($oldest !== null), longest waiting {{ $oldest }} d @endif</span></td></tr>
                   @endif
                   @foreach($g as $r)
                     @php($href = url($base . '/' . $r->id) . '?' . http_build_query($ctx + ['tile' => $q->tile]))
-                    <tr class="rv-row" data-href="{{ $href }}">
+                    <tr class="rv-row" data-href="{{ $href }}" data-c="{{ $country }}" data-name="{{ strtolower($r->applicant_name ?: $r->name) }}" data-country="{{ strtolower($country) }}" data-programme="{{ strtolower($r->programme_name) }}" data-hospital="{{ strtolower($r->hospital_name) }}" data-waiting="{{ $r->waiting_days ?? -1 }}" data-docs="{{ $r->file_count ?? -1 }}" data-stage="{{ strtolower($r->effective_stage) }}">
+                      <td class="rv-n"></td>
                       <td><strong>{{ $r->applicant_name ?: $r->name }}</strong><div class="small text-muted">{{ $r->applicant_email }}</div></td>
+                      <td class="rv-col-country">{{ $country }}</td>
                       <td>{{ $r->programme_name }}</td>
                       <td style="min-width:9rem;">{{ $r->hospital_name }}</td>
                       <td data-order="{{ $r->waiting_days }}"><span class="rv-wait {{ ($r->waiting_days ?? 0) > $late ? 'late' : (($r->waiting_days ?? 0) > 7 ? 'soon' : '') }}">{{ $r->waiting_days !== null ? $r->waiting_days . ' d' : '—' }}</span><div class="small text-muted">{{ $r->date_of_application ? \Carbon\Carbon::parse($r->date_of_application)->format('d M Y') : '' }}</div></td>
@@ -130,7 +141,7 @@
                   @endforeach
                 </tbody>
               @empty
-                <tbody><tr><td colspan="7"><div class="rv-empty"><i class="fas fa-check-circle"></i>Nothing here{{ ($q->tile ?? 'todo') === 'todo' ? ' — every application has been looked at.' : '.' }}</div></td></tr></tbody>
+                <tbody><tr><td colspan="9"><div class="rv-empty"><i class="fas fa-check-circle"></i>Nothing here{{ ($q->tile ?? 'todo') === 'todo' ? ' — every application has been looked at.' : '.' }}</div></td></tr></tbody>
               @endforelse
             </table>
           </div>
@@ -144,31 +155,71 @@
 @push('scripts')
 <script>
 (function () {
-  var $ = window.jQuery, pick = '';
+  var $ = window.jQuery, pick = '', view = 'grouped', sortKey = '', sortDir = 1;
+  var $table = $('#rvTable'), $rows = $('tr.rv-row').each(function (i) { $(this).data('i', i); });
+  var $flat = $('<tbody id="rvFlat" style="display:none"></tbody>').appendTo($table);
   $(document).on('click', 'tr.rv-row', function (e) { if (!$(e.target).closest('a').length) location = $(this).data('href'); });
-  $('.rv-group').on('click', function () { var tb = $(this).closest('tbody'); tb.toggleClass('closed'); tb.find('.rv-row').toggle(!tb.hasClass('closed')); $(this).find('.rv-caret').toggleClass('fa-chevron-down fa-chevron-right'); });
-  $('#rvExpand').on('click', function () { $('.rv-grp.closed .rv-group').trigger('click'); });
-  $('#rvCollapse').on('click', function () { $('.rv-grp:not(.closed) .rv-group').trigger('click'); });
+
+  function cmp(a, b) {
+    var x = $(a).data(sortKey), y = $(b).data(sortKey), num = $('th[data-k="' + sortKey + '"]').data('num');
+    var r = num ? (+x) - (+y) : String(x).localeCompare(String(y), undefined, { numeric: true });
+    return r === 0 ? $(a).data('i') - $(b).data('i') : r * sortDir;
+  }
+  function ordered(list) { return sortKey ? list.slice().sort(cmp) : list.slice().sort(function (a, b) { return $(a).data('i') - $(b).data('i'); }); }
+
+  // one place decides what is shown, in which order and with which number
+  function apply() {
+    var all = $rows.get(), n = 0;
+    $table.toggleClass('flat', view === 'flat');
+    if (view === 'flat') {
+      $('.rv-grp').hide(); $flat.show().append(ordered(all));
+      $rows.each(function () { $(this).toggle(pick === '' || $(this).data('c') === pick); });
+    } else {
+      $flat.hide();
+      $('.rv-grp').each(function () {
+        var tb = $(this), c = tb.data('c'), on = pick === '' || c === pick, closed = tb.hasClass('closed');
+        tb.toggle(on); tb.find('.rv-group').toggle(pick === '');
+        tb.append(ordered(all.filter(function (r) { return $(r).data('c') === c; })));
+        tb.find('.rv-row').toggle(!closed);
+      });
+    }
+    $('#rvFold').toggle(view === 'grouped' && pick === '');
+    $table.find('tbody:visible .rv-row:visible').each(function () { $(this).find('.rv-n').text(++n); });
+    // "collapsed" rows keep a number too, so counting follows what is filtered, not what is folded
+    var total = $rows.filter(function () { return pick === '' || $(this).data('c') === pick; }).length;
+    $('#rvListTitle').text(pick === '' ? 'All countries' : pick); $('#rvListCount').text(total + ' application(s)');
+    var first = $table.find('.rv-row:visible').first().data('href'); if (first) $('#rvStart').attr('href', first);
+  }
+
+  // sorting: click a heading; again to reverse; a third time to go back to the order it came in
+  $('th.rv-sortable').on('click', function () {
+    var k = $(this).data('k'), num = $(this).data('num'), first = num ? -1 : 1;
+    if (sortKey !== k) { sortKey = k; sortDir = first; } else if (sortDir === first) { sortDir = -first; } else { sortKey = ''; sortDir = 1; }
+    $('th.rv-sortable').removeClass('on').find('i').attr('class', 'fas fa-sort');
+    if (sortKey) $(this).addClass('on').find('i').attr('class', 'fas fa-sort-' + (num ? (sortDir === -1 ? 'amount-down' : 'amount-up') : (sortDir === 1 ? 'alpha-down' : 'alpha-up')));
+    apply();
+  });
+  $('.rv-seg button').on('click', function () { view = $(this).data('view'); $('.rv-seg button').removeClass('on'); $(this).addClass('on'); apply(); });
+
+  $('.rv-group').on('click', function () { var tb = $(this).closest('tbody'); tb.toggleClass('closed'); $(this).find('.rv-caret').toggleClass('fa-chevron-down fa-chevron-right'); apply(); });
+  $('#rvExpand').on('click', function () { $('.rv-grp.closed').removeClass('closed').find('.rv-caret').attr('class', 'fas fa-chevron-down mr-2 rv-caret'); apply(); });
+  $('#rvCollapse').on('click', function () { $('.rv-grp').addClass('closed').find('.rv-caret').attr('class', 'fas fa-chevron-right mr-2 rv-caret'); apply(); });
 
   // choose a country: only its applications are shown (the list is already here, nothing reloads)
   function choose(c) {
     pick = c;
     $('.rv-co').removeClass('active').filter(function () { return $(this).data('c') === c; }).addClass('active');
     $('#rvCoSelect').val(c);
-    var n = 0;
-    $('.rv-grp').each(function () {
-      var on = c === '' || $(this).data('c') === c; $(this).toggle(on);
-      if (on) n += $(this).find('.rv-row').length;
-      $(this).find('.rv-group').toggle(c === '');            // a single country needs no heading row
-    });
-    $('#rvListTitle').text(c === '' ? 'All countries' : c); $('#rvListCount').text(n + ' application(s)');
-    var first = $('.rv-grp:visible .rv-row:visible').first().data('href'); if (first) $('#rvStart').attr('href', first);
+    apply();
     try { history.replaceState(null, '', c ? '#' + encodeURIComponent(c) : location.pathname + location.search); } catch (e) {}
   }
   $('.rv-co').on('click', function () { choose($(this).data('c')); });
   $('#rvCoSelect').on('change', function () { choose($(this).val()); });
   $('#rvCoSearch').on('input', function () { var t = this.value.toLowerCase(); $('.rv-co[data-name]').each(function () { $(this).toggle($(this).data('name').indexOf(t) > -1); }); });
-  if (location.hash.length > 1) { var h = decodeURIComponent(location.hash.slice(1)); if ($('.rv-co').filter(function () { return $(this).data('c') === h; }).length) choose(h); }
+  if (location.hash.length > 1) { var h = decodeURIComponent(location.hash.slice(1)); if ($('.rv-co').filter(function () { return $(this).data('c') === h; }).length) pick = h; }
+  $('.rv-co').removeClass('active').filter(function () { return $(this).data('c') === pick; }).addClass('active'); $('#rvCoSelect').val(pick);
+  apply();
 })();
 </script>
+@include('review._tour', ['page' => 'queue', 'staff' => $staff])
 @endpush

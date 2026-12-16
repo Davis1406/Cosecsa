@@ -54,7 +54,7 @@ if (Auth::check()) {
     /** Signed out of the examiner area; someone with another role stays signed in, in that role. */
     private function revoked(Request $request, $user): Response
     {
-        $homes = [1 => 'admin/dashboard', 2 => 'trainee/dashboard', 3 => 'candidate/dashboard', 4 => 'programme-director/dashboard', 5 => 'country-rep/dashboard', 7 => 'fellow/dashboard', 8 => 'member/dashboard'];
+        $homes = [1 => 'admin/dashboard', 2 => 'trainee/dashboard', 3 => 'candidate/dashboard', 4 => 'programme-director/dashboard', 5 => 'country-rep/applications', 7 => 'fellow/dashboard', 8 => 'member/dashboard'];
         $other = collect($user->getRoles())->map(fn ($role) => (int) $role)->first(fn ($role) => isset($homes[$role]));
         if ($other) {
             session(['active_role' => $other]);

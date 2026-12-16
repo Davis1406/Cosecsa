@@ -29,6 +29,8 @@ use App\Http\Controllers\CountryController;
 
 
 // Route::get('/', [AuthController::class,'login'])->name('login');
+// Picture guide to reviewing applications: public so the link works from an e-mail without logging in
+Route::view('guide/application-review', 'review.guide')->name('guide.application-review');
 // Route::post('login', [AuthController::class,'AuthLogin']);
 // Route::get('logout', [AuthController::class,'logout']);
 

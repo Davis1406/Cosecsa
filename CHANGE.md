@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Changed - Review: decisions in the header, Country Reps open on Applications, first-visit guide, numbered and sortable list (2026-12-18)
+- The Approve / Under review / Ask a question / Reject buttons now sit in the application header card, above the stage path. Once the header scrolls away, a compact copy appears in the top bar.
+- Country Representatives (and impersonation / role switching) now open on "Applications to review" after login instead of the dashboard.
+- First-visit guided tour on the queue and on an application (lights up each part and says what it does); "Show me around" replays it. A public picture guide at /guide/application-review (no login) can be linked from e-mails.
+- Queue: every row is numbered; click a column heading to sort (again to reverse, a third time to reset); "By country" / "One list" switch.
+- Document popup: no longer the full screen width; PDFs are zoomed onto the printed part of the page (white margins cut) and fill the popup width. "Fit width" / "Whole page" switch (key F).
+
 ### Changed - Review pages redesigned for light and dark mode (2026-12-18)
 - New look for the review queue and review page that follows the MIS light / dark theme: Salesforce-style stage path across the top of an application,
   proper Approve / Question / Reject buttons, and a confirmation popup before anything is decided (Approve asks "Approve this application?" with the
