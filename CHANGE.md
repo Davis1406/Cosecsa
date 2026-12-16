@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed - Review: smaller, quieter decision buttons (2026-12-18)
+- The four decision chevrons are compact (about 2.2 rem high, grouped on the left) and neutral at rest; the icon takes its colour on hover. On a phone they share the row without icons.
+
 ### Changed - Review: clearer decision buttons, staff-only notes, back to the list after a decision (2026-12-18)
 - The four decision chevrons have a white face, dark bold text and an outline (they were too faint).
 - The notes "Already in the MIS" and "Other applications from this e-mail" are shown to the Secretariat only (the API no longer sends them to Country Representatives).
