@@ -12,7 +12,10 @@
     $first = $rows->first();
     $late = $q->late_after_days;
     // grouped per country (largest first) whenever more than one country is in the list
-    $groups = $rows->groupBy(fn ($r) => $r->country ?: 'No country')->sortByDesc(fn ($g) => ($g->contains('reply_waiting', true) ? 1000000 : 0) + $g->count());   // a country with a reply waiting comes first
+    $byChange = !empty($q->by_change);   // Question sent / Rejected: the latest questioned or rejected come first
+    $groups = $rows->groupBy(fn ($r) => $r->country ?: 'No country')->sortByDesc(fn ($g) => $byChange ? (string) $g->max('stage_changed_at') : ($g->contains('reply_waiting', true) ? 1000000 : 0) + $g->count());   // a country with a reply waiting comes first
+    $seq = $rows->pluck('id')->flip();   // the order the server put the list in
+    $changedLabel = ['question' => 'Questioned', 'rejected' => 'Rejected / closed'][$q->tile ?? ''] ?? 'Changed';
     $replies = $rows->where('reply_waiting', true);
     $grouped = $groups->count() > 1;
     $maxCount = max(1, $groups->map->count()->max() ?: 1);
@@ -115,7 +118,11 @@
           <div style="flex:0 1 90px;"><label>Intake</label>
             <select name="year" class="form-control form-control-sm">@foreach(['2027' => '2027', '2026' => '2026', 'all' => 'All'] as $v => $l)<option value="{{ $v }}" @selected(($filters['year'] ?? '2027') === (string) $v)>{{ $l }}</option>@endforeach</select></div>
           <div style="flex:0 1 170px;"><label>Order</label>
-            <select name="sort" class="form-control form-control-sm"><option value="">Waiting longest first</option><option value="newest" @selected(($filters['sort'] ?? '') === 'newest')>Newest first</option></select></div>
+            @if(in_array($q->tile ?? '', ['question', 'rejected'], true))
+              <select name="sort" class="form-control form-control-sm"><option value="">{{ $q->tile === 'question' ? 'Latest questioned first' : 'Latest rejected first' }}</option><option value="waiting" @selected(($filters['sort'] ?? '') === 'waiting')>Waiting longest first</option></select></div>
+            @else
+              <select name="sort" class="form-control form-control-sm"><option value="">Waiting longest first</option><option value="newest" @selected(($filters['sort'] ?? '') === 'newest')>Newest first</option></select></div>
+            @endif
           <label class="rv-late"><input type="checkbox" name="late" value="1" @checked(!empty($filters['late']))> Late (over {{ $late }} days)</label>
           <div class="ml-auto d-flex" style="gap:.4rem;"><button class="rv-btn brand sm"><i class="fas fa-filter"></i>Apply</button><a href="{{ url($base) }}" class="rv-btn neutral sm">Reset</a></div>
         </div>
@@ -150,7 +157,7 @@
         <div class="rv-card" style="margin:0;" data-tour="table">
           <div class="rv-listhead">
             <span id="rvListTitle">{{ $grouped ? 'All countries' : ($staff ? 'All countries' : implode(' · ', $q->countries ?? [])) }}</span><small id="rvListCount">{{ number_format($q->total) }} application(s)</small>
-            @if($grouped)<span class="ml-auto d-flex align-items-center" style="gap:.5rem;"><span class="rv-seg" title="Show the list in one piece or under each country"><button type="button" class="on" data-view="grouped">By country</button><button type="button" data-view="flat">One list</button></span><span class="d-flex" id="rvFold" style="gap:.3rem;"><button type="button" class="rv-btn neutral xs" id="rvExpand">Open all</button><button type="button" class="rv-btn neutral xs" id="rvCollapse">Close all</button></span></span>@endif
+            @if($grouped)<span class="ml-auto d-flex align-items-center" style="gap:.5rem;"><span class="rv-seg" title="Show the list in one piece or under each country"><button type="button" class="{{ $byChange ? '' : 'on' }}" data-view="grouped">By country</button><button type="button" class="{{ $byChange ? 'on' : '' }}" data-view="flat">One list</button></span><span class="d-flex" id="rvFold" style="gap:.3rem;"><button type="button" class="rv-btn neutral xs" id="rvExpand">Open all</button><button type="button" class="rv-btn neutral xs" id="rvCollapse">Close all</button></span></span>@endif
           </div>
           <div class="table-responsive">
             <table class="rv-table {{ $grouped ? '' : 'nogroups' }}" id="rvTable">
@@ -169,7 +176,7 @@
                   @endif
                   @foreach($g as $r)
                     @php($href = url($base . '/' . $r->id) . '?' . http_build_query($ctx + ['tile' => $q->tile]))
-                    <tr class="rv-row {{ !empty($r->reply_waiting) ? 'has-reply' : '' }}" data-href="{{ $href }}" data-c="{{ $country }}" data-name="{{ strtolower($r->applicant_name ?: $r->name) }}" data-country="{{ strtolower($country) }}" data-programme="{{ strtolower($r->programme_name) }}" data-hospital="{{ strtolower($r->hospital_name) }}" data-waiting="{{ $r->waiting_days ?? -1 }}" data-docs="{{ $r->file_count ?? -1 }}" data-stage="{{ strtolower($r->effective_stage) }}">
+                    <tr class="rv-row {{ !empty($r->reply_waiting) ? 'has-reply' : '' }}" data-seq="{{ $seq[$r->id] ?? 0 }}" data-href="{{ $href }}" data-c="{{ $country }}" data-name="{{ strtolower($r->applicant_name ?: $r->name) }}" data-country="{{ strtolower($country) }}" data-programme="{{ strtolower($r->programme_name) }}" data-hospital="{{ strtolower($r->hospital_name) }}" data-waiting="{{ $r->waiting_days ?? -1 }}" data-docs="{{ $r->file_count ?? -1 }}" data-stage="{{ strtolower($r->effective_stage) }}">
                       <td class="rv-n"></td>
                       <td><strong>{{ $r->applicant_name ?: $r->name }}</strong>@if(!empty($r->reply_waiting)) <span class="rv-reply" title="Added {{ \Carbon\Carbon::parse($r->reply_at)->format('d M Y H:i') }}"><i class="fas fa-reply"></i> Reply received</span>@endif<div class="small text-muted">{{ $r->applicant_email }}</div></td>
                       <td class="rv-col-country">{{ $country }}</td>
@@ -177,7 +184,7 @@
                       <td style="min-width:9rem;">{{ $r->hospital_name }}</td>
                       <td data-order="{{ $r->waiting_days }}"><span class="rv-wait {{ ($r->waiting_days ?? 0) > $late ? 'late' : (($r->waiting_days ?? 0) > 7 ? 'soon' : '') }}">{{ $r->waiting_days !== null ? $r->waiting_days . ' d' : '—' }}</span><div class="small text-muted">{{ $r->date_of_application ? \Carbon\Carbon::parse($r->date_of_application)->format('d M Y') : '' }}</div></td>
                       <td class="text-center">@if($r->file_count === null)<span class="text-muted">—</span>@elseif($r->file_count === 0)<span class="font-weight-bold" style="color:var(--rv-bad-fg);" title="Nothing uploaded">0</span>@else<i class="far fa-file-alt text-muted"></i> {{ $r->file_count }}@endif</td>
-                      <td><span class="rv-pill {{ $pill($r->effective_stage) }}">{{ $r->effective_stage }}</span>
+                      <td><span class="rv-pill {{ $pill($r->effective_stage) }}">{{ $r->effective_stage }}</span>@if($byChange && !empty($r->stage_changed_at))<div class="text-muted" style="font-size:.72rem;white-space:nowrap;" title="{{ \Carbon\Carbon::parse($r->stage_changed_at)->format('d M Y H:i') }}">{{ $changedLabel }} {{ \Carbon\Carbon::parse($r->stage_changed_at)->format('d M') }}</div>@endif
                         @if($r->decision)<div><span class="rv-mine {{ $r->decision->status === 'failed' ? 'bad' : '' }}">{{ $r->decision->status === 'failed' ? 'Not sent: ' . \Illuminate\Support\Str::limit($r->decision->error, 60) : ($decisionLabel[$r->decision->decision] ?? $r->decision->decision) . ($q->writeback ? ' · sending' : ' · saved') }}</span></div>@endif</td>
                       <td class="text-right"><a href="{{ $href }}" class="rv-btn neutral sm icon" title="Review"><i class="fas fa-chevron-right"></i></a></td>
                     </tr>
@@ -211,8 +218,8 @@
 @push('scripts')
 <script>
 (function () {
-  var $ = window.jQuery, pick = '', view = 'grouped', sortKey = '', sortDir = 1;
-  var $table = $('#rvTable'), $rows = $('tr.rv-row').each(function (i) { $(this).data('i', i); });
+  var $ = window.jQuery, pick = '', view = @json($byChange && $grouped ? 'flat' : 'grouped'), sortKey = '', sortDir = 1;
+  var $table = $('#rvTable'), $rows = $('tr.rv-row').each(function (i) { var q = parseInt($(this).attr('data-seq'), 10); $(this).data('i', isNaN(q) ? i : q); });
   var $flat = $('<tbody id="rvFlat" style="display:none"></tbody>').appendTo($table);
   $(document).on('click', 'tr.rv-row', function (e) { if (!$(e.target).closest('a').length) location = $(this).data('href'); });
 
