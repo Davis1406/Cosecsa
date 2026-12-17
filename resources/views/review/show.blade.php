@@ -75,7 +75,7 @@
         @unless($can)<div class="rv-decide locked"><i class="fas fa-lock"></i><span>At "{{ $a->application_stage }}": past the review stage, so there is nothing to decide here.</span></div>@endunless
         <div class="rv-meta">
           @if($a->programme_name)<span><i class="fas fa-graduation-cap"></i><strong>{{ $a->programme_name }}</strong></span>@endif
-          @if($a->hospital_name)<span><i class="fas fa-hospital"></i>{{ $a->hospital_name }}</span>@endif
+          @if($a->hospital_name)<span><i class="fas fa-hospital"></i><strong>{{ $a->hospital_name }}</strong></span>@endif
           @if($a->country)<span><i class="fas fa-globe-africa"></i>{{ $a->country }}</span>@endif
           @if($a->applicant_email)<span><i class="far fa-envelope"></i><a href="mailto:{{ $a->applicant_email }}">{{ $a->applicant_email }}</a></span>@endif
           @if($a->date_of_application)<span><i class="far fa-calendar"></i>Applied {{ Carbon::parse($a->date_of_application)->format('d M Y') }}@if($waited !== null && in_array($a->application_stage, ['Application Received', 'In the Approval Process', 'Question'])) <strong style="{{ $waited > 14 ? 'color:var(--rv-bad-fg)' : '' }}">({{ $waited }} days ago)</strong>@endif</span>@endif
@@ -128,7 +128,7 @@
               <div class="rv-card-head" style="cursor:default;">{{ $s->title }}</div>
               <div class="rv-card-body"><dl class="rv-kv">
                 @foreach($s->rows as $r)
-                  <dt>{{ $r->label }}</dt><dd class="{{ $r->value === 'No' && str_contains($r->label, 'evidence') ? 'no' : '' }}">{{ $r->value }}</dd>
+                  <dt>{{ $r->label }}</dt><dd class="{{ $r->value === 'No' && str_contains($r->label, 'evidence') ? 'no' : '' }}">@if($r->label === 'Hospital')<strong>{{ $r->value }}</strong>@else{{ $r->value }}@endif</dd>
                 @endforeach
               </dl></div>
             </div>

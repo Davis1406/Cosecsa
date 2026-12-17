@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed - The hospital applied to is bold, and shown under Training post (2026-12-22)
+- On an application the hospital in the header is bold, and the Training post section starts with a bold Hospital line (for example Mulago Hospital).
+
 ### Changed - Picture guide has the COSECSA favicon (2026-12-22)
 - The public guide at `/guide/application-review` shows the COSECSA logo in the browser tab, like the other pages.
 
