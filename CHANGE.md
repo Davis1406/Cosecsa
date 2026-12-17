@@ -4,8 +4,8 @@
 
 ## [Unreleased]
 
-### Changed - Review: the latest questioned / rejected applications come first (2027-01-05)
-- On the **Question sent** and **Rejected or closed** tiles of `admin/salesforce/review`, the list now opens with the applications that were most recently questioned or rejected, as **One list** across all countries (By country is still one click away, with the countries ordered the same way). Under each Stage a small date shows when it was questioned / rejected. The Order box offers *Latest questioned first* (or *Latest rejected first*) and *Waiting longest first*. The To review and Approved tiles are unchanged.
+### Changed - Review: a "Latest questioned first" / "Latest rejected first" order (2027-01-05)
+- On the **Question sent** and **Rejected or closed** tiles of `admin/salesforce/review` the Order box gains *Latest questioned first* (or *Latest rejected first*). It lists the most recently questioned / rejected applications first as one list across all countries (not per country), with the date shown under the stage. The default stays *Waiting longest first*, by country, and *Newest first* still means the newest applications. The One list view's cells are tighter so it fits beside the country panel on a laptop.
 
 ### Added - Remind page: tick people and "Send to selected" (2027-01-05)
 - `admin/salesforce/review/remind`: a tick-box beside each person's e-mail, and a **Send to selected (n)** button next to Send reminders. It sends the message you have written to just the people ticked, in any countries. No one else is written to, the shared note to a country address is not sent, and someone reminded in the last 12 hours is skipped unless "Send even if reminded…" is ticked. The country boxes and Send reminders work as before.

@@ -26,6 +26,11 @@
     <div class="container-fluid" style="padding-top:1rem;">
       @include('_message')
       @include('review._style')
+      <style>
+        /* "One list" adds a Country column: tighten the cells so the table still fits beside the country panel on a laptop */
+        table.rv-table.flat th, table.rv-table.flat td { padding-left:.5rem; padding-right:.5rem; }
+        table.rv-table.flat td[style*="min-width"] { min-width:7rem !important; }
+      </style>
 
       <div class="d-flex flex-wrap align-items-center mb-3" style="gap:.6rem;">
         <div>
@@ -118,11 +123,7 @@
           <div style="flex:0 1 90px;"><label>Intake</label>
             <select name="year" class="form-control form-control-sm">@foreach(['2027' => '2027', '2026' => '2026', 'all' => 'All'] as $v => $l)<option value="{{ $v }}" @selected(($filters['year'] ?? '2027') === (string) $v)>{{ $l }}</option>@endforeach</select></div>
           <div style="flex:0 1 170px;"><label>Order</label>
-            @if(in_array($q->tile ?? '', ['question', 'rejected'], true))
-              <select name="sort" class="form-control form-control-sm"><option value="">{{ $q->tile === 'question' ? 'Latest questioned first' : 'Latest rejected first' }}</option><option value="waiting" @selected(($filters['sort'] ?? '') === 'waiting')>Waiting longest first</option></select></div>
-            @else
-              <select name="sort" class="form-control form-control-sm"><option value="">Waiting longest first</option><option value="newest" @selected(($filters['sort'] ?? '') === 'newest')>Newest first</option></select></div>
-            @endif
+            <select name="sort" class="form-control form-control-sm"><option value="">Waiting longest first</option><option value="newest" @selected(($filters['sort'] ?? '') === 'newest')>Newest first</option>@if(in_array($q->tile ?? '', ['question', 'rejected'], true))<option value="recent" @selected(($filters['sort'] ?? '') === 'recent')>{{ $q->tile === 'question' ? 'Latest questioned first' : 'Latest rejected first' }}</option>@endif</select></div>
           <label class="rv-late"><input type="checkbox" name="late" value="1" @checked(!empty($filters['late']))> Late (over {{ $late }} days)</label>
           <div class="ml-auto d-flex" style="gap:.4rem;"><button class="rv-btn brand sm"><i class="fas fa-filter"></i>Apply</button><a href="{{ url($base) }}" class="rv-btn neutral sm">Reset</a></div>
         </div>
@@ -184,7 +185,7 @@
                       <td style="min-width:9rem;">{{ $r->hospital_name }}</td>
                       <td data-order="{{ $r->waiting_days }}"><span class="rv-wait {{ ($r->waiting_days ?? 0) > $late ? 'late' : (($r->waiting_days ?? 0) > 7 ? 'soon' : '') }}">{{ $r->waiting_days !== null ? $r->waiting_days . ' d' : '—' }}</span><div class="small text-muted">{{ $r->date_of_application ? \Carbon\Carbon::parse($r->date_of_application)->format('d M Y') : '' }}</div></td>
                       <td class="text-center">@if($r->file_count === null)<span class="text-muted">—</span>@elseif($r->file_count === 0)<span class="font-weight-bold" style="color:var(--rv-bad-fg);" title="Nothing uploaded">0</span>@else<i class="far fa-file-alt text-muted"></i> {{ $r->file_count }}@endif</td>
-                      <td><span class="rv-pill {{ $pill($r->effective_stage) }}">{{ $r->effective_stage }}</span>@if($byChange && !empty($r->stage_changed_at))<div class="text-muted" style="font-size:.72rem;white-space:nowrap;" title="{{ \Carbon\Carbon::parse($r->stage_changed_at)->format('d M Y H:i') }}">{{ $changedLabel }} {{ \Carbon\Carbon::parse($r->stage_changed_at)->format('d M') }}</div>@endif
+                      <td><span class="rv-pill {{ $pill($r->effective_stage) }}">{{ $r->effective_stage }}</span>@if($byChange && !empty($r->stage_changed_at))<div class="text-muted" style="font-size:.72rem;" title="{{ $changedLabel }} {{ \Carbon\Carbon::parse($r->stage_changed_at)->format('d M Y H:i') }}"><i class="far fa-clock"></i> {{ \Carbon\Carbon::parse($r->stage_changed_at)->format('d M') }}</div>@endif
                         @if($r->decision)<div><span class="rv-mine {{ $r->decision->status === 'failed' ? 'bad' : '' }}">{{ $r->decision->status === 'failed' ? 'Not sent: ' . \Illuminate\Support\Str::limit($r->decision->error, 60) : ($decisionLabel[$r->decision->decision] ?? $r->decision->decision) . ($q->writeback ? ' · sending' : ' · saved') }}</span></div>@endif</td>
                       <td class="text-right"><a href="{{ $href }}" class="rv-btn neutral sm icon" title="Review"><i class="fas fa-chevron-right"></i></a></td>
                     </tr>
