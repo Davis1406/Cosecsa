@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed - Picture guide has the COSECSA favicon (2026-12-22)
+- The public guide at `/guide/application-review` shows the COSECSA logo in the browser tab, like the other pages.
+
 ### Changed - Review guide, review page and Remind page wording and look (2026-12-22)
 - The picture guide's "Find the application" step is written for Country Representatives (and Programme Directors with `?as=pd`): their own list, search and filters, and the green "Reply received" tag; the admin-style country rail is gone from it. "Look at the documents" now says how to turn a sideways scan (rotate buttons or R / L, remembered).
 - On a single application the back button reads "← View List" instead of "Queue".

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>How to review applications in the COSECSA MIS</title>
+<link rel="shortcut icon" type="image/png" href="{{ asset('dist/img/Cosecsa_Logo_sm.png') }}">
+<link rel="icon" type="image/png" href="{{ asset('dist/img/Cosecsa_Logo_sm.png') }}">
 <style>
   :root { --bg:#f4f6f9; --card:#fff; --card2:#f8fafc; --text:#1f2937; --muted:#64748b; --line:#e2e8f0; --brand:#a02626; --brand2:#7a1f1f; --soft:#fdf2f2; --pin:#f59e0b; --ok:#16a34a; --bad:#dc2626; --ask:#7c3aed; --blue:#2563eb; --shadow:0 6px 24px rgba(15,23,42,.1); }
   :root[data-theme=dark] { --bg:#161a22; --card:#232a36; --card2:#1d232d; --text:#e5e7eb; --muted:#9aa5b5; --line:#3a4454; --brand:#d05555; --brand2:#a02626; --soft:rgba(208,85,85,.14); --shadow:0 6px 24px rgba(0,0,0,.5); }
