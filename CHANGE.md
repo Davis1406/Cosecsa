@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Fixed - Add CR: the associates search now works and the step icon shows (2027-01-05)
+- `admin/associates/reps/add`: its scripts ran before jQuery had loaded, so the search did nothing; they now load after it. The "Country Reps Details" step icon (it asked for an icon font the site does not load) is now a Font Awesome icon.
+
 ### Changed - CR list: no Position column; Add CR can pick someone already in the MIS (2027-01-05)
 - `admin/associates/reps/list`: the Position column and its filter are gone (everyone listed is a Country Rep).
 - `admin/associates/reps/add`: a new "Choose from the associates already in the MIS" box. Pick a group (Fellows, Trainees, Candidates, Members, Programme Directors, Examiners, Secretariat) or type a name/e-mail, choose the person, then set the country, mobile and Cosecsa e-mail. They keep their own login and password and gain the Country Representative role; people who are already an active CR are shown but cannot be chosen. Leaving the box empty still creates a brand new login.

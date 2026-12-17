@@ -161,9 +161,26 @@
             }
      </style>
 
+
+
+
+
+@endsection
+
+@push('styles')
+<style>
+    /* the step icon: the Ionicons font it asked for is not loaded on this site, so use Font Awesome */
+    .multi_step_form #msform #progressbar li:before {
+        content: "\f007";
+        font: normal 900 22px/50px "Font Awesome 5 Free";
+    }
+</style>
+@endpush
+
+@push('scripts')
 <script>
     $(function () {
-        bsCustomFileInput.init();
+        if (window.bsCustomFileInput) bsCustomFileInput.init();
 
         $('.next').click(function() {
             var currentFieldset = $(this).closest('fieldset');
@@ -201,7 +218,6 @@
     });
 
 </script>
-
 <script>
 $(function () {
     var searchUrl = @json(url('admin/associates/reps/associates'));
@@ -262,5 +278,4 @@ $(function () {
     });
 });
 </script>
-
-@endsection
+@endpush
