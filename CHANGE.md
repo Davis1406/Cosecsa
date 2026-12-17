@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added - Reset "Show me around" for someone (2026-12-22)
+- On the Secretariat's review list the "Show me around" button is a dropdown: show it to me, reset it for someone (a searchable list of Country Representatives and Programme Directors showing who has seen it), or reset it for everyone. The tour is now remembered on the server instead of in the browser, so a reset works wherever the person signs in; someone who had already closed it in their browser is not shown it again. Looking in as someone never records it.
+
 ### Changed - Remind reviewers: logins to personal addresses, shared note to the country address (2026-12-22)
 - Each Country Representative is e-mailed (with their own login) at their personal address, not the country's. For a country with two or more Country Representatives there is also one shared note ("Dear Country Representatives, on a separate e-mail I have shared the credentials…") to the country's COSECSA address, copied to each of them and to the admission officer. New card 3 on the page lets you edit that note and see how it reads; each country in the list shows who it goes to.
 ### Fixed - "New password for everyone" was not being passed on (2026-12-22)

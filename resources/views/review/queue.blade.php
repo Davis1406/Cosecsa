@@ -33,7 +33,20 @@
           </div>
         </div>
         <div class="ml-auto d-flex flex-wrap" style="gap:.5rem;" data-tour="guide">
+          @if($staff)
+            <div class="dropdown d-inline-block">
+              <button type="button" class="rv-btn ghost sm dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"><i class="far fa-question-circle"></i>Show me around</button>
+              <div class="dropdown-menu dropdown-menu-right">
+                <a class="dropdown-item" href="#" id="rvTourBtn"><i class="fas fa-play mr-2 text-muted"></i>Show it to me</a>
+                <div class="dropdown-divider"></div>
+                <h6 class="dropdown-header">For the people who review</h6>
+                <a class="dropdown-item" href="#" id="rvTourResetOne"><i class="fas fa-user-check mr-2 text-muted"></i>Reset it for someone…</a>
+                <a class="dropdown-item" href="#" id="rvTourResetAll"><i class="fas fa-users mr-2 text-muted"></i>Reset it for everyone</a>
+              </div>
+            </div>
+          @else
           <button type="button" class="rv-btn ghost sm" id="rvTourBtn"><i class="far fa-question-circle"></i>Show me around</button>
+          @endif
           <a href="{{ route('guide.application-review') }}" target="_blank" rel="noopener" class="rv-btn ghost sm"><i class="fas fa-photo-video"></i>Picture guide</a>
           @php
             $myRoles = $staff ? [] : array_values(array_filter(auth()->user()->getRoles(), fn ($r) => (int) $r !== 5));
@@ -183,6 +196,17 @@
 
 @endsection
 
+@if($staff)
+<div class="modal fade" id="rvTourModal" tabindex="-1" role="dialog" aria-label="Reset the tour"><div class="modal-dialog modal-dialog-scrollable" role="document"><div class="modal-content">
+  <div class="modal-header"><h6 class="modal-title font-weight-bold"><i class="far fa-question-circle mr-1"></i>Reset "Show me around"</h6><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>
+  <div class="modal-body">
+    <p class="small text-muted mb-2">The tour starts by itself the first time a Country Representative or Programme Director opens each page, and not again after they close it. Reset it here and it starts again for them. Looking in as someone never uses it up.</p>
+    <input type="search" id="rvTourSearch" class="form-control form-control-sm mb-2" placeholder="Search by name, country or hospital">
+    <div id="rvTourList" class="small"><div class="text-muted">Loading…</div></div>
+  </div>
+</div></div></div>
+@endif
+
 @push('scripts')
 <script>
 (function () {
@@ -270,6 +294,38 @@
   })();
 })();
 </script>
+
+@if($staff)
+<script>
+(function () {
+  var URL_LIST = @json(url('admin/salesforce/review/tour')), URL_RESET = @json(url('admin/salesforce/review/tour/reset')), CSRF = @json(csrf_token()), people = [];
+  var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  function forget(id) { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('rv.tour.') === 0 && (id === null || k.split('.').pop() === String(id))) localStorage.removeItem(k); }); } catch (e) {} }
+  function post(data) { return fetch(URL_RESET, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': CSRF, 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify(data || {}) }).then(function (r) { return r.json(); }); }
+  function draw() {
+    var t = ($('#rvTourSearch').val() || '').toLowerCase();
+    var rows = people.filter(function (p) { return !t || (p.name + ' ' + p.role + ' ' + p.place).toLowerCase().indexOf(t) > -1; });
+    $('#rvTourList').html(rows.map(function (p) {
+      var seen = p.seen && p.seen.length;
+      return '<div class="d-flex align-items-center py-1" style="gap:.5rem;border-bottom:1px solid var(--rv-border,#eee);"><div style="flex:1;min-width:0;"><b>' + esc(p.name) + '</b><div class="text-muted">' + esc(p.role) + (p.place ? ' · ' + esc(p.place) : '') + '</div></div>' +
+        (seen ? '<span class="text-muted" title="' + esc(p.seen_at || '') + '">seen</span><button type="button" class="rv-btn neutral xs" data-reset="' + p.id + '">Reset</button>' : '<span class="text-muted">not seen yet</span>') + '</div>';
+    }).join('') || '<div class="text-muted">No one found.</div>');
+  }
+  function load() { return fetch(URL_LIST, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (j) { people = j.people || []; draw(); }).catch(function () { $('#rvTourList').text('Could not load the list.'); }); }
+  $('#rvTourResetOne').on('click', function (e) { e.preventDefault(); $('#rvTourModal').modal('show'); load(); });
+  $('#rvTourSearch').on('input', draw);
+  $('#rvTourList').on('click', '[data-reset]', function () {
+    var id = $(this).data('reset'), b = $(this).prop('disabled', true);
+    post({ user_id: id }).then(function () { forget(id); return load(); });
+  });
+  $('#rvTourResetAll').on('click', function (e) {
+    e.preventDefault();
+    if (!confirm('Start "Show me around" again for every Country Representative and Programme Director?')) return;
+    post({}).then(function (j) { forget(null); alert('Done: ' + (j.reset || 0) + ' saved tour(s) cleared.'); });
+  });
+})();
+</script>
+@endif
 
 @include('review._tour', ['page' => 'queue', 'staff' => $staff])
 @endpush

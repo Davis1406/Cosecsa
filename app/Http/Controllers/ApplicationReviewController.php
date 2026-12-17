@@ -67,7 +67,7 @@ class ApplicationReviewController extends Controller
         }
         $user = auth()->user();
 
-        return view('review.queue', ['q' => $r->object(), 'base' => $this->base($request), 'home' => $this->home($request), 'pd' => $this->pd($request), 'staff' => $this->staff($request), 'filters' => $request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country', 'late', 'sort']),
+        return view('review.queue', ['tourSeen' => (bool) $r->json('tour_seen'), 'q' => $r->object(), 'base' => $this->base($request), 'home' => $this->home($request), 'pd' => $this->pd($request), 'staff' => $this->staff($request), 'filters' => $request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country', 'late', 'sort']),
             'header_title' => 'Applications to review', 'userRoles' => $user->getRoles(), 'activeRole' => $user->getActiveRole(), 'photo' => $user->photoUrl()]);
     }
 
@@ -78,8 +78,36 @@ class ApplicationReviewController extends Controller
             return redirect($this->base($request))->with('error', $r->json('message') ?: 'Could not open that application.');
         }
 
-        return view('review.show', ['d' => $r->object(), 'base' => $this->base($request), 'staff' => $this->staff($request), 'filters' => $request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country']),
+        return view('review.show', ['tourSeen' => (bool) $r->json('tour_seen'), 'd' => $r->object(), 'base' => $this->base($request), 'staff' => $this->staff($request), 'filters' => $request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country']),
             'header_title' => 'Review application', 'home' => $this->home($request), 'pd' => $this->pd($request)]);
+    }
+
+    // ── The "Show me around" tour: remembered on the server, so the Secretariat can reset it ─────────────
+
+    /** The person closed the tour. Never recorded while the Secretariat is looking in as someone: that would use up their tour. */
+    public function tourSeen(Request $request)
+    {
+        if (! session('impersonator_id') && ! $this->staff($request)) {
+            $this->api->post('salesforce/review/tour/seen', ['page' => $request->input('page') === 'show' ? 'show' : 'queue', 'mode' => $this->mode($request)]);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function tourPeople(Request $request)
+    {
+        abort_unless($this->staff($request), 403);
+        $r = $this->api->get('salesforce/review/tour', ['mode' => 'staff']);
+
+        return response()->json($r->json() ?: ['people' => []], $r->status() ?: 502);
+    }
+
+    public function tourReset(Request $request)
+    {
+        abort_unless($this->staff($request), 403);
+        $r = $this->api->post('salesforce/review/tour/reset', array_filter(['user_id' => $request->input('user_id')]) + ['mode' => 'staff']);
+
+        return response()->json($r->json() ?: ['message' => 'Could not reset.'], $r->status() ?: 502);
     }
 
     /** Secretariat: add the applicant's reply to a question (the documents asked for, and a note) to the application. */

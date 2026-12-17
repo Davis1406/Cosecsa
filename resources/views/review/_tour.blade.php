@@ -1,7 +1,7 @@
 {{-- First-visit guide: lights up the part of the page, says what it shows and where to click. Replayable from the "Show me around" button. --}}
 <script>
 (function () {
-  var PAGE = @json($page), USER = @json((string) (auth()->id() ?? '0')), IMP = @json((bool) session('impersonator_id')), AUTO = @json(!$staff && !session('impersonator_id')), GUIDE = @json(route('guide.application-review'));
+  var PAGE = @json($page), USER = @json((string) (auth()->id() ?? '0')), IMP = @json((bool) session('impersonator_id')), SEEN = @json((bool) ($tourSeen ?? false)), SEEN_URL = @json(url($base . '/tour/seen')), CSRF = @json(csrf_token()), STAFF = @json((bool) $staff), AUTO = @json(!$staff && !session('impersonator_id')), GUIDE = @json(route('guide.application-review'));
   var KEY = 'rv.tour.' + PAGE + '.' + USER;
   var STEPS = {
     queue: [
@@ -26,7 +26,7 @@
   function close(done) {
     [spot, pop, dim].forEach(function (n) { n && n.parentNode && n.parentNode.removeChild(n); }); spot = pop = dim = null;
     window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); document.removeEventListener('keydown', onKey, true);
-    if (done && !IMP) try { localStorage.setItem(KEY, '1'); } catch (e) {}   // an admin looking in as the person must not use up their tour
+    if (done && !IMP && !STAFF) markSeen();   // an admin looking in as the person must not use up their tour
   }
   function onKey(e) { if (e.key === 'Escape') { close(true); } else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } }
   function go(d) { i += d; if (i >= live.length) return close(true); if (i < 0) i = 0; show(); }
@@ -63,9 +63,16 @@
     show();
   }
   document.querySelectorAll('#rvTourBtn, [data-tour-start]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); start(); }); });
-  // looking in as someone (impersonating): never mark their tour as seen, and undo any mark made earlier in this browser
-  if (IMP) try { localStorage.removeItem(KEY); } catch (e) {}
-  var seen = null; try { seen = localStorage.getItem(KEY); } catch (e) {}
+  // remembered on the server (so the Secretariat can reset it); the browser only held it before
+  function markSeen() {
+    SEEN = true;
+    try { fetch(SEEN_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': CSRF, 'X-Requested-With': 'XMLHttpRequest' }, body: JSON.stringify({ page: PAGE }) }); } catch (e) {}
+  }
+  var seen = SEEN;
+  try {
+    if (IMP) { localStorage.removeItem(KEY); }                 // looking in as someone: never use up their tour, and undo any mark made earlier in this browser
+    else if (!STAFF && localStorage.getItem(KEY)) { localStorage.removeItem(KEY); if (!SEEN) { markSeen(); } seen = true; }   // seen before this was kept on the server
+  } catch (e) {}
   if (AUTO && !seen && !document.body.classList.contains('modal-open') && !sessionStorage.getItem('rvToast')) setTimeout(start, 700);
 })();
 </script>

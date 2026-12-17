@@ -509,6 +509,9 @@ Route::post('admin/salesforce/review/reminders/recipients', [\App\Http\Controlle
 Route::post('admin/salesforce/review/reminders/recipients/remove', [\App\Http\Controllers\ApplicationReviewController::class, 'removeRecipient'])->name('admin.salesforce.review.reminders.remove');
 Route::get('admin/salesforce/review/reminders', [\App\Http\Controllers\ApplicationReviewController::class, 'reminders'])->name('admin.salesforce.review.reminders');
 Route::post('admin/salesforce/review/reminders', [\App\Http\Controllers\ApplicationReviewController::class, 'sendReminders'])->name('admin.salesforce.review.reminders.send');
+Route::get('admin/salesforce/review/tour', [\App\Http\Controllers\ApplicationReviewController::class, 'tourPeople'])->name('admin.salesforce.review.tour');
+Route::post('admin/salesforce/review/tour/reset', [\App\Http\Controllers\ApplicationReviewController::class, 'tourReset'])->name('admin.salesforce.review.tour.reset');
+Route::post('admin/salesforce/review/tour/seen', [\App\Http\Controllers\ApplicationReviewController::class, 'tourSeen'])->name('admin.salesforce.review.tour.seen');
 Route::get('admin/salesforce/review/file/{fileId}', [\App\Http\Controllers\ApplicationReviewController::class, 'file'])->whereNumber('fileId')->name('admin.salesforce.review.file');
 Route::post('admin/salesforce/review/undo/{reviewId}', [\App\Http\Controllers\ApplicationReviewController::class, 'undo'])->whereNumber('reviewId')->name('admin.salesforce.review.undo');
 Route::post('admin/salesforce/review/push/{reviewId?}', [\App\Http\Controllers\ApplicationReviewController::class, 'push'])->whereNumber('reviewId')->name('admin.salesforce.review.push');
@@ -882,6 +885,7 @@ Route::group(['middleware' => 'portal:4'], function () {
     $review = \App\Http\Controllers\ApplicationReviewController::class;
     Route::get('programme-director/applications', [$review, 'queue'])->name('programme-director.applications');
     Route::get('programme-director/applications/file/{fileId}', [$review, 'file'])->whereNumber('fileId')->name('programme-director.applications.file');
+    Route::post('programme-director/applications/tour/seen', [$review, 'tourSeen'])->name('programme-director.applications.tour.seen');
     Route::post('programme-director/applications/undo/{reviewId}', [$review, 'undo'])->whereNumber('reviewId')->name('programme-director.applications.undo');
     Route::get('programme-director/applications/{id}', [$review, 'show'])->whereNumber('id')->name('programme-director.applications.show');
     Route::post('programme-director/applications/{id}/decision', [$review, 'decide'])->whereNumber('id')->name('programme-director.applications.decide');
@@ -894,6 +898,7 @@ Route::group(['middleware' => 'portal:5'], function () {
     $review = \App\Http\Controllers\ApplicationReviewController::class;
     Route::get('country-rep/applications', [$review, 'queue'])->name('country-rep.applications');
     Route::get('country-rep/applications/file/{fileId}', [$review, 'file'])->whereNumber('fileId')->name('country-rep.applications.file');
+    Route::post('country-rep/applications/tour/seen', [$review, 'tourSeen'])->name('country-rep.applications.tour.seen');
     Route::post('country-rep/applications/undo/{reviewId}', [$review, 'undo'])->whereNumber('reviewId')->name('country-rep.applications.undo');
     Route::get('country-rep/applications/{id}', [$review, 'show'])->whereNumber('id')->name('country-rep.applications.show');
     Route::post('country-rep/applications/{id}/decision', [$review, 'decide'])->whereNumber('id')->name('country-rep.applications.decide');
