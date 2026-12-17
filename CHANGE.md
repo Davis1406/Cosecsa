@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed - Letter recipients filter by themselves (2027-01-05)
+- On `admin/letters/{id}/recipients` the name search, year, "Not sent yet", country, programme and the "Only those where" conditions now update the list automatically (typing waits a moment; ticks wait so several can be chosen). The Apply button still works. A condition still being filled in, or a half-typed year, waits until it is complete.
+
 ### Changed - The hospital applied to is bold, and shown under Training post (2026-12-22)
 - On an application the hospital in the header is bold, and the Training post section starts with a bold Hospital line (for example Mulago Hospital).
 

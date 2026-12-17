@@ -107,7 +107,7 @@
                 </div>
               </div>
 
-              <input type="number" name="year" id="yearBox" class="form-control form-control-sm" style="max-width:120px;" value="{{ $filters['year'] ?? '' }}" placeholder="Year" title="Clear it and press Apply to list every year">
+              <input type="number" name="year" id="yearBox" class="form-control form-control-sm" style="max-width:120px;" value="{{ $filters['year'] ?? '' }}" placeholder="Year" title="Clear it to list every year">
               <input type="text" name="search" class="form-control form-control-sm" style="max-width:200px;" value="{{ $filters['search'] ?? '' }}" placeholder="Search name…">
 
               <div class="form-check ml-1">
@@ -123,7 +123,7 @@
               </a>
 
               @if(!empty($default_year))
-                <div class="w-100 small text-info"><i class="fas fa-bolt mr-1"></i> Showing the current intake, <strong>{{ $default_year }}</strong>, so the list opens quickly. To see other years, change the Year box (or clear it for everyone) and press Apply.</div>
+                <div class="w-100 small text-info"><i class="fas fa-bolt mr-1"></i> Showing the current intake, <strong>{{ $default_year }}</strong>, so the list opens quickly. To see other years, change the Year box (or clear it for everyone); the list updates by itself.</div>
               @endif
 
               {{-- Conditions on the columns of the chosen group's table: every condition must hold --}}
@@ -357,6 +357,66 @@
   form.addEventListener('submit', function () {
     Array.prototype.forEach.call(rows.querySelectorAll('.cond-row'), function (r) { if (!r.querySelector('.cond-field').value) r.remove(); });
   });
+})();
+
+// ── The list filters itself: no need to press Apply ──
+(function () {
+  var form = document.getElementById('recipFilterForm');
+  if (!form) return;
+  var timer = null, KEY = 'recipFilterFocus';
+
+  function incomplete() {
+    // a condition still being filled in (column chosen, value not yet) waits until it is finished
+    return Array.prototype.some.call(form.querySelectorAll('.cond-row'), function (r) {
+      var f = r.querySelector('.cond-field'), op = r.querySelector('.cond-op'), v = r.querySelector('[name$="[value]"]');
+      if (!f || !f.value) return false;
+      if (op && (op.value === 'empty' || op.value === 'not_empty')) return false;
+      return !v || String(v.value).trim() === '';
+    });
+  }
+  function go(delay, focusName) {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      if (incomplete()) return;
+      var y = document.getElementById('yearBox');
+      if (y && y.value !== '' && !/^\d{4}$/.test(y.value)) return;   // a half-typed year
+      if (focusName) { try { sessionStorage.setItem(KEY, focusName); } catch (e) {} }
+      if (form.requestSubmit) form.requestSubmit(); else form.submit();
+    }, delay);
+  }
+
+  var search = form.querySelector('[name="search"]');
+  if (search) search.addEventListener('input', function () { go(600, 'search'); });
+  var year = document.getElementById('yearBox');
+  if (year) year.addEventListener('input', function () { go(800, 'year'); });
+  var unsent = document.getElementById('unsent_only');
+  if (unsent) unsent.addEventListener('change', function () { go(100); });
+
+  // country / programme ticks: wait a moment so several can be ticked in one go
+  form.addEventListener('change', function (e) {
+    if (e.target.closest('.rchk-filter-panel') && e.target.type === 'checkbox') go(900);
+  });
+  document.querySelectorAll('.rchk-select-all, .rchk-clear').forEach(function (a) {
+    a.addEventListener('click', function () { go(900); });
+  });
+
+  // conditions: when a column, comparison or value changes, or one is removed
+  var rows = document.getElementById('conditionRows');
+  if (rows) {
+    rows.addEventListener('change', function () { go(300); });
+    rows.addEventListener('input', function (e) { if (e.target.matches('input')) go(800); });
+    rows.addEventListener('click', function (e) { if (e.target.closest('.cond-del')) go(300); });
+  }
+
+  // after the list reloads, put the cursor back where the person was typing
+  try {
+    var f = sessionStorage.getItem(KEY);
+    if (f) {
+      sessionStorage.removeItem(KEY);
+      var el = f === 'year' ? year : search;
+      if (el) { el.focus(); var n = el.value.length; if (el.setSelectionRange && el.type === 'text') el.setSelectionRange(n, n); }
+    }
+  } catch (e) {}
 })();
 
 // ── Check before sending: preview, test, and the review of the list ──
