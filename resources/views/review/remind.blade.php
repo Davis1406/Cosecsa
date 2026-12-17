@@ -38,6 +38,18 @@
               <a href="#" id="rmReset" style="margin-left:.4rem">Start again from the standard message</a>
             </div>
           </div>
+
+          <div class="rm-card">
+            <div class="rm-h"><span class="rm-n">3</span>Shared note to the country's address <small>only where a country has two or more Country Representatives</small></div>
+            <div class="rm-hint" style="margin:-.2rem 0 .5rem">Each person gets their own e-mail with their login at their personal address. When the message above carries the login block, the country's COSECSA address also gets this one note, with every Country Representative and the admission officer in copy. A country with one Country Representative, and Programme Directors, get only their login.</div>
+            <label class="rm-lbl" for="rmJSubject">Subject</label>
+            <input id="rmJSubject" class="form-control" type="text" maxlength="250">
+            <label class="rm-lbl" for="rmJBody">E-mail</label>
+            <textarea id="rmJBody" class="form-control" rows="6"></textarea>
+            <div class="rm-hint" style="margin-top:.4rem">Filled in for each country: <code>{country}</code> · <code>{of_you}</code> becomes "both of you" or "all of you".</div>
+            <div class="rm-lbl">How it reads <span class="rm-hint" id="rmJWho" style="font-weight:400"></span></div>
+            <div id="rmJPrev" style="border:1px solid var(--rv-line,#e6e6e6);border-radius:.5rem;padding:.6rem .8rem;font-size:.88rem;background:rgba(0,0,0,.015)"></div>
+          </div>
         </div>
 
         {{-- ── Right: how it looks, and other ways to share ── --}}
@@ -132,6 +144,21 @@ $(function () {
     callbacks: { onChange: refresh }
   });
   $('#rmSubject').on('input', refresh);
+  $('#rmJSubject').val(STD.joint_subject);
+  $('#rmJBody').val(STD.joint_body).summernote({
+    height: 150,
+    toolbar: [['style', ['bold', 'italic', 'underline', 'clear']], ['para', ['ul', 'ol', 'paragraph']], ['insert', ['link']], ['view', ['codeview']]],
+    callbacks: { onChange: function () { jointPreview(); } }
+  });
+  $('#rmJSubject').on('input', function () { jointPreview(); });
+  // the shared note as one country will get it (a country with two or more Country Representatives)
+  function jointPreview() {
+    var g = D.groups.filter(function (x) { return x.joint; })[0];
+    var chosen = D.groups.filter(function (x) { return x.key === $('#rmAs').val() && x.joint; })[0] || g;
+    var tok = function (t) { return String(t || '').replace(/\{country\}/g, chosen ? chosen.country : 'Kenya').replace(/\{of_you\}/g, chosen && chosen.joint.people !== 2 ? 'all of you' : 'both of you'); };
+    $('#rmJPrev').html('<div class="rm-hint" style="margin-bottom:.3rem"><b>' + esc(tok($('#rmJSubject').val())) + '</b></div>' + tok($('#rmJBody').summernote('code')));
+    $('#rmJWho').text(chosen ? '· ' + chosen.country + ': to ' + (chosen.joint.to || '(no country address)') + ', copy ' + chosen.joint.cc.join(', ') : '· no country has two Country Representatives right now');
+  }
 
   // ── Recipients ──────────────────────────────────────────────────────────────────────────────
   function render() {
@@ -148,10 +175,13 @@ $(function () {
           (r.access === false ? '<div class="rm-warn" style="margin:.3rem 0 0"><i class="fas fa-exclamation-triangle"></i>' + esc(r.note) + '</div>' : '') +
           '</div><button type="button" class="rm-x" data-rm="' + i + '" data-email="' + esc(r.to) + '" title="Take off this list">&times;</button></div>';
       }).join('');
+      var jn = g.joint ? (g.joint.to
+        ? '<div class="rm-hint" style="padding:.35rem .7rem;border-top:1px solid var(--rv-line,#eee)"><i class="fas fa-users mr-1"></i>Shared note to <b>' + esc(g.joint.to) + '</b>, copy: ' + esc(g.joint.cc.join(', ')) + '</div>'
+        : '<div class="rm-warn"><i class="fas fa-exclamation-triangle"></i>Two Country Representatives but no country e-mail address on their records, so no shared note can be sent.</div>') : '';
       return '<div class="rm-g' + (on ? '' : ' off') + '" data-i="' + i + '"><div class="rm-gh"><input type="checkbox" class="rm-pick" ' + (on ? 'checked' : '') + (g.recipients.length ? '' : ' disabled') + '>' +
         '<b>' + esc(g.country) + '</b><span class="rm-pill">' + g.waiting + ' waiting</span>' + (g.late ? '<span class="rm-pill late">' + g.late + ' late</span>' : '') +
         '<span class="rm-hint">' + (g.last_reminded_at ? 'reminded ' + esc(String(g.last_reminded_at).slice(0, 16)) : 'not reminded yet') + (g.recent ? ' · within 12 h' : '') + '</span></div>' +
-        (rows || '<div class="rm-warn"><i class="fas fa-exclamation-triangle"></i>No one to remind yet. Add an e-mail below.</div>') +
+        (rows || '<div class="rm-warn"><i class="fas fa-exclamation-triangle"></i>No one to remind yet. Add an e-mail below.</div>') + jn +
         '<div class="rm-add"><button type="button" class="rm-link" data-open="' + i + '"><i class="fas fa-plus"></i> Add an e-mail</button>' +
         '<form data-add="' + i + '"><input class="form-control form-control-sm" type="email" name="email" placeholder="E-mail" required><input class="form-control form-control-sm" type="text" name="name" placeholder="Name (optional)">' +
         '<select class="form-control form-control-sm" name="role"><option value="country_rep"' + (pd ? '' : ' selected') + '>Country Representative</option><option value="programme_director"' + (pd ? ' selected' : '') + '>Programme Director</option></select>' +
@@ -271,7 +301,7 @@ $(function () {
     $('#rmText').val(toText(fill(forShare($('#rmBody').summernote('code')), c, false)));
     $('#rmWhatsapp').attr('href', 'https://wa.me/?text=' + encodeURIComponent($('#rmText').val()));
   }
-  function refresh() { preview(); shareText(); }
+  function refresh() { preview(); shareText(); jointPreview(); }
   $('#rmAs, #rmCreds').on('change', function () { textEdited = false; refresh(); });
   $('#rmText').on('input', function () { textEdited = true; $('#rmWhatsapp').attr('href', 'https://wa.me/?text=' + encodeURIComponent(this.value)); });
   $('#rmRegen').on('click', function () { textEdited = false; shareText(); });
@@ -305,12 +335,14 @@ $(function () {
     if (!keys.length) { say('There is no one to remind.', true); return; }
     var people = D.groups.filter(function (g) { return keys.indexOf(g.key) > -1; }).reduce(function (n, g) { return n + g.recipients.length; }, 0);
     var hasLogin = $('#rmBody').summernote('code').indexOf(O + 'password' + C) > -1;
+    var shared = hasLogin ? D.groups.filter(function (g) { return keys.indexOf(g.key) > -1 && g.joint && g.joint.to; }).length : 0;
     if (!test && !confirm('Send the reminder to ' + people + ' people in ' + keys.length + ' countr' + (keys.length === 1 ? 'y' : 'ies') + ' now?' +
-      (hasLogin ? '\n\nIt carries login details: ' + ($('#rmCreds').val() === 'all' ? 'EVERYONE gets a new password, including people who have signed in before.' : 'a new password is made only for people who have never signed in.') : ''))) return;
+      (hasLogin && shared ? '\n\n' + shared + ' country address(es) also get the shared note, with the Country Representatives and the admission officer in copy.' : '') + (hasLogin ? '\n\nIt carries login details: ' + ($('#rmCreds').val() === 'all' ? 'EVERYONE gets a new password, including people who have signed in before.' : 'a new password is made only for people who have never signed in.') : ''))) return;
     say(test ? 'Sending a test to you…' : 'Sending…');
-    post(@json(url('admin/salesforce/review/reminders')), { keys: keys, subject: $('#rmSubject').val(), body: $('#rmBody').summernote('code'), test: test, again: $('#rmAgain').prop('checked'), credentials: $('#rmCreds').val() })
+    post(@json(url('admin/salesforce/review/reminders')), { keys: keys, subject: $('#rmSubject').val(), body: $('#rmBody').summernote('code'), test: test, again: $('#rmAgain').prop('checked'), credentials: $('#rmCreds').val(), joint_subject: $('#rmJSubject').val(), joint_body: $('#rmJBody').summernote('code') })
       .then(function (j) {
         var t = test ? 'A test e-mail was sent to you.' : j.sent + ' e-mail(s) are on their way to ' + j.groups + ' countr' + (j.groups === 1 ? 'y' : 'ies') + '.';
+        if (!test && j.joint) t += ' Including ' + j.joint + ' shared note(s) to country addresses.';
         if (!test && (j.logins || j.kept)) t += ' Login details sent to ' + j.logins + '; ' + j.kept + ' keep their own password.';
         if ((j.skipped || []).length) t += ' Skipped (reminded recently): ' + j.skipped.map(function (s) { return s.country; }).join(', ') + '.';
         if ((j.failed || []).length) t += ' Not sent: ' + j.failed.map(function (f) { return f.to + ' (' + f.why + ')'; }).join('; ');
