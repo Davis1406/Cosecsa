@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added - Remind page: tick people and "Send to selected" (2027-01-05)
+- `admin/salesforce/review/remind`: a tick-box beside each person's e-mail, and a **Send to selected (n)** button next to Send reminders. It sends the message you have written to just the people ticked, in any countries. No one else is written to, the shared note to a country address is not sent, and someone reminded in the last 12 hours is skipped unless "Send even if reminded…" is ticked. The country boxes and Send reminders work as before.
+
 ### Fixed - Add CR: the associates search now works and the step icon shows (2027-01-05)
 - `admin/associates/reps/add`: its scripts ran before jQuery had loaded, so the search did nothing; they now load after it. The "Country Reps Details" step icon (it asked for an icon font the site does not load) is now a Font Awesome icon.
 

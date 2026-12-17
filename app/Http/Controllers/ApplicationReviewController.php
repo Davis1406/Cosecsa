@@ -255,7 +255,7 @@ class ApplicationReviewController extends Controller
     public function sendReminders(Request $request)
     {
         abort_unless($this->staff($request), 403);
-        $data = $request->validate(['keys' => 'required|array|min:1', 'keys.*' => 'string', 'subject' => 'required|string|max:250', 'body' => 'required|string', 'test' => 'sometimes|boolean', 'again' => 'sometimes|boolean',
+        $data = $request->validate(['keys' => 'required_without:selected|array', 'keys.*' => 'string', 'selected' => 'sometimes|array|min:1|max:300', 'selected.*.key' => 'required|string|max:200', 'selected.*.email' => 'required|string|max:190', 'subject' => 'required|string|max:250', 'body' => 'required|string', 'test' => 'sometimes|boolean', 'again' => 'sometimes|boolean',
             'credentials' => 'sometimes|in:new,all', 'joint_subject' => 'nullable|string|max:250', 'joint_body' => 'nullable|string|max:10000']);
         $r = $this->api->post('salesforce/review/reminders', $data + ['mode' => 'staff'], 120);
 

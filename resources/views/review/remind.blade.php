@@ -92,6 +92,7 @@
           <select id="rmCreds" class="rm-sel" style="margin-left:.3rem"><option value="new">new password for those who have never signed in</option><option value="all">new password for everyone (resets passwords)</option></select></label>
         <label class="rm-hint mb-0"><input type="checkbox" id="rmAgain"> Send even if reminded in the last 12 hours</label>
         <button type="button" class="rv-btn neutral sm" id="rmTest"><i class="far fa-paper-plane"></i>Send me a test</button>
+        <button type="button" class="rv-btn neutral sm" id="rmSendSel" disabled title="Tick the box next to a person's e-mail to send to just them"><i class="fas fa-user-check"></i><span id="rmSelLabel">Send to selected</span></button>
         <button type="button" class="rv-btn brand sm" id="rmSend"><i class="fas fa-paper-plane"></i>Send reminders</button>
       </div>
     </div>
@@ -133,7 +134,7 @@
 <script>
 $(function () {
   var D = @json($d), WEB = @json(rtrim(config('app.main_app_url', url('/')), '/')), ME = @json($me ?: 'Secretariat'), FROM = @json(config('mail.from.address'));
-  var CSRF = @json(csrf_token()), STD = D.template, picked = {}, textEdited = false, width = 580;
+  var CSRF = @json(csrf_token()), STD = D.template, picked = {}, sel = {}, textEdited = false, width = 580;
   var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
   var $groups = $('#rmGroups');
 
@@ -171,7 +172,8 @@ $(function () {
       picked[g.key] = on;
       var pd = g.kind === 'programme_director';
       var rows = g.recipients.map(function (r) {
-        return '<div class="rm-r"><div class="who"><b>' + esc(r.name) + '</b> &lt;' + esc(r.to) + '&gt; <span class="rm-pill ' + (r.role === 'Programme Director' ? 'pd' : '') + '">' + esc(r.role) + '</span>' +
+        var sk = g.key + '\u0000' + String(r.to).toLowerCase();
+        return '<div class="rm-r"><input type="checkbox" class="rm-sel" title="Send to this person only" data-k="' + esc(g.key) + '" data-email="' + esc(r.to) + '"' + (sel[sk] ? ' checked' : '') + (r.to ? '' : ' disabled') + '><div class="who"><b>' + esc(r.name) + '</b> &lt;' + esc(r.to) + '&gt; <span class="rm-pill ' + (r.role === 'Programme Director' ? 'pd' : '') + '">' + esc(r.role) + '</span>' +
           (r.source === 'added' ? ' <span class="rm-hint">added by you</span>' : '') +
           (r.cc && r.cc.length ? '<small>copy: ' + esc(r.cc.join(', ')) + '</small>' : '') +
           (r.user_id ? '<small>Signs in with <b>' + esc(r.username_label) + '</b> ' + esc(r.username) + ' · ' + (r.last_login ? 'last signed in ' + esc(String(r.last_login).slice(0, 10)) + ' (keeps their password)' : '<b>never signed in</b> (gets a new password)') + '</small>' : '') +
@@ -198,6 +200,13 @@ $(function () {
     refresh();
   }
 
+  function selected() { return $('.rm-sel:checked').map(function () { return { key: String($(this).data('k')), email: String($(this).data('email')) }; }).get(); }
+  function selCount() {
+    var n = selected().length;
+    $('#rmSendSel').prop('disabled', !n);
+    $('#rmSelLabel').text(n ? 'Send to selected (' + n + ')' : 'Send to selected');
+  }
+  $groups.on('change', '.rm-sel', function () { sel[String($(this).data('k')) + '\u0000' + String($(this).data('email')).toLowerCase()] = this.checked; selCount(); });
   $groups.on('change', '.rm-pick', function () { var g = D.groups[$(this).closest('.rm-g').data('i')]; picked[g.key] = this.checked; $(this).closest('.rm-g').toggleClass('off', !this.checked); $('#rmCount').text($('.rm-pick:checked').length + ' of ' + D.groups.length + ' chosen'); });
   $('#rmAll').on('change', function () { var on = this.checked; D.groups.forEach(function (g) { picked[g.key] = on && g.recipients.length > 0; }); render(); });
   $groups.on('click', '[data-open]', function () { $(this).closest('.rm-add').toggleClass('open'); });
@@ -342,6 +351,27 @@ $(function () {
 
   // ── Sending ───────────────────────────────────────────────────────────────────────────────
   function say(t, bad) { $('#rmMsg').text(t || '').css('color', bad ? '#b42318' : ''); }
+  function sendSelected() {
+    var chosen = selected();
+    if (!chosen.length) { say('Tick at least one person.', true); return; }
+    var names = chosen.map(function (c) { return c.email; });
+    var hasLogin = $('#rmBody').summernote('code').indexOf(O + 'password' + C) > -1;
+    if (!confirm('Send the reminder to ' + (chosen.length === 1 ? names[0] : chosen.length + ' selected people (' + names.slice(0, 5).join(', ') + (names.length > 5 ? ', …' : '') + ')') + ' now?' +
+      '\n\nNo one else is written to, and no shared note goes to a country address.' +
+      (hasLogin ? '\n\nIt carries login details: ' + ($('#rmCreds').val() === 'all' ? 'they get a new password, including anyone who has signed in before.' : 'a new password is made only for people who have never signed in.') : ''))) return;
+    say('Sending…');
+    var keys = chosen.map(function (c) { return c.key; }).filter(function (k, i, a) { return a.indexOf(k) === i; });
+    post(@json(url('admin/salesforce/review/reminders')), { keys: keys, selected: chosen, subject: $('#rmSubject').val(), body: $('#rmBody').summernote('code'), test: false, again: $('#rmAgain').prop('checked'), credentials: $('#rmCreds').val() })
+      .then(function (j) {
+        var t = j.sent + ' e-mail(s) are on their way.';
+        if (j.logins || j.kept) t += ' Login details sent to ' + j.logins + '; ' + j.kept + ' keep their own password.';
+        if ((j.skipped || []).length) t += ' Skipped (reminded in the last 12 hours): ' + j.skipped.map(function (s) { return s.to || s.country; }).join(', ') + '.';
+        if ((j.failed || []).length) t += ' Not sent: ' + j.failed.map(function (f) { return f.to + ' (' + f.why + ')'; }).join('; ');
+        say(t);
+        sel = {};
+        fetch(@json(url('admin/salesforce/review/reminders')), { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (n) { D.groups = n.groups; D.nobody = n.nobody; picked = {}; render(); });
+      }).catch(function (err) { say(err.message, true); });
+  }
   function send(test) {
     var keys = D.groups.filter(function (g) { return picked[g.key] && g.recipients.length; }).map(function (g) { return g.key; });
     if (!test && !keys.length) { say('Choose at least one country.', true); return; }
@@ -366,6 +396,7 @@ $(function () {
   }
   $('#rmTest').on('click', function () { send(true); });
   $('#rmSend').on('click', function () { send(false); });
+  $('#rmSendSel').on('click', sendSelected);
 
   render();
 });
