@@ -401,6 +401,10 @@ public function dashboard()
             ->join('users as u', 'u.id', '=', 'cr.user_id')
             ->leftJoin('countries as co', 'co.id', '=', 'cr.country_id')
             ->where('u.is_deleted', 0)
+            // Same rule as the CR's list: only reps whose Country Rep role is active, so a person with an
+            // older inactive record is listed once and every result opens.
+            ->whereExists(fn ($e) => $e->select(DB::raw(1))->from('user_roles as ur')
+                ->whereColumn('ur.user_id', 'cr.user_id')->where('ur.role_type', 5)->where('ur.is_active', 1))
             ->where(function ($w) use ($like, $q) {
                 $w->where(fn ($n) => $this->allWords($n, 'u.name', $q))
                   ->orWhere('cr.cosecsa_email', 'like', $like)

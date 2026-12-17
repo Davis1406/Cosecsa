@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Fixed - Global search listed a Country Rep twice (2026-12-22)
+- The admin global search read `country_reps` directly, so a rep with an older inactive record (e.g. Seke Kazuma) appeared twice and the old one opened "CR not found". It now uses the same rule as the CR's list: only reps whose Country Rep role is active.
+
 ### Changed - Salesforce list: "Letter sent" now reads "Sent" (2026-12-22)
 - The Admission letter column and its filter on the Complete list say "Sent" instead of "Letter sent", and only "Sent" / "Not sent" are shown: "No new trainee" and "Already in the MIS" are gone from the column and the filter (a dash where no letter applies). The filter matches the whole word, so it does not also pick up "Not sent".
 
