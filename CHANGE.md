@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added - E-mail a question to the applicant, and see who has been written to (2027-01-06)
+- Admin review page (`admin/salesforce/review/{id}`): a new card **E-mail the question to the applicant**. It comes ready written (the reviewer's question, the applicant's name, programme, hospital and application number); edit it and press Send. It goes out in your name, with a copy to your own inbox, and the applicant's reply lands in your inbox. Every e-mail sent is listed under *Sent so far*.
+- A label on the **review list** and on the **Salesforce list** (Stage column): *Not emailed* (amber, on Question applications nobody has written to), *Emailed 28 Dec* (blue), *Replied 29 Dec* (green, once you add their reply under *Add the applicant's reply* after the e-mail). Hover for who sent it and how many e-mails. Staff only; Country Representatives do not see it.
+- Needs the new table (`php artisan migrate --force` on the API); until it runs the labels are simply empty.
+
 ### Changed - Review: a "Latest questioned first" / "Latest rejected first" order (2027-01-05)
 - On the **Question sent** and **Rejected or closed** tiles of `admin/salesforce/review` the Order box gains *Latest questioned first* (or *Latest rejected first*). It lists the most recently questioned / rejected applications first as one list across all countries (not per country), with the date shown under the stage. The default stays *Waiting longest first*, by country, and *Newest first* still means the newest applications. The One list view's cells are tighter so it fits beside the country panel on a laptop.
 

@@ -177,6 +177,36 @@
             @endif
           </div>
 
+          @if(!empty($d->can_reply) && !empty($d->applicant_mail))
+            @php $m = $d->applicant_mail; @endphp
+            <details class="rv-card" id="rvMailBox" {{ ($a->application_stage === 'Question' && empty($m->history)) || $errors->any() || old('body') ? 'open' : '' }}>
+              <summary><i class="far fa-envelope"></i>E-mail the question to the applicant @include('review._contact', ['c' => $m->summary, 'stage' => $a->application_stage])</summary>
+              <div class="rv-card-body">
+                <form method="POST" action="{{ url($base . '/' . $a->id . '/message') }}" onsubmit="return confirm('Send this e-mail to {{ $m->draft->to }} now?');">@csrf
+                  @foreach($ctx as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+                  @if($m->draft->to)
+                    <p class="small text-muted mb-2">Goes to <strong>{{ $m->draft->to }}</strong> in your name, with a copy to your own inbox. Their reply arrives in your inbox: add it under <em>Add the applicant's reply</em> below, and this list and the Country Representative's list will show it as replied. <strong>[Name]</strong> becomes the applicant's name.</p>
+                    <div class="form-group mb-2"><label class="small font-weight-bold mb-1">Subject</label>
+                      <input type="text" name="subject" class="form-control" maxlength="200" value="{{ old('subject', $m->draft->subject) }}" required></div>
+                    <div class="form-group mb-2"><label class="small font-weight-bold mb-1">Message</label>
+                      <textarea name="body" class="form-control" rows="11" maxlength="8000" required>{{ old('body', $m->draft->body) }}</textarea></div>
+                    <button class="rv-btn brand sm"><i class="far fa-paper-plane"></i>Send e-mail</button>
+                  @else
+                    <p class="small mb-0" style="color:var(--rv-bad-fg);">This application has no e-mail address for the applicant, so nothing can be sent from here.</p>
+                  @endif
+                </form>
+                @if(!empty($m->history))
+                  <hr class="my-3">
+                  <div class="small font-weight-bold mb-1">Sent so far</div>
+                  @foreach($m->history as $h)
+                    <details class="small mb-1"><summary>{{ \Carbon\Carbon::parse($h->sent_at ?: $h->created_at)->format('d M Y H:i') }} · {{ $h->by ?? 'Secretariat' }} · to {{ $h->to_email }}@if($h->status !== 'sent') <span style="color:var(--rv-bad-fg);">· not sent</span>@endif</summary>
+                      <div class="p-2 mt-1" style="background:#f7f7f9;border-radius:6px;white-space:pre-line;"><strong>{{ $h->subject }}</strong>{{ "\n" . $h->body }}@if($h->error)<div style="color:var(--rv-bad-fg);">{{ $h->error }}</div>@endif</div></details>
+                  @endforeach
+                @endif
+              </div>
+            </details>
+          @endif
+
           @if(!empty($d->can_reply))
             <details class="rv-card" id="rvReplyBox" {{ in_array($a->application_stage, ['Question']) ? 'open' : '' }}>
               <summary><i class="fas fa-reply"></i>Add the applicant's reply</summary>

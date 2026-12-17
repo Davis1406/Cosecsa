@@ -128,6 +128,23 @@ class ApplicationReviewController extends Controller
         return $back->with('success', 'Reply added' . ($n ? " ({$n} document" . ($n === 1 ? '' : 's') . ')' : '') . '. The Country Representative sees it at the top of their list.');
     }
 
+    /** Secretariat: e-mail the applicant a question about their application (the e-mail goes out in the sender's name). */
+    public function messageApplicant(Request $request, int $id)
+    {
+        abort_unless($this->staff($request), 403);
+        $request->validate(['subject' => 'required|string|max:200', 'body' => 'required|string|max:8000']);
+
+        $r = $this->api->post("salesforce/review/{$id}/message", ['subject' => $request->input('subject'), 'body' => $request->input('body'), 'mode' => 'staff'], 60);
+        $back = redirect($this->base($request) . "/{$id}?" . http_build_query($request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country'])));
+        if ($r->failed()) {
+            $errors = $r->json('errors');
+
+            return $back->with('error', $errors ? collect($errors)->flatten()->first() : ($r->json('message') ?: 'The e-mail could not be sent.'))->withInput();
+        }
+
+        return $back->with('success', 'E-mailed to ' . $r->json('to') . '. A copy is in your inbox, and their reply will arrive there too: add it to the application when it comes.');
+    }
+
     public function refresh(Request $request, int $id)
     {
         $this->api->post("salesforce/review/{$id}/refresh", ['mode' => $this->mode($request)], 90);

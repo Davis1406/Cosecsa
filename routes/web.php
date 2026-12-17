@@ -518,6 +518,7 @@ Route::post('admin/salesforce/review/undo/{reviewId}', [\App\Http\Controllers\Ap
 Route::post('admin/salesforce/review/push/{reviewId?}', [\App\Http\Controllers\ApplicationReviewController::class, 'push'])->whereNumber('reviewId')->name('admin.salesforce.review.push');
 Route::get('admin/salesforce/review/{id}', [\App\Http\Controllers\ApplicationReviewController::class, 'show'])->whereNumber('id')->name('admin.salesforce.review.show');
 Route::post('admin/salesforce/review/{id}/decision', [\App\Http\Controllers\ApplicationReviewController::class, 'decide'])->whereNumber('id')->name('admin.salesforce.review.decide');
+Route::post('admin/salesforce/review/{id}/message', [\App\Http\Controllers\ApplicationReviewController::class, 'messageApplicant'])->whereNumber('id')->name('admin.salesforce.review.message');
 Route::post('admin/salesforce/review/{id}/reply', [\App\Http\Controllers\ApplicationReviewController::class, 'reply'])->whereNumber('id')->name('admin.salesforce.review.reply');
 Route::post('admin/salesforce/review/{id}/refresh', [\App\Http\Controllers\ApplicationReviewController::class, 'refresh'])->whereNumber('id')->name('admin.salesforce.review.refresh');
 Route::get('admin/salesforce/populate-trainees',  [SalesforceSyncController::class, 'populateTraineesPreview'])->name('admin.salesforce.populate-trainees.preview');
