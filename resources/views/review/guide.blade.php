@@ -110,22 +110,21 @@
 
 <section class="step" id="s2">
   <h2><span class="n">2</span>Find the application</h2>
-  <p>Every row is numbered, so you can see at a glance how many there are. Click a column heading to sort the list, and click again to reverse it.</p>
+  <p>{{ $pd ? 'Your list shows the applications to your hospital.' : 'Your list shows the applications from your own country.' }} Every row is numbered, so you can see at a glance how many there are. Search for a name, e-mail or hospital, narrow the list, or click a column heading to sort it (click again to reverse).</p>
   <div class="scr">
-    <div class="m-split">
-      <div class="m-box"><div class="m-co on">All countries <i>18</i></div><div class="m-co">Kenya <i>7</i></div><div class="m-co">Uganda <i>6</i></div><div class="m-co">Zambia <i>5</i></div></div>
-      <div class="m-box"><table class="m"><thead><tr><th>#</th><th>Applicant</th><th class="on">Waiting ▼</th><th>Docs</th><th>Stage</th></tr></thead><tbody>
-        <tr><td class="n">1</td><td><b>Amina Hassan</b></td><td class="late">21 d</td><td>4</td><td><span class="pill">Application Received</span></td></tr>
-        <tr><td class="n">2</td><td><b>Peter Otieno</b></td><td>9 d</td><td>3</td><td><span class="pill">Application Received</span></td></tr>
-        <tr><td class="n">3</td><td><b>Grace Mwale</b></td><td>2 d</td><td>5</td><td><span class="pill">Application Received</span></td></tr></tbody></table></div>
-    </div>
-    <span class="pin p" style="left:.6rem;top:.6rem;">1</span><span class="pin p" style="right:34%;top:.6rem;">2</span><span class="pin p" style="right:.6rem;bottom:.6rem;">3</span>
+    <div class="m-box" style="margin-bottom:.6rem;display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;"><div class="bar" style="height:1.6rem;flex:2;min-width:8rem;margin:0;"></div><span class="pill">Programme ▾</span><span class="pill">{{ $pd ? 'Intake' : 'Hospital' }} ▾</span><span class="pill" style="background:var(--brand);color:#fff;">Search</span></div>
+    <div class="m-box"><table class="m"><thead><tr><th>#</th><th>Applicant</th><th>Programme</th><th class="on">Waiting ▼</th><th>Docs</th><th>Stage</th></tr></thead><tbody>
+      <tr><td class="n">1</td><td><b>Amina Hassan</b> <span class="pill" style="background:#dcfce7;color:#166534;">Reply received</span></td><td>MCS General Surgery</td><td>3 d</td><td>6</td><td><span class="pill">Question</span></td></tr>
+      <tr><td class="n">2</td><td><b>Peter Otieno</b></td><td>MCS General Surgery</td><td class="late">21 d</td><td>4</td><td><span class="pill">Application Received</span></td></tr>
+      <tr><td class="n">3</td><td><b>Grace Mwale</b></td><td>FCS Paediatric Surgery</td><td>9 d</td><td>5</td><td><span class="pill">Application Received</span></td></tr></tbody></table></div>
+    <span class="pin p" style="left:.6rem;top:.1rem;">1</span><span class="pin p" style="right:.2rem;top:3.2rem;">2</span><span class="pin p" style="right:.6rem;bottom:.6rem;">3</span>
   </div>
   <ul class="legend">
-    <li><span class="p">1</span><span><strong>Countries</strong>: pick one to see only its applications (staff see all; Country Representatives see their own).</span></li>
-    <li><span class="p">2</span><span><strong>Headings</strong>: click to sort by name, programme, hospital, how long it has waited, number of documents or stage.</span></li>
+    <li><span class="p">1</span><span><strong>Search and filters</strong>: type part of a name, e-mail or hospital, or narrow by programme{{ $pd ? ' and intake' : ', hospital and intake' }}.</span></li>
+    <li><span class="p">2</span><span><strong>Headings</strong>: click to sort by name, programme, hospital, how long it has waited, number of documents or stage. The red days have waited too long.</span></li>
     <li><span class="p">3</span><span><strong>A row</strong>: click anywhere on it to open the application. <em>Start reviewing</em> opens the first one for you.</span></li>
   </ul>
+  <div class="tip"><strong>Replies come first.</strong> When you ask an applicant a question and they answer, the Secretariat adds what they sent. That application moves to the top of your list with a green <em>Reply received</em> tag, and the documents they sent are marked <em>Reply</em>. It stays there until you decide.@if(!$pd) If you look after more than one country, choose one from the list on the left, or use <em>One list</em> to see them all together.@endif</div>
 </section>
 
 <section class="step" id="s3">
@@ -144,7 +143,7 @@
 
 <section class="step" id="s4">
   <h2><span class="n">4</span>Look at the documents</h2>
-  <p>Click a document to open it large in a popup. The page is zoomed onto the printed part, so a scan with wide white margins is still easy to read.</p>
+  <p>Click a document to open it large in a popup. The page is zoomed onto the printed part, so a scan with wide white margins is still easy to read. If a scan came in sideways or upside down, <strong>turn it</strong> with the rotate buttons (or the <span class="key">R</span> and <span class="key">L</span> keys); it stays turned the next time you open it.</p>
   <div class="scr">
     <div class="m-docs"><div class="m-doc">Degree</div><div class="m-doc">Licence</div><div class="m-doc">CV</div></div>
     <div class="m-pop" style="margin-top:.7rem"><div class="tools"><span>− +</span><span>Fit width</span><span>⟲ ⟳ 0°</span><span>↗ ⬇ ✕</span></div><div class="page"></div></div>

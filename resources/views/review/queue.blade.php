@@ -84,7 +84,7 @@
       @endif
 
       @if($replies->isNotEmpty() && ($q->tile ?? 'todo') === 'todo')
-        <div class="rv-replybar" style="margin-bottom:1rem;">
+        <div class="rv-replybar" id="rvReplyBar" data-sig="{{ $replies->pluck('id')->implode(',') }}" style="margin-bottom:1rem;">
           <i class="fas fa-reply"></i>
           <div style="flex:1;min-width:220px;">
             <strong>{{ $replies->count() }} {{ $replies->count() === 1 ? 'applicant has' : 'applicants have' }} replied to your question</strong>
@@ -94,6 +94,7 @@
               @if($replies->count() > 10)<span class="small text-muted">and {{ $replies->count() - 10 }} more</span>@endif
             </div>
           </div>
+          <button type="button" class="close" id="rvReplyClose" aria-label="Hide" title="Hide this (the replies stay on top of the list)" style="font-size:1.2rem;line-height:1;">&times;</button>
         </div>
       @endif
 
@@ -295,6 +296,19 @@
 })();
 </script>
 
+<script>
+// the "has replied" bar says it once: it hides itself after a short while, or when closed, and comes back only when someone new replies
+(function () {
+  var bar = document.getElementById('rvReplyBar'); if (!bar) return;
+  var key = 'rv.replybar.' + @json((string) auth()->id()), sig = bar.getAttribute('data-sig'), prev = '';
+  try { prev = localStorage.getItem(key) || ''; } catch (e) {}
+  var shown = prev.split('|')[0] === sig ? 0 : 1;
+  function hide() { bar.style.transition = 'opacity .4s'; bar.style.opacity = '0'; setTimeout(function () { bar.style.display = 'none'; }, 400); try { localStorage.setItem(key, sig + '|' + Date.now()); } catch (e) {} }
+  if (!shown) { bar.style.display = 'none'; return; }
+  document.getElementById('rvReplyClose').onclick = hide;
+  setTimeout(hide, 15000);
+})();
+</script>
 @if($staff)
 <script>
 (function () {

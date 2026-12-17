@@ -26,7 +26,7 @@
 
       {{-- where you are, and the decision: always on top --}}
       <div class="rv-top">
-        <a href="{{ url($base) . '?' . http_build_query($ctx + ['tile' => request('tile', 'todo')]) }}" class="rv-btn neutral sm"><i class="fas fa-arrow-left"></i>Queue</a>
+        <a href="{{ url($base) . '?' . http_build_query($ctx + ['tile' => request('tile', 'todo')]) }}" class="rv-btn neutral sm" title="Back to the list"><i class="fas fa-arrow-left"></i>View List</a>
         @if($q->position)<span class="rv-pos">{{ $q->position }} of {{ $q->total }}</span>@endif
         <a @if($go($q->previous)) href="{{ $go($q->previous) }}" @endif class="rv-btn neutral sm icon {{ $q->previous ? '' : 'disabled' }}" title="Previous (K)"><i class="fas fa-chevron-left"></i></a>
         <a @if($go($q->next)) href="{{ $go($q->next) }}" @endif class="rv-btn neutral sm {{ $q->next ? '' : 'disabled' }}" title="Next (J)">Next<i class="fas fa-chevron-right"></i></a>

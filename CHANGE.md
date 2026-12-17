@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Changed - Review guide, review page and Remind page wording and look (2026-12-22)
+- The picture guide's "Find the application" step is written for Country Representatives (and Programme Directors with `?as=pd`): their own list, search and filters, and the green "Reply received" tag; the admin-style country rail is gone from it. "Look at the documents" now says how to turn a sideways scan (rotate buttons or R / L, remembered).
+- On a single application the back button reads "← View List" instead of "Queue".
+- The "has replied" bar on the list hides itself after about 15 seconds or when closed, and comes back only when someone new replies; the replies stay on top of the list with their tag.
+- The shared note's preview on the Remind page is the real e-mail: COSECSA header and footer, From / To / Cc / Subject, the same as the personal e-mail's preview.
+
 ### Added - Reset "Show me around" for someone (2026-12-22)
 - On the Secretariat's review list the "Show me around" button is a dropdown: show it to me, reset it for someone (a searchable list of Country Representatives and Programme Directors showing who has seen it), or reset it for everyone. The tour is now remembered on the server instead of in the browser, so a reset works wherever the person signs in; someone who had already closed it in their browser is not shown it again. Looking in as someone never records it.
 

@@ -48,7 +48,7 @@
             <textarea id="rmJBody" class="form-control" rows="6"></textarea>
             <div class="rm-hint" style="margin-top:.4rem">Filled in for each country: <code>{country}</code> · <code>{of_you}</code> becomes "both of you" or "all of you".</div>
             <div class="rm-lbl">How it reads <span class="rm-hint" id="rmJWho" style="font-weight:400"></span></div>
-            <div id="rmJPrev" style="border:1px solid var(--rv-line,#e6e6e6);border-radius:.5rem;padding:.6rem .8rem;font-size:.88rem;background:rgba(0,0,0,.015)"></div>
+            <div class="rm-frame-wrap" style="border-radius:.5rem;margin-top:.2rem"><iframe id="rmJFrame" style="border:none;width:580px;height:430px;max-width:100%;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.08);" srcdoc=""></iframe></div>
           </div>
         </div>
 
@@ -156,8 +156,11 @@ $(function () {
     var g = D.groups.filter(function (x) { return x.joint; })[0];
     var chosen = D.groups.filter(function (x) { return x.key === $('#rmAs').val() && x.joint; })[0] || g;
     var tok = function (t) { return String(t || '').replace(/\{country\}/g, chosen ? chosen.country : 'Kenya').replace(/\{of_you\}/g, chosen && chosen.joint.people !== 2 ? 'all of you' : 'both of you'); };
-    $('#rmJPrev').html('<div class="rm-hint" style="margin-bottom:.3rem"><b>' + esc(tok($('#rmJSubject').val())) + '</b></div>' + tok($('#rmJBody').summernote('code')));
-    $('#rmJWho').text(chosen ? '· ' + chosen.country + ': to ' + (chosen.joint.to || '(no country address)') + ', copy ' + chosen.joint.cc.join(', ') : '· no country has two Country Representatives right now');
+    var to = chosen ? (chosen.joint.to || '(no country address)') : 'kenya@cosecsa.org';
+    var cc = chosen ? chosen.joint.cc : ['first.rep@example.org', 'second.rep@example.org', 'admission@cosecsa.org'];
+    var body = '<div class="body" style="padding:28px 28px 20px;color:#2d2d2d;font-size:14px;line-height:1.7;font-family:Arial,sans-serif;">' + tok($('#rmJBody').summernote('code')) + '</div>';
+    document.getElementById('rmJFrame').srcdoc = wrapDoc(mailHead(esc(to), esc(cc.join(', ')), tok($('#rmJSubject').val()) || '(no subject)'), body);
+    $('#rmJWho').text(chosen ? '· ' + chosen.country : '· no country has two Country Representatives right now (an example is shown)');
   }
 
   // ── Recipients ──────────────────────────────────────────────────────────────────────────────
@@ -273,8 +276,19 @@ $(function () {
       '<div style="padding:10px 16px;border-bottom:1px solid #f0f0f0;font-size:12px;color:#888;"><strong style="color:#444;">From:</strong> ' + esc(ME) + ' via COSECSA</div>' +
       '<div style="padding:10px 16px;border-bottom:1px solid #f0f0f0;font-size:12px;color:#888;"><strong style="color:#444;">To:</strong> ' + esc(c.name) + '</div>' +
       '<div style="padding:12px 16px;"><div style="font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.04em;">Subject</div><div style="font-size:14px;font-weight:600;color:#2d2d2d;">' + esc(subject) + '</div></div></div>';
-    document.getElementById('rmFrame').srcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;background:#f4f4f4;font-family:Arial,sans-serif}.container{max-width:580px;margin:0 auto 16px;background:#fff;border-radius:0 0 8px 8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)}.body p{margin:0 0 12px}.body a{color:#a02626}</style></head><body>' +
-      head + '<div class="container">' + headerHtml + emailHtml(c) + footerHtml + '</div></body></html>';
+    document.getElementById('rmFrame').srcdoc = wrapDoc(head, emailHtml(c));
+  }
+  // the e-mail as it reaches people: COSECSA header, the message, COSECSA footer (the same for the personal and the shared e-mail)
+  function wrapDoc(head, inner) {
+    return '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;background:#f4f4f4;font-family:Arial,sans-serif}.container{max-width:580px;margin:0 auto 16px;background:#fff;border-radius:0 0 8px 8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)}.body p{margin:0 0 12px}.body a{color:#a02626}</style></head><body>' +
+      head + '<div class="container">' + headerHtml + inner + footerHtml + '</div></body></html>';
+  }
+  function mailHead(toHtml, ccHtml, subject) {
+    return '<div style="max-width:580px;margin:0 auto;background:#fff;border:1px solid #e6e6e6;border-bottom:none;border-radius:8px 8px 0 0;font-family:Arial,sans-serif;overflow:hidden;">' +
+      '<div style="padding:10px 16px;border-bottom:1px solid #f0f0f0;font-size:12px;color:#888;"><strong style="color:#444;">From:</strong> ' + esc(ME) + ' via COSECSA</div>' +
+      '<div style="padding:10px 16px;border-bottom:1px solid #f0f0f0;font-size:12px;color:#888;"><strong style="color:#444;">To:</strong> ' + toHtml + '</div>' +
+      (ccHtml ? '<div style="padding:10px 16px;border-bottom:1px solid #f0f0f0;font-size:12px;color:#888;"><strong style="color:#444;">Cc:</strong> ' + ccHtml + '</div>' : '') +
+      '<div style="padding:12px 16px;"><div style="font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.04em;">Subject</div><div style="font-size:14px;font-weight:600;color:#2d2d2d;">' + esc(subject) + '</div></div></div>';
   }
 
   // HTML to a message for chat apps: *bold*, _italic_, numbered and bulleted lines, links as plain addresses
