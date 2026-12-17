@@ -98,6 +98,9 @@
     tr.rv-group td { background:var(--rv-surface2) !important; cursor:pointer; padding:.55rem .9rem; font-weight:700; border-top:1px solid var(--rv-border2); }
     tr.rv-group:hover td { background:var(--rv-hover) !important; }
     .rv-wait { font-weight:800; } .rv-wait.late { color:var(--rv-bad-fg); } .rv-wait.soon { color:var(--rv-warn-fg); }
+    .rv-reply { display:inline-block; font-size:.68rem; font-weight:700; padding:.05rem .5rem; border-radius:999px; background:var(--rv-ok-bg); color:var(--rv-ok-fg); white-space:nowrap; vertical-align:middle; }
+    .rv-replybar { display:flex; gap:.75rem; align-items:flex-start; background:var(--rv-ok-bg); border:1px solid rgba(34,197,94,.35); border-left:4px solid #16a34a; border-radius:.8rem; padding:.8rem 1.1rem; margin-bottom:.85rem; color:var(--rv-text); } .rv-replybar > i { color:var(--rv-ok-fg); margin-top:.2rem; }
+    tr.has-reply > td:first-child { box-shadow: inset 3px 0 0 #16a34a; }
     .rv-mine { display:inline-block; font-size:.7rem; padding:.05rem .5rem; border-radius:4px; background:var(--rv-hover); color:var(--rv-muted); border:1px dashed var(--rv-border2); margin-top:.25rem; } .rv-mine.bad { background:var(--rv-bad-bg); color:var(--rv-bad-fg); border-color:transparent; }
     .rv-empty { padding:3rem 1.5rem; text-align:center; color:var(--rv-muted); } .rv-empty i { display:block; font-size:2rem; margin-bottom:.6rem; color:var(--rv-border2); }
 

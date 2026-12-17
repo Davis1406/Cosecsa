@@ -12,7 +12,8 @@
     $first = $rows->first();
     $late = $q->late_after_days;
     // grouped per country (largest first) whenever more than one country is in the list
-    $groups = $rows->groupBy(fn ($r) => $r->country ?: 'No country')->sortByDesc(fn ($g) => $g->count());
+    $groups = $rows->groupBy(fn ($r) => $r->country ?: 'No country')->sortByDesc(fn ($g) => ($g->contains('reply_waiting', true) ? 1000000 : 0) + $g->count());   // a country with a reply waiting comes first
+    $replies = $rows->where('reply_waiting', true);
     $grouped = $groups->count() > 1;
     $maxCount = max(1, $groups->map->count()->max() ?: 1);
     $tileIcons = ['todo' => 'fa-inbox', 'question' => 'fa-question-circle', 'approved' => 'fa-check-circle', 'rejected' => 'fa-ban'];
@@ -66,6 +67,20 @@
             @endif
           </div>
           @if($staff && $q->writeback)<form action="{{ url('admin/salesforce/review/push') }}" method="POST">@csrf<button class="rv-btn neutral sm">Send them now</button></form>@endif
+        </div>
+      @endif
+
+      @if($replies->isNotEmpty() && ($q->tile ?? 'todo') === 'todo')
+        <div class="rv-replybar" style="margin-bottom:1rem;">
+          <i class="fas fa-reply"></i>
+          <div style="flex:1;min-width:220px;">
+            <strong>{{ $replies->count() }} {{ $replies->count() === 1 ? 'applicant has' : 'applicants have' }} replied to your question</strong>
+            <div class="small text-muted">They are at the top of the list. Open one to see what they sent, then decide.</div>
+            <div class="mt-1 d-flex flex-wrap" style="gap:.35rem;">
+              @foreach($replies->take(10) as $r)<a href="{{ url($base . '/' . $r->id) . '?' . http_build_query($ctx + ['tile' => 'todo']) }}" class="rv-reply" style="text-decoration:none;">{{ $r->applicant_name ?: $r->name }}@if($r->country) · {{ \Illuminate\Support\Str::before($r->country, ',') }}@endif</a>@endforeach
+              @if($replies->count() > 10)<span class="small text-muted">and {{ $replies->count() - 10 }} more</span>@endif
+            </div>
+          </div>
         </div>
       @endif
 
@@ -140,9 +155,9 @@
                   @endif
                   @foreach($g as $r)
                     @php($href = url($base . '/' . $r->id) . '?' . http_build_query($ctx + ['tile' => $q->tile]))
-                    <tr class="rv-row" data-href="{{ $href }}" data-c="{{ $country }}" data-name="{{ strtolower($r->applicant_name ?: $r->name) }}" data-country="{{ strtolower($country) }}" data-programme="{{ strtolower($r->programme_name) }}" data-hospital="{{ strtolower($r->hospital_name) }}" data-waiting="{{ $r->waiting_days ?? -1 }}" data-docs="{{ $r->file_count ?? -1 }}" data-stage="{{ strtolower($r->effective_stage) }}">
+                    <tr class="rv-row {{ !empty($r->reply_waiting) ? 'has-reply' : '' }}" data-href="{{ $href }}" data-c="{{ $country }}" data-name="{{ strtolower($r->applicant_name ?: $r->name) }}" data-country="{{ strtolower($country) }}" data-programme="{{ strtolower($r->programme_name) }}" data-hospital="{{ strtolower($r->hospital_name) }}" data-waiting="{{ $r->waiting_days ?? -1 }}" data-docs="{{ $r->file_count ?? -1 }}" data-stage="{{ strtolower($r->effective_stage) }}">
                       <td class="rv-n"></td>
-                      <td><strong>{{ $r->applicant_name ?: $r->name }}</strong><div class="small text-muted">{{ $r->applicant_email }}</div></td>
+                      <td><strong>{{ $r->applicant_name ?: $r->name }}</strong>@if(!empty($r->reply_waiting)) <span class="rv-reply" title="Added {{ \Carbon\Carbon::parse($r->reply_at)->format('d M Y H:i') }}"><i class="fas fa-reply"></i> Reply received</span>@endif<div class="small text-muted">{{ $r->applicant_email }}</div></td>
                       <td class="rv-col-country">{{ $country }}</td>
                       <td>{{ $r->programme_name }}</td>
                       <td style="min-width:9rem;">{{ $r->hospital_name }}</td>

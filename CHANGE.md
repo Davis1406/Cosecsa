@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Added - The applicant's reply to a question, on top of the Country Rep's list (2026-12-22)
+- On an application at "Question" the Secretariat has "Add the applicant's reply" (documents and a note). The Country Representative (or Programme Director) then sees that application at the top of "To review" with a green "Reply received" tag and a bar naming everyone who replied; on the application the documents and the note are marked "Reply". Deciding clears it. The documents stay in the MIS (not sent to Salesforce).
+
+### Fixed - "Show me around" used up when an admin looks in as someone (2026-12-22)
+- The tour is remembered in the browser of whoever closes it. An admin impersonating a Country Rep used it up (in the admin's browser). While impersonating, the tour no longer starts by itself, does not mark itself as seen, and clears an earlier mark; "Show me around" still replays it. The person's own browser was never affected, so they still get the tour on their first visit.
+
 ### Changed - Fellow shown by Fellow ID, not the database row number (2026-12-22)
 - User Management's name note said "Fellow record #6027" (the row number); it now says "Fellow record (Fellow ID 0686)", and trainee / candidate / member records show their entry number / candidate ID / member ID. The election application page showed "Fellow #…" / "Open #…" the same way and now shows the Fellow ID (nothing when the Fellow has none).
 

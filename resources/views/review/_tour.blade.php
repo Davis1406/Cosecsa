@@ -1,7 +1,7 @@
 {{-- First-visit guide: lights up the part of the page, says what it shows and where to click. Replayable from the "Show me around" button. --}}
 <script>
 (function () {
-  var PAGE = @json($page), USER = @json((string) (auth()->id() ?? '0')), AUTO = @json(!$staff), GUIDE = @json(route('guide.application-review'));
+  var PAGE = @json($page), USER = @json((string) (auth()->id() ?? '0')), IMP = @json((bool) session('impersonator_id')), AUTO = @json(!$staff && !session('impersonator_id')), GUIDE = @json(route('guide.application-review'));
   var KEY = 'rv.tour.' + PAGE + '.' + USER;
   var STEPS = {
     queue: [
@@ -26,7 +26,7 @@
   function close(done) {
     [spot, pop, dim].forEach(function (n) { n && n.parentNode && n.parentNode.removeChild(n); }); spot = pop = dim = null;
     window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); document.removeEventListener('keydown', onKey, true);
-    if (done) try { localStorage.setItem(KEY, '1'); } catch (e) {}
+    if (done && !IMP) try { localStorage.setItem(KEY, '1'); } catch (e) {}   // an admin looking in as the person must not use up their tour
   }
   function onKey(e) { if (e.key === 'Escape') { close(true); } else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } }
   function go(d) { i += d; if (i >= live.length) return close(true); if (i < 0) i = 0; show(); }
@@ -63,6 +63,8 @@
     show();
   }
   document.querySelectorAll('#rvTourBtn, [data-tour-start]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); start(); }); });
+  // looking in as someone (impersonating): never mark their tour as seen, and undo any mark made earlier in this browser
+  if (IMP) try { localStorage.removeItem(KEY); } catch (e) {}
   var seen = null; try { seen = localStorage.getItem(KEY); } catch (e) {}
   if (AUTO && !seen && !document.body.classList.contains('modal-open') && !sessionStorage.getItem('rvToast')) setTimeout(start, 700);
 })();

@@ -82,6 +82,24 @@ class ApplicationReviewController extends Controller
             'header_title' => 'Review application', 'home' => $this->home($request), 'pd' => $this->pd($request)]);
     }
 
+    /** Secretariat: add the applicant's reply to a question (the documents asked for, and a note) to the application. */
+    public function reply(Request $request, int $id)
+    {
+        abort_unless($this->staff($request), 403);
+        $request->validate(['files' => 'nullable|array|max:10', 'files.*' => 'file|max:20480', 'note' => 'nullable|string|max:4000']);
+
+        $r = $this->api->postWithFile("salesforce/review/{$id}/reply", ['note' => $request->input('note'), 'mode' => 'staff'], ['files' => array_values($request->file('files', []))]);
+        $back = redirect($this->base($request) . "/{$id}?" . http_build_query($request->only(['tile', 'q', 'year', 'programme', 'hospital', 'country'])));
+        if ($r->failed()) {
+            $errors = $r->json('errors');
+
+            return $back->with('error', $errors ? collect($errors)->flatten()->first() : ($r->json('message') ?: 'The reply could not be added.'));
+        }
+        $n = (int) $r->json('files');
+
+        return $back->with('success', 'Reply added' . ($n ? " ({$n} document" . ($n === 1 ? '' : 's') . ')' : '') . '. The Country Representative sees it at the top of their list.');
+    }
+
     public function refresh(Request $request, int $id)
     {
         $this->api->post("salesforce/review/{$id}/refresh", ['mode' => $this->mode($request)], 90);

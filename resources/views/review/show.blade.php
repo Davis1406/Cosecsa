@@ -14,7 +14,7 @@
     $waited = $a->date_of_application ? (int) Carbon::parse($a->date_of_application)->diffInDays(now()) : null;
     $notes = collect($d->notes);
     $why = in_array($a->application_stage, ['Question', 'Rejected', 'Closed', 'Withdrawn by applicant'], true) || $notes->isNotEmpty();
-    $files = collect($d->files)->map(fn ($f) => ['id' => $f->id, 'title' => $f->title, 'ext' => $f->extension, 'preview' => $f->preview, 'size' => $f->size, 'author' => $f->author, 'at' => $f->at ? Carbon::parse($f->at)->format('d M Y') : null, 'url' => url($base . '/file/' . $f->id)])->values();
+    $files = collect($d->files)->map(fn ($f) => ['id' => $f->id, 'title' => $f->title, 'ext' => $f->extension, 'preview' => $f->preview, 'size' => $f->size, 'author' => $f->author, 'reply' => !empty($f->reply), 'at' => $f->at ? Carbon::parse($f->at)->format('d M Y') : null, 'url' => url($base . '/file/' . $f->id)])->values();
     $pending = $d->pending;
     $dec = ['approve' => 'Approved', 'review' => 'Marked as under review', 'question' => 'Question sent to the applicant', 'reject' => 'Rejected'];
 @endphp
@@ -107,12 +107,16 @@
             </div>
           @endif
 
+          @if(!empty($d->reply->waiting))
+            <div class="rv-replybar"><i class="fas fa-reply"></i><div><strong>The applicant has replied</strong>@if($d->reply->at) <span class="text-muted">· added {{ Carbon::parse($d->reply->at)->format('d M Y H:i') }}</span>@endif<div class="small">Their documents are marked <span class="rv-reply">Reply</span> in the list on the right, and their note is under the question below. Decide when you have looked at them.</div></div></div>
+          @endif
+
           @if($why)
             <div class="rv-why {{ $a->application_stage === 'Question' ? 'question' : (in_array($a->application_stage, ['Rejected', 'Closed', 'Withdrawn by applicant']) ? 'rejected' : '') }}">
               <h6><i class="fas fa-question-circle mr-1"></i>@if($a->application_stage === 'Question')Why this is in question @elseif(in_array($a->application_stage, ['Rejected', 'Closed']))Why this was {{ strtolower($a->application_stage) }} @else Notes @endif</h6>
               @if(!empty($d->rejected_reason))<div><strong>Reason recorded in Salesforce:</strong> {{ $d->rejected_reason }}</div>@endif
               @forelse($notes as $n)
-                <div class="rv-note"><small><strong>{{ $n->author ?? 'Secretariat' }}</strong> · {{ $n->at ? Carbon::parse($n->at)->format('d M Y H:i') : '' }}</small>{{ $n->text }}</div>
+                <div class="rv-note"><small><strong>{{ $n->author ?? 'Secretariat' }}</strong>@if(!empty($n->reply)) <span class="rv-reply">Reply</span>@endif · {{ $n->at ? Carbon::parse($n->at)->format('d M Y H:i') : '' }}</small>{{ $n->text }}</div>
               @empty
                 <div class="text-muted small mt-1">No note was written with this stage in Salesforce.</div>
               @endforelse
@@ -166,12 +170,29 @@
                       @else<div class="big"><i class="far fa-file fa-4x"></i><span>{{ strtoupper($f['ext'] ?: 'file') }}</span></div>@endif
                       <div class="over"><span><i class="fas fa-search-plus mr-1"></i>Open</span></div>
                     </div>
-                    <div class="rv-tcap"><span class="n">{{ $i + 1 }}</span><div class="t" title="{{ $f['title'] }}">{{ $f['title'] }}<small>{{ strtoupper($f['ext'] ?: '') }}{{ $f['size'] ? ' · ' . max(1, round($f['size'] / 1024)) . ' KB' : '' }}{{ $f['at'] ? ' · ' . $f['at'] : '' }}</small></div></div>
+                    <div class="rv-tcap"><span class="n">{{ $i + 1 }}</span><div class="t" title="{{ $f['title'] }}">{{ $f['title'] }}@if($f['reply']) <span class="rv-reply">Reply</span>@endif<small>{{ strtoupper($f['ext'] ?: '') }}{{ $f['size'] ? ' · ' . max(1, round($f['size'] / 1024)) . ' KB' : '' }}{{ $f['at'] ? ' · ' . $f['at'] : '' }}</small></div></div>
                   </div>
                 @endforeach
               </div>
             @endif
           </div>
+
+          @if(!empty($d->can_reply))
+            <details class="rv-card" id="rvReplyBox" {{ in_array($a->application_stage, ['Question']) ? 'open' : '' }}>
+              <summary><i class="fas fa-reply"></i>Add the applicant's reply</summary>
+              <div class="rv-card-body">
+                <form method="POST" action="{{ url($base . '/' . $a->id . '/reply') }}" enctype="multipart/form-data">@csrf
+                  @foreach($ctx as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+                  <p class="small text-muted mb-2">When the applicant answers a question outside Salesforce (e-mail, WhatsApp), add what they sent. The Country Representative then sees this application at the top of their list, with your documents marked Reply. These stay in the MIS; nothing is sent to Salesforce or to the applicant.</p>
+                  <div class="form-group mb-2"><label class="small font-weight-bold mb-1">Documents <span class="text-muted font-weight-normal">(up to 10 · PDF, image, Word or Excel · 20 MB each)</span></label>
+                    <input type="file" name="files[]" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.txt" class="form-control-file"></div>
+                  <div class="form-group mb-2"><label class="small font-weight-bold mb-1">Note <span class="text-muted font-weight-normal">(optional: what they said, when and how they sent it)</span></label>
+                    <textarea name="note" class="form-control" rows="3" maxlength="4000" placeholder="e.g. Sent the licence by e-mail on 21 Dec, and confirmed the start date."></textarea></div>
+                  <button class="rv-btn brand sm"><i class="fas fa-upload"></i>Add reply</button>
+                </form>
+              </div>
+            </details>
+          @endif
         </div>
       </div>
     </div>
