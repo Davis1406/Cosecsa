@@ -340,7 +340,7 @@
 
       var recs = d.records || [];
       document.getElementById('udNameNote').textContent = recs.length
-        ? 'Changing the name also updates the first / middle / last name on ' + recs.map(function (r) { var t = r.table.replace(/s$/, ''); return t.charAt(0).toUpperCase() + t.slice(1) + ' record #' + r.id; }).join(', ') + '.'
+        ? 'Changing the name also updates the first / middle / last name on ' + recs.map(function (r) { var t = r.table.replace(/s$/, ''); return t.charAt(0).toUpperCase() + t.slice(1) + ' record' + (r.ref ? ' (' + r.ref + ')' : ''); }).join(', ') + '.'
         : '';
       var prep = document.getElementById('udPrepared'), list = d.prepared || [];
       prep.style.display = list.length ? '' : 'none';

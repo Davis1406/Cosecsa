@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed - Fellow shown by Fellow ID, not the database row number (2026-12-22)
+- User Management's name note said "Fellow record #6027" (the row number); it now says "Fellow record (Fellow ID 0686)", and trainee / candidate / member records show their entry number / candidate ID / member ID. The election application page showed "Fellow #…" / "Open #…" the same way and now shows the Fellow ID (nothing when the Fellow has none).
+
 ### Fixed - Global search listed a Country Rep twice (2026-12-22)
 - The admin global search read `country_reps` directly, so a rep with an older inactive record (e.g. Seke Kazuma) appeared twice and the old one opened "CR not found". It now uses the same rule as the CR's list: only reps whose Country Rep role is active.
 

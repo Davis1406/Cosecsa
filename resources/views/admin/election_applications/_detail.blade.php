@@ -104,9 +104,9 @@
                                 @if ($known)
                                     <div class="fe-callout {{ $known['kind'] === 'fellow' ? 'warn' : 'info' }}">
                                         @if ($known['kind'] === 'fellow')
-                                            <strong>Already a Fellow</strong> · {{ $known['label'] }} (#{{ $known['id'] }}), same {{ $known['by'] }}. Approving is refused.
+                                            <strong>Already a Fellow</strong> · {{ $known['label'] }}{{ !empty($known['fellow_no']) ? ' (Fellow ID ' . $known['fellow_no'] . ')' : '' }}, same {{ $known['by'] }}. Approving is refused.
                                         @elseif ($known['kind'] === 'fellow_tentative')
-                                            <strong>Already tentative</strong> · Fellow #{{ $known['id'] }}, {{ $known['label'] }}. Approving links them; nothing new is added.
+                                            <strong>Already tentative</strong> · {{ !empty($known['fellow_no']) ? 'Fellow ID ' . $known['fellow_no'] . ', ' : '' }}{{ $known['label'] }}. Approving links them; nothing new is added.
                                         @else
                                             <strong>On the tentative list</strong> · {{ $known['label'] }}. Approving links them; nothing new is added.
                                         @endif
@@ -155,7 +155,7 @@
                         {{-- The matching Fellow record and what it is missing --}}
                         @if ($fellow)
                             <div class="fe-panel" id="fellow-record">
-                                <div class="fe-panel-h"><span>Fellow record</span><a href="{{ url($fellow['url']) }}" class="fe-note" style="text-decoration:underline;">Open #{{ $fellow['id'] }}</a></div>
+                                <div class="fe-panel-h"><span>Fellow record</span><a href="{{ url($fellow['url']) }}" class="fe-note" style="text-decoration:underline;">Open{{ !empty($fellow['fellow_no']) ? ' · Fellow ID ' . $fellow['fellow_no'] : '' }}</a></div>
                                 <div class="fe-panel-b" style="padding-top:14px;">
                                     <div class="mb-2" style="font-size:.9rem;"><strong>{{ $fellow['name'] }}</strong> <span class="fe-note">· {{ $fellow['label'] }}</span></div>
                                     @if (count($fellow['missing']))
