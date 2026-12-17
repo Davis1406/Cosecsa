@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Changed - CR list: no Position column; Add CR can pick someone already in the MIS (2027-01-05)
+- `admin/associates/reps/list`: the Position column and its filter are gone (everyone listed is a Country Rep).
+- `admin/associates/reps/add`: a new "Choose from the associates already in the MIS" box. Pick a group (Fellows, Trainees, Candidates, Members, Programme Directors, Examiners, Secretariat) or type a name/e-mail, choose the person, then set the country, mobile and Cosecsa e-mail. They keep their own login and password and gain the Country Representative role; people who are already an active CR are shown but cannot be chosen. Leaving the box empty still creates a brand new login.
+- Adding a CR now shows the reason on screen when it is refused, instead of reporting success.
+
 ### Changed - Letter recipients filter by themselves (2027-01-05)
 - On `admin/letters/{id}/recipients` the name search, year, "Not sent yet", country, programme and the "Only those where" conditions now update the list automatically (typing waits a moment; ticks wait so several can be chosen). The Apply button still works. A condition still being filled in, or a half-typed year, waits until it is complete.
 

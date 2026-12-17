@@ -60,6 +60,14 @@ class CountryRepsController extends Controller
         ]);
     }
 
+    // People already in the MIS (any group) who could be made a Country Rep: the picker on the Add page.
+    public function associates(Request $request)
+    {
+        $response = $this->api->get('country-reps/associates', $request->only(['q', 'group']));
+
+        return response()->json($response->json(), $response->status());
+    }
+
     public function import()
     {
         return view('admin.associates.reps.import', [
@@ -79,13 +87,23 @@ class CountryRepsController extends Controller
     public function insert(Request $request)
     {
         $fields = $request->only([
-            'name', 'email', 'password', 'country_id', 'cosecsa_email', 'mobile_no', 'status',
+            'name', 'email', 'password', 'country_id', 'cosecsa_email', 'mobile_no', 'status', 'user_id',
         ]);
 
         if ($request->hasFile('profile_image')) {
-            $this->api->postWithFile('country-reps/', $fields, ['profile_image' => $request->file('profile_image')]);
+            $response = $this->api->postWithFile('country-reps/', $fields, ['profile_image' => $request->file('profile_image')]);
         } else {
-            $this->api->post('country-reps/', $fields);
+            $response = $this->api->post('country-reps/', $fields);
+        }
+
+        if ($response->failed()) {
+            $errors = $response->json('errors');
+            $message = $response->json('message') ?: 'The CR could not be added.';
+            if (is_array($errors) && $errors) {
+                $message = collect($errors)->flatten()->first() ?: $message;
+            }
+
+            return back()->withInput()->with('error', $message);
         }
 
         return redirect('admin/associates/reps/list')->with('success', 'CR added successfully');

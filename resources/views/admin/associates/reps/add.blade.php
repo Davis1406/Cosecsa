@@ -21,6 +21,38 @@
                     </ul>
                     <!-- fieldsets -->
                     <fieldset>
+                        {{-- Someone already in the MIS (a Fellow, Trainee, Candidate ...): pick them instead of creating a new login --}}
+                        <div class="card card-outline card-secondary mb-3" id="pickCard">
+                            <div class="card-body py-3">
+                                <div class="font-weight-bold mb-2"><i class="fas fa-user-check mr-1"></i> Choose from the associates already in the MIS</div>
+                                <div class="small text-muted mb-2">Pick the person and they become a Country Rep with the login and password they already have. Leave this empty to create a brand new login with the form below.</div>
+                                <input type="hidden" name="user_id" id="pickUserId" disabled>
+                                <div id="pickSearchRow" class="form-row">
+                                    <div class="form-group col-md-4 mb-2">
+                                        <select id="pickGroup" class="form-control">
+                                            <option value="">Any group</option>
+                                            <option value="7">Fellows</option>
+                                            <option value="2">Trainees</option>
+                                            <option value="3">Candidates</option>
+                                            <option value="8">Members</option>
+                                            <option value="4">Programme Directors</option>
+                                            <option value="9">Examiners</option>
+                                            <option value="1">Secretariat</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group col-md-8 mb-2">
+                                        <input type="text" id="pickSearch" class="form-control" placeholder="Type a name or e-mail (at least 2 letters)…" autocomplete="off">
+                                    </div>
+                                </div>
+                                <div id="pickResults" class="list-group" style="display:none;max-height:260px;overflow-y:auto;"></div>
+                                <div id="pickChosen" class="alert alert-success mb-0" style="display:none;">
+                                    <strong id="pickChosenName"></strong> <span id="pickChosenRoles"></span><br>
+                                    <span class="small" id="pickChosenEmail"></span>
+                                    <a href="#" id="pickChange" class="ml-2 small">Choose someone else</a>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="form-row">
                             <div class="form-group col-md-6">
                                 <label>Full Name</label>
@@ -168,6 +200,67 @@
         $('fieldset').not(':first').hide();
     });
 
+</script>
+
+<script>
+$(function () {
+    var searchUrl = @json(url('admin/associates/reps/associates'));
+    var $name = $('input[name=name]'), $email = $('input[name=email]'), $pw = $('input[name=password]'), $type = $('select[name=user_type]');
+    var timer = null;
+    function esc(v) { return $('<div>').text(v == null ? '' : v).html(); }
+
+    function run() {
+        var q = $('#pickSearch').val().trim(), g = $('#pickGroup').val();
+        var $r = $('#pickResults');
+        if (q.length < 2 && !g) { $r.empty().hide(); return; }
+        $r.html('<div class="list-group-item text-muted small">Searching…</div>').show();
+        $.getJSON(searchUrl, { q: q, group: g }).done(function (res) {
+            var rows = res.data || [];
+            if (!rows.length) { $r.html('<div class="list-group-item text-muted small">No one found.</div>'); return; }
+            $r.empty();
+            rows.forEach(function (p) {
+                var roles = (p.roles || []).map(function (x) { return '<span class="badge badge-light border mr-1">' + esc(x) + '</span>'; }).join('');
+                var $a = $('<a href="#" class="list-group-item list-group-item-action py-2"></a>');
+                $a.html('<div class="d-flex justify-content-between"><span><strong>' + esc(p.name) + '</strong> <span class="text-muted small">' + esc(p.email) + '</span></span><span>' + roles + '</span></div>'
+                    + (p.active_cr ? '<div class="small text-danger">Already a Country Rep for ' + esc(p.active_cr) + '</div>' : ''));
+                if (p.active_cr) { $a.addClass('disabled'); }
+                $a.data('person', p);
+                $r.append($a);
+            });
+        }).fail(function () { $r.html('<div class="list-group-item text-danger small">The search could not be done. Try again.</div>'); });
+    }
+
+    $('#pickSearch').on('input', function () { clearTimeout(timer); timer = setTimeout(run, 300); });
+    $('#pickGroup').on('change', run);
+
+    $('#pickResults').on('click', 'a', function (e) {
+        e.preventDefault();
+        var p = $(this).data('person');
+        if (!p || $(this).hasClass('disabled')) return;
+        $('#pickUserId').val(p.id).prop('disabled', false);
+        $name.val(p.name).prop('readonly', true);
+        $email.val(p.email).prop('readonly', true);
+        $pw.prop('required', false).prop('disabled', true).closest('.form-group').hide();
+        $type.prop('required', false).prop('disabled', true).closest('.form-row').hide();
+        $('#pickChosenName').text(p.name);
+        $('#pickChosenEmail').text(p.email);
+        $('#pickChosenRoles').html((p.roles || []).map(function (x) { return '<span class="badge badge-light border mr-1">' + esc(x) + '</span>'; }).join(''));
+        $('#pickSearchRow, #pickResults').hide();
+        $('#pickChosen').show();
+    });
+
+    $('#pickChange').on('click', function (e) {
+        e.preventDefault();
+        $('#pickUserId').val('').prop('disabled', true);
+        $name.val('').prop('readonly', false);
+        $email.val('').prop('readonly', false);
+        $pw.prop('required', true).prop('disabled', false).closest('.form-group').show();
+        $type.prop('required', true).prop('disabled', false).closest('.form-row').show();
+        $('#pickChosen').hide();
+        $('#pickSearchRow').show();
+        run();
+    });
+});
 </script>
 
 @endsection

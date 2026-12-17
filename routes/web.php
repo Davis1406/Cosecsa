@@ -408,6 +408,7 @@ Route::get('admin/associates/trainers/delete/{id}', [TrainerController::class,'d
 //CR's Route
 Route::get('admin/associates/reps/list', [CountryRepsController::class,'list']);
 Route::get('admin/associates/reps/add',  [CountryRepsController::class,'add']);
+Route::get('admin/associates/reps/associates', [CountryRepsController::class,'associates']);
 Route::post('admin/associates/reps/add', [CountryRepsController::class,'insert'])->name('admin.associates.reps.add');
 Route::get('admin/associates/reps/import',  [CountryRepsController::class,'import']);
 Route::post('admin/associates/reps/import', [CountryRepsController::class, 'importData'])->name('reps.import.data');

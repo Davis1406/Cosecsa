@@ -31,7 +31,6 @@
                 {{-- Filter Bar --}}
                 @php
                 $crCountries = collect($getRecord)->pluck('country_name')->filter()->unique()->sort()->values();
-                $crPositions = collect($getRecord)->pluck('position')->filter()->unique()->sort()->values();
                 @endphp
                 <div class="card card-outline card-secondary mb-2 shadow-sm">
                     <div class="card-body py-2">
@@ -51,27 +50,6 @@
                                         <label class="chk-item">
                                             <input type="checkbox" class="chk-option" data-filter="crFilterCountry" value="{{ $c }}">
                                             {{ $c }}
-                                        </label>
-                                        @endforeach
-                                    </div>
-                                    <div class="chk-footer">
-                                        <a href="#" class="chk-select-all small">All</a>
-                                        <a href="#" class="chk-clear small text-danger">Clear</a>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="chk-filter-wrap" data-filter="crFilterPosition">
-                                <button type="button" class="btn btn-sm btn-outline-secondary chk-filter-btn" data-filter="crFilterPosition">
-                                    Position
-                                    <span class="badge badge-danger chk-badge ml-1" style="display:none;font-size:.65rem;"></span>
-                                    <i class="fas fa-caret-down ml-1" style="font-size:.7rem;"></i>
-                                </button>
-                                <div class="chk-filter-panel shadow" id="crFilterPosition-panel" style="display:none;">
-                                    <div class="chk-list">
-                                        @foreach($crPositions as $pos)
-                                        <label class="chk-item">
-                                            <input type="checkbox" class="chk-option" data-filter="crFilterPosition" value="{{ $pos }}">
-                                            {{ $pos }}
                                         </label>
                                         @endforeach
                                     </div>
@@ -125,7 +103,6 @@
                                         <tr>
                                             <th>#</th>
                                             <th>Name</th>
-                                            <th>Position</th>
                                             <th>Status</th>
                                             <th>Email</th>
                                             <th>Country</th>
@@ -136,13 +113,10 @@
                                     </thead>
                                     <tbody>
                                         @foreach ($getRecord as $value)
-                                        @php $pos = $value->position ?? 'Country Representative'; $repStatus = $value->status ?? 'active'; @endphp
-                                        <tr class="user-row" data-country="{{ $value->country_name ?? '' }}" data-position="{{ $value->position ?? 'Country Representative' }}" data-status="{{ $repStatus }}">
+                                        @php $repStatus = $value->status ?? 'active'; @endphp
+                                        <tr class="user-row" data-country="{{ $value->country_name ?? '' }}" data-status="{{ $repStatus }}">
                                             <td>{{$value->id}}</td>
                                             <td><a href="{{ url('admin/associates/reps/view/' . $value->reps_id) }}" class="ad-peek" style="color:inherit;font-weight:600;text-decoration:none;" title="Quick summary">{{$value->name}}</a></td>
-                                            <td>
-                                                <span class="badge cr-position-badge" data-pos="{{ $pos }}">{{ $pos }}</span>
-                                            </td>
                                             <td>
                                                 @if($repStatus === 'retired')
                                                     <span class="badge badge-secondary">Retired</span>
@@ -236,19 +210,6 @@
     .paginate_button.active>.page-link { background-color: #a02626 !important; border-color: #a02626 !important; color: white; }
     .paginate_button>.page-link { color: #a02626; }
     .paginate_button>.page-link:focus, .paginate_button.active>.page-link:focus { box-shadow: none !important; outline: none !important; }
-
-    /* Position badges — light mode */
-    .cr-position-badge {
-        font-weight: 600; padding: 3px 10px; border-radius: 11px;
-        background: #f0f0f0; color: #555;
-    }
-    .cr-position-badge[data-pos="WiSA chair"] { background: #f0d4e8; color: #7a2a5c; }
-    .cr-position-badge[data-pos="Overseas Representative"] { background: #d4e0f0; color: #2a4d7a; }
-
-    /* Position badges — dark mode */
-    body.dark-mode .cr-position-badge { background: #374151; color: #d1d5db; }
-    body.dark-mode .cr-position-badge[data-pos="WiSA chair"] { background: #4a2d45; color: #f0b6df; }
-    body.dark-mode .cr-position-badge[data-pos="Overseas Representative"] { background: #24364d; color: #9cc3f0; }
 </style>
 @endpush
 
@@ -282,10 +243,8 @@ $(document).ready(function () {
         if (settings.nTable.id !== 'crstable') return true;
         var $row     = $($(settings.nTable).DataTable().row(dataIndex).node());
         var chkCountry  = getChecked('crFilterCountry');
-        var chkPosition = getChecked('crFilterPosition');
         var chkStatus   = getChecked('crFilterStatus');
         if (chkCountry.length && chkCountry.indexOf(String($row.data('country') || '')) === -1) return false;
-        if (chkPosition.length && chkPosition.indexOf(String($row.data('position') || '')) === -1) return false;
         if (chkStatus.length && chkStatus.indexOf(String($row.data('status') || 'active')) === -1) return false;
         return true;
     });
