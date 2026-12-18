@@ -435,7 +435,7 @@
                                     <td data-order="{{ $app->date_of_application }}">
                                         {{ $app->date_of_application ? \Carbon\Carbon::parse($app->date_of_application)->format('d M Y') : '—' }}
                                     </td>
-                                    <td>@include('review._contact', ['c' => $app->contact ?? null, 'stage' => $app->application_stage])<span class="stage-pill {{ $pillClass }}">{{ $app->application_stage ?: '—' }}</span></td>
+                                    <td style="white-space:nowrap;"><span style="display:inline-block;width:1.05rem;text-align:center;margin-right:.25rem;">@include('review._contact', ['c' => $app->contact ?? null, 'stage' => $app->application_stage])</span><span class="stage-pill {{ $pillClass }}">{{ $app->application_stage ?: '—' }}</span></td>
                                     @if($hasComplete)
                                     <td>
                                         @if($stageLower !== 'complete')

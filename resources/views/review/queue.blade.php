@@ -30,6 +30,9 @@
         /* "One list" adds a Country column: tighten the cells so the table still fits beside the country panel on a laptop */
         table.rv-table.flat th, table.rv-table.flat td { padding-left:.5rem; padding-right:.5rem; }
         table.rv-table.flat td[style*="min-width"] { min-width:7rem !important; }
+        /* the e-mail icon has its own slot in front of the stage, so every stage pill lines up whether or not someone was e-mailed */
+        .rv-stcell { display:flex; align-items:flex-start; gap:.25rem; white-space:nowrap; }
+        .rv-env { flex:0 0 1.05rem; text-align:center; line-height:1.55; }
       </style>
 
       <div class="d-flex flex-wrap align-items-center mb-3" style="gap:.6rem;">
@@ -185,8 +188,10 @@
                       <td style="min-width:9rem;">{{ $r->hospital_name }}</td>
                       <td data-order="{{ $r->waiting_days }}"><span class="rv-wait {{ ($r->waiting_days ?? 0) > $late ? 'late' : (($r->waiting_days ?? 0) > 7 ? 'soon' : '') }}">{{ $r->waiting_days !== null ? $r->waiting_days . ' d' : '—' }}</span><div class="small text-muted">{{ $r->date_of_application ? \Carbon\Carbon::parse($r->date_of_application)->format('d M Y') : '' }}</div></td>
                       <td class="text-center">@if($r->file_count === null)<span class="text-muted">—</span>@elseif($r->file_count === 0)<span class="font-weight-bold" style="color:var(--rv-bad-fg);" title="Nothing uploaded">0</span>@else<i class="far fa-file-alt text-muted"></i> {{ $r->file_count }}@endif</td>
-                      <td>@include('review._contact', ['c' => $r->contact ?? null, 'stage' => $r->effective_stage])<span class="rv-pill {{ $pill($r->effective_stage) }}">{{ $r->effective_stage }}</span>@if(($byChange || in_array($q->tile ?? '', ['question', 'rejected'], true)) && !empty($r->stage_changed_at))<div class="text-muted" style="font-size:.72rem;" title="{{ $changedLabel }} {{ \Carbon\Carbon::parse($r->stage_changed_at)->format('d M Y H:i') }}"><i class="far fa-clock"></i> {{ \Carbon\Carbon::parse($r->stage_changed_at)->format('d M') }}</div>@endif
-                        @if($r->decision)<div><span class="rv-mine {{ $r->decision->status === 'failed' ? 'bad' : '' }}">{{ $r->decision->status === 'failed' ? 'Not sent: ' . \Illuminate\Support\Str::limit($r->decision->error, 60) : ($decisionLabel[$r->decision->decision] ?? $r->decision->decision) . ($q->writeback ? ' · sending' : ' · saved') }}</span></div>@endif</td>
+                      <td><div class="rv-stcell"><span class="rv-env">@include('review._contact', ['c' => $r->contact ?? null, 'stage' => $r->effective_stage])</span><div>
+                        <span class="rv-pill {{ $pill($r->effective_stage) }}">{{ $r->effective_stage }}</span>@if(($byChange || in_array($q->tile ?? '', ['question', 'rejected'], true)) && !empty($r->stage_changed_at))<div class="text-muted" style="font-size:.72rem;" title="{{ $changedLabel }} {{ \Carbon\Carbon::parse($r->stage_changed_at)->format('d M Y H:i') }}"><i class="far fa-clock"></i> {{ \Carbon\Carbon::parse($r->stage_changed_at)->format('d M') }}</div>@endif
+                        @if($r->decision)<div><span class="rv-mine {{ $r->decision->status === 'failed' ? 'bad' : '' }}">{{ $r->decision->status === 'failed' ? 'Not sent: ' . \Illuminate\Support\Str::limit($r->decision->error, 60) : ($decisionLabel[$r->decision->decision] ?? $r->decision->decision) . ($q->writeback ? ' · sending' : ' · saved') }}</span></div>@endif
+                      </div></div></td>
                       <td class="text-right"><a href="{{ $href }}" class="rv-btn neutral sm icon" title="Review"><i class="fas fa-chevron-right"></i></a></td>
                     </tr>
                   @endforeach

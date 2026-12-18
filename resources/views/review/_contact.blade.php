@@ -8,8 +8,8 @@
     $tip = 'E-mailed ' . $full($c->last_at) . ($c->last_by ? ' by ' . $c->last_by : '') . ($c->count > 1 ? ' (' . $c->count . ' e-mails)' : '');
   @endphp
   @if(!empty($c->replied_at))
-    <span style="display:inline-block;margin-{{ ($after ?? false) ? 'left' : 'right' }}:5px;color:#17683a;font-size:.95rem;white-space:nowrap;" title="{{ $tip }} · replied {{ $full($c->replied_at) }}"><i class="fas fa-envelope"></i><i class="fas fa-reply" style="font-size:.6rem;margin-left:1px;vertical-align:super;"></i></span>
+    <span style="display:inline-block;{{ ($after ?? false) ? 'margin-left:5px;' : '' }} color:#17683a;font-size:.82rem;white-space:nowrap;" title="{{ $tip }} · replied {{ $full($c->replied_at) }}"><i class="fas fa-envelope"></i><i class="fas fa-reply" style="font-size:.6rem;margin-left:1px;vertical-align:super;"></i></span>
   @else
-    <span style="display:inline-block;margin-{{ ($after ?? false) ? 'left' : 'right' }}:5px;color:#1d4c9c;font-size:.95rem;" title="{{ $tip }} · no reply added yet"><i class="fas fa-envelope"></i></span>
+    <span style="display:inline-block;{{ ($after ?? false) ? 'margin-left:5px;' : '' }} color:#1d4c9c;font-size:.82rem;" title="{{ $tip }} · no reply added yet"><i class="fas fa-envelope"></i></span>
   @endif
 @endif
