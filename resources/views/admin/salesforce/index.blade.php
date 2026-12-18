@@ -266,7 +266,7 @@
                     {{-- Invoice marked Paid but the application is still Invoiced / Payment Verification Pending: the ones to turn Complete --}}
                     <a href="{{ request()->fullUrlWithQuery(['tile' => ($activeTile ?? null) === 'paid' ? null : 'paid', 'group' => null, 'stage' => null]) }}"
                        class="stat-card stat-link st-good {{ ($activeTile ?? null) === 'paid' ? 'stat-active' : '' }}"
-                       title="Invoice paid (or a payment recorded), but the application is still Invoiced or Payment Verification Pending: ready to turn Complete">
+                       title="Invoice marked Paid, but the application is still Invoiced or Payment Verification Pending: ready to turn Complete">
                         <div class="stat-number">{{ number_format($paidCount ?? 0) }}</div>
                         <div class="stat-label">Paid, not yet Complete</div>
                     </a>
@@ -275,7 +275,7 @@
                 @if(($activeTile ?? null) === 'paid')
                     <div class="alert alert-light border py-2 px-3 mb-3" style="font-size:.85rem;">
                         <i class="fas fa-check-circle text-success mr-1"></i>
-                        <strong>Paid, not Complete yet.</strong> Invoiced or Payment Verification Pending applications whose invoice is marked <em>Paid</em>, or has a payment recorded (the Invoice status column shows what Salesforce says). Check the amount paid, then turn them to Complete in Salesforce and Sync Now.
+                        <strong>Paid, not Complete yet.</strong> Invoiced or Payment Verification Pending applications whose invoice is marked <em>Paid</em> in Salesforce. Check the amount paid, then turn them to Complete in Salesforce and Sync Now.
                     </div>
                 @endif
 
@@ -349,6 +349,9 @@
                     $hasComplete = $completeRows->isNotEmpty() && (($tile ?? null) === 'Complete' || ($stage ?? null) === 'Complete');
                     // The invoice columns belong to the "Paid, not yet Complete" list
                     $hasInvoice = ($tile ?? null) === 'paid';
+                    // The Question / Rejected lists show when it was questioned or rejected and what was written, latest first
+                    $hasReason = in_array($tile ?? null, ['Question', 'Rejected'], true);
+                    $reasonWord = ($tile ?? null) === 'Rejected' ? 'Rejected' : 'Questioned';
                 @endphp
                 {{-- ── Data table ──────────────────────────────────────────────── --}}
                 <div class="card no-print">
@@ -377,6 +380,10 @@
                                     <th data-priority="7">Date Applied</th>
                                     <th data-priority="2">Stage</th>
                                     @if($hasComplete)<th data-priority="3">Admission letter</th>@endif
+                                    @if($hasReason)
+                                    <th data-priority="3">{{ $reasonWord }}</th>
+                                    <th data-priority="3">{{ $reasonWord === 'Rejected' ? 'Reason' : 'Question' }}</th>
+                                    @endif
                                     @if($hasInvoice)
                                     <th data-priority="3">Invoice no.</th>
                                     <th data-priority="3">Invoice status</th>
@@ -440,6 +447,12 @@
                                         @else
                                             —
                                         @endif
+                                    </td>
+                                    @endif
+                                    @if($hasReason)
+                                    <td data-order="{{ $app->stage_changed_at ?? '' }}" style="white-space:nowrap;">{{ !empty($app->stage_changed_at) ? \Carbon\Carbon::parse($app->stage_changed_at)->format('d M Y') : '—' }}</td>
+                                    <td style="min-width:16rem; max-width:28rem;" @if(!empty($app->reason->text)) title="{{ $app->reason->text }}" @endif>
+                                        @if(!empty($app->reason->text)){{ \Illuminate\Support\Str::limit($app->reason->text, 300) }}@if(!empty($app->reason->by)) <span class="text-muted">({{ $app->reason->by }}@if(!empty($app->reason->at)), {{ \Carbon\Carbon::parse($app->reason->at)->format('d M') }}@endif)</span>@endif @else <span class="text-muted">—</span> @endif
                                     </td>
                                     @endif
                                     @if($hasInvoice)
@@ -536,7 +549,7 @@ $(document).ready(function () {
         ],
         lengthMenu: [[25, 50, 75, 100], [25, 50, 75, 100]],
         pageLength: 25,
-        order: [[7, 'desc']]
+        order: [[{{ $hasReason ? 9 : 7 }}, 'desc']]
     });
 
     // remember the choice (also when it is put back with "Restore visibility")

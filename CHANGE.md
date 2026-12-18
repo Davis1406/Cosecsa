@@ -4,8 +4,16 @@
 
 ## [Unreleased]
 
+### Added - Question and Rejected lists show the date and what was written (2027-01-07)
+- **MIS > Salesforce**, tiles *Question* and *Rejected*: two new columns, *Questioned* / *Rejected* (the date) and *Question* / *Reason* (what was written, with who wrote it), and the list starts with the latest first.
+- **Review list** (Secretariat), *Question sent* and *Rejected or closed*: the question or reason is shown under the applicant's name, with the date next to the stage.
+- Questions that a Country Rep (for example Ethiopia) wrote as **e-mails in Salesforce** are now kept with the application's notes, so they show up as the question. They appear when the application is next refreshed from Salesforce.
+
+### Fixed - Review pages: the footer sits at the end of the page (2027-01-07)
+- On the review list and review page the footer appeared one screen down with the list running on underneath it. The page now grows with its content and the footer stays at the very end.
+
 ### Added - Salesforce list: "Paid, not yet Complete" (2027-01-07)
-- A new tile on **MIS > Salesforce** lists applications still at *Invoiced* or *Payment Verification Pending* that have paid: the invoice is marked **Paid** in Salesforce, or a payment is recorded against it. It follows the intake year chosen above, and shows the invoice number, status, amount, amount paid, date and method, so the amount can be checked before turning them Complete in Salesforce.
+- A new tile on **MIS > Salesforce** lists applications still at *Invoiced* or *Payment Verification Pending* whose invoice is marked **Paid** in Salesforce: the ones to turn Complete. It follows the intake year chosen above, and shows the invoice number, status, amount, amount paid, date and method.
 
 ### Added - E-mail a question to the applicant, and see who has been written to (2027-01-06)
 - Admin review page (`admin/salesforce/review/{id}`): a new card **E-mail the question to the applicant**. It comes ready written (the reviewer's question, the applicant's name, programme, hospital and application number); edit it and press Send. It goes out in your name, with a copy to your own inbox, and the applicant's reply lands in your inbox. Every e-mail sent is listed under *Sent so far*.

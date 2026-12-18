@@ -16,7 +16,8 @@
         --rv-info-bg:rgba(56,189,248,.15); --rv-info-fg:#7dd3fc; --rv-ask-bg:rgba(139,92,246,.2); --rv-ask-fg:#c4b5fd; --rv-blue-bg:rgba(59,130,246,.2); --rv-blue-fg:#93c5fd;
         --rv-thumb:#1f2937; --rv-stage:#111827; --rv-path-todo:#374151; --rv-path-todo-fg:#9ca3af;
     }
-    .rv-page { background:var(--rv-bg) !important; color:var(--rv-text); }
+    /* height:auto so a long list grows the page and the footer stays at the very end (AdminLTE pins .content-wrapper to 100%, and the footer then floats mid-page) */
+    .rv-page { background:var(--rv-bg) !important; color:var(--rv-text); height:auto !important; }
     .rv-page a:not(.rv-btn):not(.btn) { color:var(--rv-brand-text); }
     .rv-page .text-muted, .modal .text-muted { color:var(--rv-muted) !important; }
 
