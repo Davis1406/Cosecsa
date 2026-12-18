@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed - Applicant e-mail and its label (2027-01-08)
+- The "Not emailed" / "Emailed" / "Replied" text labels are replaced by a small **e-mail icon**, shown only on applications that have been e-mailed (blue; green with a reply arrow once they have replied). Hover for who sent it and when. Applications nobody has written to show nothing.
+- The ready-written e-mail to the applicant now comes **from the Country Representative** (subject and wording), the question itself is in **bold**, and it no longer asks for the application number. Text between `**` and `**` is sent in bold.
+
 ### Added - Question and Rejected lists show the date and what was written (2027-01-07)
 - **MIS > Salesforce**, tiles *Question* and *Rejected*: two new columns, *Questioned* / *Rejected* (the date) and *Question* / *Reason* (what was written, with who wrote it), and the list starts with the latest first.
 - **Review list** (Secretariat), *Question sent* and *Rejected or closed*: the question or reason is shown under the applicant's name, with the date next to the stage.

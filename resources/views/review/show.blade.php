@@ -189,7 +189,8 @@
                     <div class="form-group mb-2"><label class="small font-weight-bold mb-1">Subject</label>
                       <input type="text" name="subject" class="form-control" maxlength="200" value="{{ old('subject', $m->draft->subject) }}" required></div>
                     <div class="form-group mb-2"><label class="small font-weight-bold mb-1">Message</label>
-                      <textarea name="body" class="form-control" rows="11" maxlength="8000" required>{{ old('body', $m->draft->body) }}</textarea></div>
+                      <textarea name="body" class="form-control" rows="11" maxlength="8000" required>{{ old('body', $m->draft->body) }}</textarea>
+                      <div class="small text-muted mt-1">Text between <code>**</code> and <code>**</code> is sent in <strong>bold</strong>.</div></div>
                     <button class="rv-btn brand sm"><i class="far fa-paper-plane"></i>Send e-mail</button>
                   @else
                     <p class="small mb-0" style="color:var(--rv-bad-fg);">This application has no e-mail address for the applicant, so nothing can be sent from here.</p>
@@ -200,7 +201,7 @@
                   <div class="small font-weight-bold mb-1">Sent so far</div>
                   @foreach($m->history as $h)
                     <details class="small mb-1"><summary>{{ \Carbon\Carbon::parse($h->sent_at ?: $h->created_at)->format('d M Y H:i') }} · {{ $h->by ?? 'Secretariat' }} · to {{ $h->to_email }}@if($h->status !== 'sent') <span style="color:var(--rv-bad-fg);">· not sent</span>@endif</summary>
-                      <div class="p-2 mt-1" style="background:#f7f7f9;border-radius:6px;white-space:pre-line;"><strong>{{ $h->subject }}</strong>{{ "\n" . $h->body }}@if($h->error)<div style="color:var(--rv-bad-fg);">{{ $h->error }}</div>@endif</div></details>
+                      <div class="p-2 mt-1" style="background:#f7f7f9;border-radius:6px;white-space:pre-line;"><strong>{{ $h->subject }}</strong>{!! "\n" . preg_replace('/\*\*(.+?)\*\*/s', '<strong>$1</strong>', e($h->body)) !!}@if($h->error)<div style="color:var(--rv-bad-fg);">{{ $h->error }}</div>@endif</div></details>
                   @endforeach
                 @endif
               </div>

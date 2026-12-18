@@ -1,14 +1,15 @@
-{{-- Who the Secretariat has e-mailed about an application, and whether they have replied. $c: the contact summary (or null); $stage: the application's stage --}}
+{{-- Who the Secretariat has e-mailed about an application, and whether they have replied: an e-mail icon only once someone has been written to
+     (green with a reply arrow once they have replied). Nothing is shown for an application nobody has e-mailed. $c: the contact summary (or null) --}}
 @php
-  $fmt = fn ($t) => \Carbon\Carbon::parse($t)->format('d M');
   $full = fn ($t) => \Carbon\Carbon::parse($t)->format('d M Y H:i');
 @endphp
 @if(!empty($c))
+  @php
+    $tip = 'E-mailed ' . $full($c->last_at) . ($c->last_by ? ' by ' . $c->last_by : '') . ($c->count > 1 ? ' (' . $c->count . ' e-mails)' : '');
+  @endphp
   @if(!empty($c->replied_at))
-    <div><span style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:10px;font-size:.7rem;font-weight:600;background:#e3f4ea;color:#17683a;white-space:nowrap;" title="E-mailed {{ $full($c->last_at) }}{{ $c->last_by ? ' by ' . $c->last_by : '' }}{{ $c->count > 1 ? ' (' . $c->count . ' e-mails)' : '' }} · replied {{ $full($c->replied_at) }}"><i class="fas fa-reply"></i> Replied {{ $fmt($c->replied_at) }}</span></div>
+    <span style="display:inline-block;margin-left:5px;color:#17683a;font-size:.95rem;white-space:nowrap;" title="{{ $tip }} · replied {{ $full($c->replied_at) }}"><i class="fas fa-envelope"></i><i class="fas fa-reply" style="font-size:.6rem;margin-left:1px;vertical-align:super;"></i></span>
   @else
-    <div><span style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:10px;font-size:.7rem;font-weight:600;background:#e6eefb;color:#1d4c9c;white-space:nowrap;" title="E-mailed {{ $full($c->last_at) }}{{ $c->last_by ? ' by ' . $c->last_by : '' }}{{ $c->count > 1 ? ' (' . $c->count . ' e-mails)' : '' }} · no reply added yet"><i class="far fa-envelope"></i> Emailed {{ $fmt($c->last_at) }}</span></div>
+    <span style="display:inline-block;margin-left:5px;color:#1d4c9c;font-size:.95rem;" title="{{ $tip }} · no reply added yet"><i class="fas fa-envelope"></i></span>
   @endif
-@elseif(($stage ?? '') === 'Question')
-  <div><span style="display:inline-block;margin-top:3px;padding:1px 7px;border-radius:10px;font-size:.7rem;font-weight:600;background:#fff3dc;color:#8a5a00;white-space:nowrap;" title="Nobody has e-mailed this applicant from the MIS"><i class="far fa-envelope"></i> Not emailed</span></div>
 @endif
