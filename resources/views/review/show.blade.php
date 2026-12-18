@@ -180,7 +180,7 @@
           @if(!empty($d->can_reply) && !empty($d->applicant_mail))
             @php $m = $d->applicant_mail; @endphp
             <details class="rv-card" id="rvMailBox" {{ ($a->application_stage === 'Question' && empty($m->history)) || $errors->any() || old('body') ? 'open' : '' }}>
-              <summary><i class="far fa-envelope"></i>E-mail the question to the applicant @include('review._contact', ['c' => $m->summary, 'stage' => $a->application_stage])</summary>
+              <summary><i class="far fa-envelope"></i>E-mail the question to the applicant @include('review._contact', ['c' => $m->summary, 'stage' => $a->application_stage, 'after' => true])</summary>
               <div class="rv-card-body">
                 <form method="POST" action="{{ url($base . '/' . $a->id . '/message') }}" onsubmit="return confirm('Send this e-mail to {{ $m->draft->to }} now?');">@csrf
                   @foreach($ctx as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
