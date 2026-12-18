@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Changed - Applicant e-mail: blind copy to admission (2027-01-08)
+- Every question e-mail sent to an applicant from the review page is also blind-copied to the admission mailbox (the applicant does not see it). It goes out in the usual COSECSA e-mail design (logo header, your signature, Secretariat footer), like the other Draft Emails.
+
 ### Changed - Applicant e-mail and its label (2027-01-08)
 - The "Not emailed" / "Emailed" / "Replied" text labels are replaced by a small **e-mail icon**, shown only on applications that have been e-mailed (blue; green with a reply arrow once they have replied). Hover for who sent it and when. Applications nobody has written to show nothing.
 - The ready-written e-mail to the applicant now comes **from the Country Representative** (subject and wording), the question itself is in **bold**, and it no longer asks for the application number. Text between `**` and `**` is sent in bold.

@@ -185,7 +185,7 @@
                 <form method="POST" action="{{ url($base . '/' . $a->id . '/message') }}" onsubmit="return confirm('Send this e-mail to {{ $m->draft->to }} now?');">@csrf
                   @foreach($ctx as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
                   @if($m->draft->to)
-                    <p class="small text-muted mb-2">Goes to <strong>{{ $m->draft->to }}</strong> in your name, with a copy to your own inbox. Their reply arrives in your inbox: add it under <em>Add the applicant's reply</em> below, and this list and the Country Representative's list will show it as replied. <strong>[Name]</strong> becomes the applicant's name.</p>
+                    <p class="small text-muted mb-2">Goes to <strong>{{ $m->draft->to }}</strong> in your name in the COSECSA e-mail design, with a copy to your own inbox and a blind copy to the admission mailbox. Their reply arrives in your inbox: add it under <em>Add the applicant's reply</em> below, and this list and the Country Representative's list will show it as replied. <strong>[Name]</strong> becomes the applicant's name.</p>
                     <div class="form-group mb-2"><label class="small font-weight-bold mb-1">Subject</label>
                       <input type="text" name="subject" class="form-control" maxlength="200" value="{{ old('subject', $m->draft->subject) }}" required></div>
                     <div class="form-group mb-2"><label class="small font-weight-bold mb-1">Message</label>
