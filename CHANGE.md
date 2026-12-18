@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Added - Salesforce list: "Paid, not yet Complete" (2027-01-07)
+- A new tile on **MIS > Salesforce** lists applications still at *Invoiced* or *Payment Verification Pending* whose invoice is marked **Paid** in Salesforce: the ones to turn Complete. It shows the invoice number, status, amount, amount paid, date and method, and exports with the usual buttons. A link on the list shows the few that have a payment recorded but the invoice not marked Paid.
+
 ### Added - E-mail a question to the applicant, and see who has been written to (2027-01-06)
 - Admin review page (`admin/salesforce/review/{id}`): a new card **E-mail the question to the applicant**. It comes ready written (the reviewer's question, the applicant's name, programme, hospital and application number); edit it and press Send. It goes out in your name, with a copy to your own inbox, and the applicant's reply lands in your inbox. Every e-mail sent is listed under *Sent so far*.
 - A label on the **review list** and on the **Salesforce list** (Stage column): *Not emailed* (amber, on Question applications nobody has written to), *Emailed 28 Dec* (blue), *Replied 29 Dec* (green, once you add their reply under *Add the applicant's reply* after the e-mail). Hover for who sent it and how many e-mails. Staff only; Country Representatives do not see it.

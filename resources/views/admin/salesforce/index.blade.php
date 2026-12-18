@@ -244,7 +244,7 @@
                     }
                     $activeTile = $tile ?? null;
                 @endphp
-                <div class="sf-tiles" style="--n: {{ count($tileDefs) + 1 }};">
+                <div class="sf-tiles" style="--n: {{ count($tileDefs) + 2 }};">
                     <a href="{{ request()->fullUrlWithQuery(['tile' => null, 'group' => null, 'stage' => null]) }}"
                        class="stat-card stat-link st-total {{ !$activeTile && !($group ?? null) ? 'stat-active' : '' }}" title="Show all applications">
                         <div class="stat-number">{{ number_format($total) }}</div>
@@ -263,7 +263,30 @@
                             <div class="stat-label">{{ $label }}</div>
                         </a>
                     @endforeach
+                    {{-- Invoice marked Paid but the application is still Invoiced / Payment Verification Pending: the ones to turn Complete --}}
+                    <a href="{{ request()->fullUrlWithQuery(['tile' => ($activeTile ?? null) === 'paid' ? null : 'paid', 'group' => null, 'stage' => null]) }}"
+                       class="stat-card stat-link st-good {{ ($activeTile ?? null) === 'paid' ? 'stat-active' : '' }}"
+                       title="Invoice marked Paid, but the application is still Invoiced or Payment Verification Pending: ready to turn Complete">
+                        <div class="stat-number">{{ number_format($paidCount ?? 0) }}</div>
+                        <div class="stat-label">Paid, not yet Complete</div>
+                    </a>
                 </div>
+
+                @if(in_array($activeTile ?? null, ['paid', 'paid_recorded'], true))
+                    <div class="alert alert-light border py-2 px-3 mb-3" style="font-size:.85rem;">
+                        @if($activeTile === 'paid')
+                            <i class="fas fa-check-circle text-success mr-1"></i>
+                            <strong>Invoice paid, application not Complete yet.</strong> These are Invoiced or Payment Verification Pending applications whose invoice is marked <em>Paid</em> in Salesforce. Turn them to Complete in Salesforce, then Sync Now.
+                            @if(($paidRecordedCount ?? 0) > 0)
+                                <a href="{{ request()->fullUrlWithQuery(['tile' => 'paid_recorded']) }}" class="ml-2">{{ $paidRecordedCount }} more have a payment recorded but the invoice is not marked Paid &rarr;</a>
+                            @endif
+                        @else
+                            <i class="fas fa-exclamation-circle text-warning mr-1"></i>
+                            <strong>Payment recorded, invoice not marked Paid.</strong> Check the payment before completing these.
+                            <a href="{{ request()->fullUrlWithQuery(['tile' => 'paid']) }}" class="ml-2">&larr; Back to the paid list</a>
+                        @endif
+                    </div>
+                @endif
 
                 @if($total === 0)
                     <div class="alert alert-info">
@@ -333,6 +356,8 @@
                     $completeRows = $applications->filter(fn ($a) => strtolower($a->application_stage ?? '') === 'complete');
                     // The admission letter column and its filter belong to the Complete list: shown once Complete is chosen (tile or stage)
                     $hasComplete = $completeRows->isNotEmpty() && (($tile ?? null) === 'Complete' || ($stage ?? null) === 'Complete');
+                    // The invoice columns belong to the "Paid, not yet Complete" list
+                    $hasInvoice = in_array($tile ?? null, ['paid', 'paid_recorded'], true);
                 @endphp
                 {{-- ── Data table ──────────────────────────────────────────────── --}}
                 <div class="card no-print">
@@ -361,6 +386,14 @@
                                     <th data-priority="7">Date Applied</th>
                                     <th data-priority="2">Stage</th>
                                     @if($hasComplete)<th data-priority="3">Admission letter</th>@endif
+                                    @if($hasInvoice)
+                                    <th data-priority="3">Invoice no.</th>
+                                    <th data-priority="3">Invoice status</th>
+                                    <th data-priority="4">Invoiced</th>
+                                    <th data-priority="3">Paid</th>
+                                    <th data-priority="5">Paid on</th>
+                                    <th data-priority="6">Method</th>
+                                    @endif
                                     <th class="all no-colvis no-export">View</th>
                                 </tr>
                             </thead>
@@ -417,6 +450,14 @@
                                             —
                                         @endif
                                     </td>
+                                    @endif
+                                    @if($hasInvoice)
+                                    <td>{{ $app->entry_invoice_number ?: '—' }}</td>
+                                    <td>{{ $app->entry_invoice_status ?: '—' }}</td>
+                                    <td data-order="{{ $app->entry_invoice_amount ?? 0 }}">{{ $app->entry_invoice_amount !== null ? number_format((float) $app->entry_invoice_amount, 2) : '—' }}</td>
+                                    <td data-order="{{ $app->entry_payment_amount ?? 0 }}">{{ $app->entry_payment_amount !== null ? number_format((float) $app->entry_payment_amount, 2) : '—' }}</td>
+                                    <td data-order="{{ $app->entry_payment_date }}">{{ $app->entry_payment_date ? \Carbon\Carbon::parse($app->entry_payment_date)->format('d M Y') : '—' }}</td>
+                                    <td>{{ $app->entry_payment_method ?: '—' }}</td>
                                     @endif
                                     <td class="no-export">
                                         <a href="{{ url('admin/salesforce/view/' . $app->id) }}" class="btn btn-xs btn-light border" title="View application">
