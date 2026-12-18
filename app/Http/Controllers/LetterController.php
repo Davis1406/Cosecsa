@@ -321,7 +321,7 @@ class LetterController extends Controller
 
     public function report(Request $request)
     {
-        $response = $this->api->get('letters/report', $request->only(['template_id', 'status', 'search']));
+        $response = $this->api->get('letters/report', $request->only(['template_id', 'status', 'search', 'changed']));
         $data = $response->object();
 
         $rawRows = $data->rows ?? null;
@@ -342,7 +342,24 @@ class LetterController extends Controller
             'rows'         => $rows,
             'templates'    => collect($data->templates ?? []),
             'filters'      => (array) ($data->filters ?? []),
+            'peopleToUpdate' => (int) ($data->people_to_update ?? 0),
         ]);
+    }
+
+    // Bring one person's details in line with Salesforce (so the letter can be sent again with them).
+    public function syncDetails($id)
+    {
+        $response = $this->api->post("letters/sent/{$id}/sync-details", []);
+
+        return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
+    }
+
+    // The same for everyone whose Salesforce details differ.
+    public function syncAllDetails()
+    {
+        $response = $this->api->post('letters/sync-details', []);
+
+        return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
 
     // ── Preview, test send and the letters kept on a profile ──────────

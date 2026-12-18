@@ -31,6 +31,22 @@
       <div class="container-fluid">
         @include('_message')
 
+        @if(!empty($letter['details']))
+          <div class="mb-2">
+            @include('letters._details', ['d' => $letter['details']])
+            @if($canManage)
+              <div class="mt-1" style="font-size:.85rem;">
+                @if(collect($letter['details']['pending'] ?? [])->contains(fn ($c) => !empty($c['can_apply'])))
+                  <button type="button" class="btn btn-sm btn-cosecsa" id="btnSyncDetails"><i class="fas fa-sync-alt mr-1"></i> Update from Salesforce</button>
+                  <span class="text-muted ml-1">then <strong>Send again</strong> so the letter carries the new details.</span>
+                @else
+                  <span class="text-muted">This letter below already shows the new details. Use <strong>Send again</strong> to send it to the person.</span>
+                @endif
+              </div>
+            @endif
+          </div>
+        @endif
+
         <div class="alert alert-info py-2" style="font-size:.85rem;">
           <i class="fas fa-info-circle mr-1"></i>
           This letter is shown with the person's <strong>current</strong> details, so a correction made on their profile appears here and in the PDF.
@@ -178,6 +194,15 @@
 <script>
   var btn = document.getElementById('btnResend');
   if (btn) btn.addEventListener('click', function () { openLetterResend({{ (int) $id }}, @json($letter['recipient']['email'] ?? ''), function () { }, @json($hasEdits && $editor && $editor['letter_date'] !== $original['letter_date'] ? $editor['letter_date'] : null)); });
+
+  var syncBtn = document.getElementById('btnSyncDetails');
+  if (syncBtn) syncBtn.addEventListener('click', function () {
+    syncBtn.disabled = true;
+    fetch(@json(url('admin/letters/sent/' . $id . '/sync-details')), { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json' } })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) { alert((x.j && x.j.message) || 'Done.'); if (x.ok) location.reload(); else syncBtn.disabled = false; })
+      .catch(function () { alert('No answer from the server.'); syncBtn.disabled = false; });
+  });
 
   var writeBtn = document.getElementById('btnWritePdf');
   if (writeBtn) writeBtn.addEventListener('click', function () { openLetterWrite(); });
