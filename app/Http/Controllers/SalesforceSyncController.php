@@ -57,7 +57,6 @@ class SalesforceSyncController extends Controller
             'approvedStageCount' => $data->approvedStageCount ?? 0,
             'invoicedCount'   => $data->invoicedCount ?? 0,
             'paidCount'       => $data->paidCount ?? 0,
-            'paidRecordedCount' => $data->paidRecordedCount ?? 0,
             'group'           => $data->group ?? null,
             'tile'            => $data->tile ?? null,
             'pendingCount'    => $data->pendingCount ?? null,

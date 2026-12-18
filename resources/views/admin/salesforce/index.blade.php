@@ -266,25 +266,16 @@
                     {{-- Invoice marked Paid but the application is still Invoiced / Payment Verification Pending: the ones to turn Complete --}}
                     <a href="{{ request()->fullUrlWithQuery(['tile' => ($activeTile ?? null) === 'paid' ? null : 'paid', 'group' => null, 'stage' => null]) }}"
                        class="stat-card stat-link st-good {{ ($activeTile ?? null) === 'paid' ? 'stat-active' : '' }}"
-                       title="Invoice marked Paid, but the application is still Invoiced or Payment Verification Pending: ready to turn Complete">
+                       title="Invoice paid (or a payment recorded), but the application is still Invoiced or Payment Verification Pending: ready to turn Complete">
                         <div class="stat-number">{{ number_format($paidCount ?? 0) }}</div>
                         <div class="stat-label">Paid, not yet Complete</div>
                     </a>
                 </div>
 
-                @if(in_array($activeTile ?? null, ['paid', 'paid_recorded'], true))
+                @if(($activeTile ?? null) === 'paid')
                     <div class="alert alert-light border py-2 px-3 mb-3" style="font-size:.85rem;">
-                        @if($activeTile === 'paid')
-                            <i class="fas fa-check-circle text-success mr-1"></i>
-                            <strong>Invoice paid, application not Complete yet.</strong> These are Invoiced or Payment Verification Pending applications whose invoice is marked <em>Paid</em> in Salesforce. Turn them to Complete in Salesforce, then Sync Now.
-                            @if(($paidRecordedCount ?? 0) > 0)
-                                <a href="{{ request()->fullUrlWithQuery(['tile' => 'paid_recorded']) }}" class="ml-2">{{ $paidRecordedCount }} more have a payment recorded but the invoice is not marked Paid &rarr;</a>
-                            @endif
-                        @else
-                            <i class="fas fa-exclamation-circle text-warning mr-1"></i>
-                            <strong>Payment recorded, invoice not marked Paid.</strong> Check the payment before completing these.
-                            <a href="{{ request()->fullUrlWithQuery(['tile' => 'paid']) }}" class="ml-2">&larr; Back to the paid list</a>
-                        @endif
+                        <i class="fas fa-check-circle text-success mr-1"></i>
+                        <strong>Paid, not Complete yet.</strong> Invoiced or Payment Verification Pending applications whose invoice is marked <em>Paid</em>, or has a payment recorded (the Invoice status column shows what Salesforce says). Check the amount paid, then turn them to Complete in Salesforce and Sync Now.
                     </div>
                 @endif
 
@@ -357,7 +348,7 @@
                     // The admission letter column and its filter belong to the Complete list: shown once Complete is chosen (tile or stage)
                     $hasComplete = $completeRows->isNotEmpty() && (($tile ?? null) === 'Complete' || ($stage ?? null) === 'Complete');
                     // The invoice columns belong to the "Paid, not yet Complete" list
-                    $hasInvoice = in_array($tile ?? null, ['paid', 'paid_recorded'], true);
+                    $hasInvoice = ($tile ?? null) === 'paid';
                 @endphp
                 {{-- ── Data table ──────────────────────────────────────────────── --}}
                 <div class="card no-print">
