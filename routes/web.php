@@ -236,6 +236,7 @@ Route::group(['middleware' => ['admin', 'permission']], function(){
     Route::post('admin/letters/sent/{id}/pdf', [\App\Http\Controllers\LetterController::class, 'saveSentPdf'])->name('admin.letters.sent.save-pdf');
     Route::post('admin/letters/sent/{id}/resend', [\App\Http\Controllers\LetterController::class, 'resend'])->name('admin.letters.sent.resend');
     Route::post('admin/letters/sent/{id}/sync-details', [\App\Http\Controllers\LetterController::class, 'syncDetails'])->whereNumber('id')->name('admin.letters.sent.sync-details');
+    Route::post('admin/letters/trainees/{id}/sync-details', [\App\Http\Controllers\LetterController::class, 'syncTraineeDetails'])->whereNumber('id')->name('admin.letters.trainees.sync-details');
     Route::post('admin/letters/sync-details', [\App\Http\Controllers\LetterController::class, 'syncAllDetails'])->name('admin.letters.sync-details');
     Route::post('admin/letters/sent/{id}/preview', [\App\Http\Controllers\LetterController::class, 'previewSentEdits'])->name('admin.letters.sent.preview');
     Route::post('admin/letters/sent/{id}/edits', [\App\Http\Controllers\LetterController::class, 'saveSentEdits'])->name('admin.letters.sent.edits');

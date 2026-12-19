@@ -196,7 +196,7 @@
                   <thead>
                     <tr>
                       <th style="width:3%;"><input type="checkbox" id="checkAll"></th>
-                      <th>Name</th><th>Email</th><th>Country</th><th>Programme</th><th>Year</th><th>Status</th>
+                      <th>Name</th><th>Email</th><th>Country</th><th>Programme</th><th>Year</th><th>Status</th>@if($source === 'trainees')<th style="min-width:15rem;">Details</th>@endif
                     </tr>
                   </thead>
                   <tbody>
@@ -215,10 +215,20 @@
                             <span class="badge badge-secondary">Not Sent</span>
                           @endif
                         </td>
+                        @if($source === 'trainees')
+                          <td>
+                            @if(!empty($r->details))
+                              @include('letters._details', ['d' => $r->details, 'compact' => true])
+                              @if(Auth::user()->hasPermission('letters.manage') && collect($r->details->pending ?? [])->contains(fn ($c) => !empty($c->can_apply)))
+                                <button type="button" class="btn btn-sm btn-cosecsa btn-sync-trainee" data-id="{{ $r->id }}" title="Bring the new details from Salesforce onto the profile, so the letter carries them"><i class="fas fa-sync-alt mr-1"></i> Update</button>
+                              @endif
+                            @endif
+                          </td>
+                        @endif
                       </tr>
                     @endforeach
                     @if($recipients->isEmpty())
-                      <tr><td colspan="7" class="text-center text-muted py-3">No recipients match these filters.</td></tr>
+                      <tr><td colspan="{{ $source === 'trainees' ? 8 : 7 }}" class="text-center text-muted py-3">No recipients match these filters.</td></tr>
                     @endif
                   </tbody>
                 </table>
@@ -292,6 +302,30 @@
 
 @push('scripts')
 <script>
+// ── Bring a person's changed Salesforce details onto the profile (the page reloads with the same filters; ticked people stay ticked) ──
+(function () {
+  var KEY = 'letterTicked{{ $template->id ?? '' }}';
+  try {
+    var kept = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    if (kept) {
+      sessionStorage.removeItem(KEY);
+      document.querySelectorAll('.recip-check').forEach(function (c) { if (kept.indexOf(c.value) !== -1) c.checked = true; });
+    }
+  } catch (e) {}
+  document.querySelectorAll('.btn-sync-trainee').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.disabled = true;
+      var ticked = Array.prototype.map.call(document.querySelectorAll('.recip-check:checked'), function (c) { return c.value; });
+      fetch(@json(url('admin/letters/trainees')) + '/' + b.dataset.id + '/sync-details', { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': @json(csrf_token()), 'Accept': 'application/json' } })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) {
+          alert((x.j && x.j.message) || (x.ok ? 'Done.' : 'That did not work.'));
+          if (x.ok) { try { sessionStorage.setItem(KEY, JSON.stringify(ticked)); } catch (e) {} location.reload(); } else { b.disabled = false; }
+        })
+        .catch(function () { alert('No answer from the server.'); b.disabled = false; });
+    });
+  });
+})();
 // ── Conditions on the columns of the chosen group ──
 (function () {
   var COLUMNS = @json($columns);

@@ -354,6 +354,14 @@ class LetterController extends Controller
         return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
     }
 
+    // The same for a person on the send page (who may not have been sent this letter yet).
+    public function syncTraineeDetails($id)
+    {
+        $response = $this->api->post("letters/trainees/{$id}/sync-details", []);
+
+        return response()->json($response->json() ?? ['message' => 'No answer from the server.'], $response->status());
+    }
+
     // The same for everyone whose Salesforce details differ.
     public function syncAllDetails()
     {

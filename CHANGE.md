@@ -8,6 +8,7 @@
 - **College Letters > Sent Letters Report** has a new **Details** column. When an applicant's name, hospital, programme, country, exam year or e-mail was changed in Salesforce after a letter went out, the letter shows it (old crossed out, new beside it): amber *Changed in Salesforce, not updated here yet*, then green *Updated since this letter was sent* once it has been brought across.
 - Per row: **Update** (brings the Salesforce details onto the profile) and **Send again** (the letter is made again from the updated profile and e-mailed). **Update all from Salesforce** does everyone at once (nothing is e-mailed; you send the letters yourself). The **Details changed** filter lists only those letters.
 - The same notice and an **Update from Salesforce** button appear at the top of an opened sent letter.
+- The **Send** page (recipients list, trainees) has the same **Details** column with an **Update** button per person, so changes can be brought across before the letter is sent; ticked people stay ticked.
 
 ### Changed - Applicant e-mail: blind copy to admission (2027-01-08)
 - Every question e-mail sent to an applicant from the review page is also blind-copied to the admission mailbox (the applicant does not see it). It goes out in the usual COSECSA e-mail design (logo header, your signature, Secretariat footer), like the other Draft Emails.
