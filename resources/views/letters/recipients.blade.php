@@ -297,7 +297,7 @@
             <div id="rvResult" class="mt-2"></div>
           </div>
           <div class="table-responsive" id="rvTableBox" style="max-height:340px;overflow-y:auto;border:1px solid #eee;">
-            <table class="table table-sm table-striped mb-0"><thead><tr><th>#</th><th>Name</th><th>E-mail</th><th>Country</th><th>Programme</th><th>Year</th></tr></thead><tbody id="rvRows"></tbody></table>
+            <table class="table table-sm table-striped mb-0"><thead><tr><th>#</th><th>Name</th><th>E-mail</th><th>Country</th><th>Programme</th><th>Year</th><th></th></tr></thead><tbody id="rvRows"></tbody></table>
           </div>
         </div>
         <div class="modal-footer py-2">
@@ -510,8 +510,9 @@
   }
 
   // See what will be sent
-  document.getElementById('btnPreview').addEventListener('click', function () {
-    var btn = this, id = whoId(); btn.disabled = true;
+  // $back: the review list is put back when the preview is closed
+  function openPreview(id, btn, back) {
+    btn.disabled = true;
     var q = new URLSearchParams({ source: field('source'), recipient_id: id, letter_date: field('letter_date') });
     fetch(base + '/compose?' + q.toString(), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
@@ -522,9 +523,19 @@
         document.getElementById('pvWho').textContent = d.recipient.sample ? '(sample details)' : '— ' + d.recipient.name;
         document.getElementById('pvMeta').innerHTML = 'To: <strong>' + esc(d.recipient.email || 'no e-mail address') + '</strong><br>Subject: <strong>' + esc(d.subject) + '</strong><br>Attached: <strong>' + esc(d.pdf_filename) + '</strong>' + (att.length ? ', ' + att.map(esc).join(', ') : '');
         document.getElementById('pvEmail').srcdoc = d.email_html; document.getElementById('pvLetter').srcdoc = d.letter_html;
-        $('#previewModal').modal('show');
+        var show = function () {
+          if (back) $('#previewModal').one('hidden.bs.modal', function () { $('#reviewModal').modal({ backdrop: 'static', keyboard: false, show: true }); });
+          $('#previewModal').modal('show');
+        };
+        if (back) { $('#reviewModal').one('hidden.bs.modal', show); $('#reviewModal').modal('hide'); } else { show(); }
       })
       .catch(function () { btn.disabled = false; alert('No connection. The preview could not be made.'); });
+  }
+  document.getElementById('btnPreview').addEventListener('click', function () { openPreview(whoId(), this, false); });
+  // a preview of any one letter on the review list (the review comes back when it is closed)
+  document.getElementById('rvRows').addEventListener('click', function (e) {
+    var b = e.target.closest('.rv-preview');
+    if (b) openPreview(b.dataset.id, b, true);
   });
 
   // Send a test to one address
@@ -554,7 +565,7 @@
     document.getElementById('rvWarnings').innerHTML = warn;
     document.getElementById('rvRows').innerHTML = rows.map(function (r, i) {
       var d = r.dataset;
-      return '<tr><td>' + (i + 1) + '</td><td>' + esc(d.name) + (d.sent === '1' ? ' <span class="badge badge-success">Already sent</span>' : '') + '</td><td>' + (d.email ? esc(d.email) : '<span class="text-danger">none</span>') + '</td><td>' + esc(d.country) + '</td><td>' + esc(d.programme) + '</td><td>' + esc(d.year) + '</td></tr>';
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(d.name) + (d.sent === '1' ? ' <span class="badge badge-success">Already sent</span>' : '') + '</td><td>' + (d.email ? esc(d.email) : '<span class="text-danger">none</span>') + '</td><td>' + esc(d.country) + '</td><td>' + esc(d.programme) + '</td><td>' + esc(d.year) + '</td><td class="text-right"><button type="button" class="btn btn-xs btn-outline-secondary rv-preview" data-id="' + esc(d.id) + '" title="See this person\'s letter and e-mail exactly as they will receive it"><i class="fas fa-eye"></i> Preview</button></td></tr>';
     }).join('');
     document.getElementById('rvSendLabel').textContent = 'Send ' + rows.length + ' letter' + (rows.length === 1 ? '' : 's');
     $('#reviewModal').modal({ backdrop: 'static', keyboard: false, show: true });   // not closed by a stray click while sending

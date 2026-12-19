@@ -16,17 +16,17 @@
 @endphp
 @if($compact)
   @foreach($pending as $c)
-    <div class="ld-chip ld-pending" title="Changed in Salesforce, not updated here yet{{ empty($c['can_apply']) ? ' — ' . ($c['reason'] ?? 'cannot be updated') : '' }}"><i class="fas fa-cloud-download-alt"></i> <b>{{ $c['label'] }}</b> <span class="ld-old">{{ $val($c['old']) }}</span><i class="fas fa-long-arrow-alt-right"></i><span class="ld-new">{{ $val($c['new']) }}</span>@if(empty($c['can_apply'])) <span class="ld-note">({{ $c['reason'] ?? 'cannot be updated' }})</span>@endif</div>
+    <div class="ld-chip ld-pending" title="Changed in Salesforce, not updated here yet{{ empty($c['can_apply']) ? ' — ' . ($c['reason'] ?? 'cannot be updated') : '' }}"><i class="fas fa-cloud-download-alt"></i> <b>{{ $c['label'] }}</b> <span class="ld-old">{{ $val($c['old']) }}</span><i class="fas fa-long-arrow-alt-right"></i><span class="ld-new">{{ $val($c['new']) }}</span>@if(!empty($c['note'])) <span class="ld-note">({{ $c['note'] }})</span>@endif @if(empty($c['can_apply'])) <span class="ld-note">({{ $c['reason'] ?? 'cannot be updated' }})</span>@endif</div>
   @endforeach
   @foreach($updated as $c)
-    <div class="ld-chip ld-updated" title="Updated since this letter was sent, {{ \Carbon\Carbon::parse($c['at'])->format('d M Y') }}{{ !empty($c['by']) ? ' by ' . $c['by'] : '' }}"><i class="fas fa-check"></i> <b>{{ $c['label'] }}</b> <span class="ld-old">{{ $val($c['old']) }}</span><i class="fas fa-long-arrow-alt-right"></i><span class="ld-new">{{ $val($c['new']) }}</span></div>
+    <div class="ld-chip ld-updated" title="Updated since this letter was sent, {{ \Carbon\Carbon::parse($c['at'])->format('d M Y') }}{{ !empty($c['by']) ? ' by ' . $c['by'] : '' }}"><i class="fas fa-check"></i> <b>{{ $c['label'] }}</b> <span class="ld-old">{{ $val($c['old']) }}</span><i class="fas fa-long-arrow-alt-right"></i><span class="ld-new">{{ $val($c['new']) }}</span>@if(!empty($c['note'])) <span class="ld-note">({{ $c['note'] }})</span>@endif</div>
   @endforeach
 @else
   @if($pending)
     <div class="ld-box ld-pending">
       <div class="ld-title"><i class="fas fa-cloud-download-alt"></i> Changed in Salesforce, not updated here yet</div>
       @foreach($pending as $c)
-        <div class="ld-line"><b>{{ $c['label'] }}</b> <span class="ld-old">{{ $val($c['old']) }}</span> <i class="fas fa-long-arrow-alt-right"></i> <span class="ld-new">{{ $val($c['new']) }}</span>@if(empty($c['can_apply'])) <span class="ld-note" title="{{ $c['reason'] ?? '' }}">({{ $c['reason'] ?? 'cannot be updated' }})</span>@endif</div>
+        <div class="ld-line"><b>{{ $c['label'] }}</b> <span class="ld-old">{{ $val($c['old']) }}</span> <i class="fas fa-long-arrow-alt-right"></i> <span class="ld-new">{{ $val($c['new']) }}</span>@if(!empty($c['note'])) <span class="ld-note">({{ $c['note'] }})</span>@endif @if(empty($c['can_apply'])) <span class="ld-note" title="{{ $c['reason'] ?? '' }}">({{ $c['reason'] ?? 'cannot be updated' }})</span>@endif</div>
       @endforeach
     </div>
   @endif
@@ -34,7 +34,7 @@
     <div class="ld-box ld-updated">
       <div class="ld-title"><i class="fas fa-sync-alt"></i> Updated since this letter was sent</div>
       @foreach($updated as $c)
-        <div class="ld-line"><b>{{ $c['label'] }}</b> <span class="ld-old">{{ $val($c['old']) }}</span> <i class="fas fa-long-arrow-alt-right"></i> <span class="ld-new">{{ $val($c['new']) }}</span> <span class="ld-note">{{ \Carbon\Carbon::parse($c['at'])->format('d M Y') }}@if(!empty($c['by'])) · {{ $c['by'] }}@endif</span></div>
+        <div class="ld-line"><b>{{ $c['label'] }}</b> <span class="ld-old">{{ $val($c['old']) }}</span> <i class="fas fa-long-arrow-alt-right"></i> <span class="ld-new">{{ $val($c['new']) }}</span>@if(!empty($c['note'])) <span class="ld-note">({{ $c['note'] }})</span>@endif <span class="ld-note">{{ \Carbon\Carbon::parse($c['at'])->format('d M Y') }}@if(!empty($c['by'])) · {{ $c['by'] }}@endif</span></div>
       @endforeach
     </div>
   @endif
