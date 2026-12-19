@@ -28,6 +28,15 @@
     body.dark-mode .rchk-footer a { color:#9ca3af !important; }
   </style>
 
+  <style>
+    .rs-th { cursor:pointer; user-select:none; white-space:nowrap; }
+    .rs-th:hover { text-decoration:underline; }
+    .rs-th::after { content:'\2195'; margin-left:.3rem; font-size:.7rem; opacity:.3; }
+    .rs-th.rs-asc::after { content:'\2191'; opacity:.9; }
+    .rs-th.rs-desc::after { content:'\2193'; opacity:.9; }
+    #recipTable thead th { position:sticky; top:0; background:#fff; z-index:1; }
+    body.dark-mode #recipTable thead th { background:#343a40; }
+  </style>
   <div class="content-wrapper">
     <section class="content-header">
       <div class="container-fluid">
@@ -108,7 +117,7 @@
               </div>
 
               <input type="number" name="year" id="yearBox" class="form-control form-control-sm" style="max-width:120px;" value="{{ $filters['year'] ?? '' }}" placeholder="Year" title="Clear it to list every year">
-              <input type="text" name="search" class="form-control form-control-sm" style="max-width:200px;" value="{{ $filters['search'] ?? '' }}" placeholder="Search name…">
+              <input type="search" id="recipSearch" autocomplete="off" class="form-control form-control-sm" style="max-width:240px;" value="{{ $filters['search'] ?? '' }}" placeholder="Search name, e-mail, country…" title="Filters the list below as you type">
 
               <div class="form-check ml-1">
                 <input type="checkbox" name="unsent_only" id="unsent_only" class="form-check-input" value="1" {{ !empty($filters['unsent_only']) ? 'checked' : '' }}>
@@ -178,7 +187,7 @@
 
           <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem;">
-              <h3 class="card-title mb-0">Recipients ({{ $recipients->count() }})</h3>
+              <h3 class="card-title mb-0">Recipients <small class="text-muted font-weight-normal" id="recipShown">({{ $recipients->count() }})</small></h3>
               <div class="d-flex align-items-center flex-wrap" style="gap:.75rem;">
                 <div>
                   <label class="mr-2 mb-0" style="font-size:.85rem;">Attach extra file(s)</label>
@@ -192,11 +201,11 @@
             </div>
             <div class="card-body p-0">
               <div class="table-responsive" style="max-height:480px; overflow-y:auto;">
-                <table class="table table-striped table-sm mb-0">
+                <table class="table table-striped table-sm mb-0" id="recipTable">
                   <thead>
                     <tr>
-                      <th style="width:3%;"><input type="checkbox" id="checkAll"></th>
-                      <th>Name</th><th>Email</th><th>Country</th><th>Programme</th><th>Year</th><th>Status</th>@if($source === 'trainees')<th style="min-width:15rem;">Details</th>@endif
+                      <th style="width:3%;"><input type="checkbox" id="checkAll" title="Tick everyone shown"></th>
+                      <th class="rs-th" data-col="1">Name</th><th class="rs-th" data-col="2">Email</th><th class="rs-th" data-col="3">Country</th><th class="rs-th" data-col="4">Programme</th><th class="rs-th" data-col="5" data-num="1">Year</th><th class="rs-th" data-col="6">Status</th>@if($source === 'trainees')<th class="rs-th" data-col="7" data-num="1" style="min-width:15rem;">Details</th>@endif
                     </tr>
                   </thead>
                   <tbody>
@@ -207,7 +216,7 @@
                         <td>{{ $r->email ?: '—' }}</td>
                         <td>{{ $r->country ?: '—' }}</td>
                         <td>{{ $r->programme ?: '—' }}</td>
-                        <td>{{ $r->admission_year ?: ($r->exam_year ?: '—') }}</td>
+                        <td data-sort="{{ $r->admission_year ?: ($r->exam_year ?: 0) }}">{{ $r->admission_year ?: ($r->exam_year ?: '—') }}</td>
                         <td>
                           @if($r->already_sent)
                             <span class="badge badge-success">Already Sent</span>
@@ -216,7 +225,7 @@
                           @endif
                         </td>
                         @if($source === 'trainees')
-                          <td>
+                          <td data-sort="{{ count($r->details->pending ?? []) * 10 + count($r->details->updated ?? []) }}">
                             @if(!empty($r->details))
                               @include('letters._details', ['d' => $r->details, 'compact' => true])
                               @if(Auth::user()->hasPermission('letters.manage') && collect($r->details->pending ?? [])->contains(fn ($c) => !empty($c->can_apply)))
@@ -227,6 +236,7 @@
                         @endif
                       </tr>
                     @endforeach
+                    <tr id="rsNoMatch" style="display:none;"><td colspan="{{ $source === 'trainees' ? 8 : 7 }}" class="text-center text-muted py-3">Nobody matches that search.</td></tr>
                     @if($recipients->isEmpty())
                       <tr><td colspan="{{ $source === 'trainees' ? 8 : 7 }}" class="text-center text-muted py-3">No recipients match these filters.</td></tr>
                     @endif
@@ -302,6 +312,39 @@
 
 @push('scripts')
 <script>
+// ── Search as you type, and sort by any column: all on the page, nothing reloads ──
+(function () {
+  var box = document.getElementById('recipSearch'), body = document.querySelector('#recipTable tbody');
+  if (!body) return;
+  var noMatch = document.getElementById('rsNoMatch'), shown = document.getElementById('recipShown');
+  function rows() { return Array.prototype.filter.call(body.rows, function (r) { return r.dataset.id; }); }
+  function filter() {
+    var words = (box ? box.value : '').toLowerCase().split(/\s+/).filter(Boolean), n = 0, all = rows();
+    all.forEach(function (r) {
+      var hay = (r.dataset.name + ' ' + r.dataset.email + ' ' + r.dataset.country + ' ' + r.dataset.programme + ' ' + r.dataset.year + ' ' + r.cells[6].textContent).toLowerCase();
+      var ok = words.every(function (w) { return hay.indexOf(w) !== -1; });
+      r.style.display = ok ? '' : 'none';
+      if (ok) n++;
+    });
+    if (noMatch) noMatch.style.display = (all.length && !n) ? '' : 'none';
+    if (shown) shown.textContent = words.length ? (n + ' of ' + all.length + ' shown') : (all.length + ' ' + (all.length === 1 ? 'person' : 'people'));
+  }
+  if (box) { box.addEventListener('input', filter); box.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); }); }
+
+  var dir = {}, last = null;
+  document.querySelectorAll('.rs-th').forEach(function (th) {
+    th.addEventListener('click', function () {
+      var c = parseInt(th.dataset.col, 10), num = th.dataset.num === '1';
+      dir[c] = (last === c && dir[c] === 1) ? -1 : 1; last = c;
+      var key = function (r) { var cell = r.cells[c], v = cell.dataset.sort !== undefined ? cell.dataset.sort : cell.textContent.trim(); return num ? parseFloat(v) || 0 : v.toLowerCase(); };
+      var list = rows().sort(function (a, b) { var x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir[c]; });
+      list.forEach(function (r) { body.insertBefore(r, noMatch); });
+      document.querySelectorAll('.rs-th').forEach(function (o) { o.classList.remove('rs-asc', 'rs-desc'); });
+      th.classList.add(dir[c] === 1 ? 'rs-asc' : 'rs-desc');
+    });
+  });
+  filter();
+})();
 // ── Bring a person's changed Salesforce details onto the profile (the page reloads with the same filters; ticked people stay ticked) ──
 (function () {
   var KEY = 'letterTicked{{ $template->id ?? '' }}';
@@ -419,8 +462,7 @@
     }, delay);
   }
 
-  var search = form.querySelector('[name="search"]');
-  if (search) search.addEventListener('input', function () { go(600, 'search'); });
+  var search = null;   // the search box filters the list on the page: it does not reload it
   var year = document.getElementById('yearBox');
   if (year) year.addEventListener('input', function () { go(800, 'year'); });
   var unsent = document.getElementById('unsent_only');
@@ -586,7 +628,7 @@
 })();
 
 document.getElementById('checkAll').addEventListener('change', function () {
-  document.querySelectorAll('.recip-check').forEach(cb => cb.checked = this.checked);
+  document.querySelectorAll('.recip-check').forEach(cb => { if (cb.closest('tr').style.display !== 'none') cb.checked = this.checked; });
 });
 
 document.addEventListener('click', function (e) {
